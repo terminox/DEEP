@@ -92,7 +92,7 @@ Four steps before the app opens: a welcome, two questions, a choice, and a momen
 
 The questions are invitations, not a form — *"What brings you here today?"* and *"What do you long for right now?"* Then you pick a Mind Tree (**Oak**, steady and strong · **Sakura**, gentle and open · **Lotus**, calm and mindful · **Orange**, warm and joyful) as a small emblem of how you'd like to grow, and a quiet loader shapes your space.
 
-*Today:* the flow is complete. Answers are kept as a flat question→answer map, so questions can be added or reordered without breaking anyone's saved state. The Mind Tree choice isn't persisted yet — connecting it to the Mind Garden is pending. Subscription plumbing exists (StoreKit and RevenueCat) but no paywall sits in the flow.
+*Today:* the flow is complete. Answers are kept as a flat question→answer map, so questions can be added or reordered without breaking anyone's saved state. The Mind Tree choice isn't persisted yet — connecting it to the Mind Garden is pending. The DEEP Premium paywall is not a step by default: it's offered when someone taps a premium sound or plant. An admin can put it back after sign-up with the onboarding switch in the admin's Remote config (published like any other change).
 
 **System requirements**
 - Persist answers, especially mind tree as it will affect Mind Garden feature soon in the future.

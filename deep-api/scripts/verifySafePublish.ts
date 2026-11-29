@@ -636,6 +636,71 @@ async function main() {
   assert.equal(reSave.statusCode, 404, "a hidden sound cannot be kept");
   pass("10. hiding content reaches saved playlists, without deleting what was kept");
 
+  // ---- 11. Remote config: the onboarding paywall switch ----
+  const onboardingPaywall = async () =>
+    (await json(await app.inject({ method: "GET", url: "/onboarding/config" }))).showPaywall;
+
+  assert.equal(await onboardingPaywall(), false, "no row yet reads as the default: off");
+  assert.equal(await prisma.remoteConfig.count(), 0, "the public read never writes the row");
+
+  // Staged before anything materialised the row, so this is the create path.
+  const stagedOn = await json(
+    await app.inject({
+      method: "PUT",
+      url: "/admin/remote-config",
+      headers: auth(),
+      payload: { onboardingPaywall: true },
+    }),
+  );
+  assert.equal(stagedOn.config.onboardingPaywall, true, "admin sees the draft");
+  assert.equal(stagedOn.config.pending.op, "CREATE");
+  assert.equal(await onboardingPaywall(), false, "a staged switch does not reach the app");
+
+  const review = await json(
+    await app.inject({ method: "GET", url: "/admin/changes", headers: auth() }),
+  );
+  const remoteChange = review.changes.find(
+    (c: { key: string }) => c.key === "REMOTE_CONFIG:1",
+  );
+  assert.equal(remoteChange?.area, "app", "listed under its own area on the review screen");
+
+  await app.inject({
+    method: "POST",
+    url: "/admin/changes/publish",
+    headers: auth(),
+    payload: { refs: ["REMOTE_CONFIG:1"] },
+  });
+  assert.equal(await onboardingPaywall(), true, "published: the app is told to show it");
+
+  await app.inject({
+    method: "PUT",
+    url: "/admin/remote-config",
+    headers: auth(),
+    payload: { onboardingPaywall: false },
+  });
+  await app.inject({
+    method: "POST",
+    url: "/admin/changes/discard",
+    headers: auth(),
+    payload: { refs: ["REMOTE_CONFIG:1"] },
+  });
+  assert.equal(await onboardingPaywall(), true, "a discarded edit changes nothing");
+
+  await app.inject({
+    method: "PUT",
+    url: "/admin/remote-config",
+    headers: auth(),
+    payload: { onboardingPaywall: false },
+  });
+  await app.inject({
+    method: "POST",
+    url: "/admin/changes/publish",
+    headers: auth(),
+    payload: { refs: ["REMOTE_CONFIG:1"] },
+  });
+  assert.equal(await onboardingPaywall(), false, "switched back off once published");
+  pass("11. the onboarding paywall switch reaches the app only through Publish");
+
   console.log("\nAll end-to-end checks passed.");
   await app.close();
   await prisma.$disconnect();

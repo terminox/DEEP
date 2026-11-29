@@ -184,10 +184,13 @@ fun OnboardingCoordinator(
   }
 
   fun advance(requested: OnboardingRoute) {
-    // The Premium step only where there is a store to buy from — see
-    // OnboardingNavigator.afterSignUp for the decision.
+    // The Premium step only when the remote config turns it on and there is a
+    // store to buy from — see OnboardingNavigator.afterSignUp for the decision.
     val route = if (requested == OnboardingRoute.Premium) {
-      OnboardingNavigator.afterSignUp(storeAvailable = subscriptions.isAvailable)
+      OnboardingNavigator.afterSignUp(
+        storeAvailable = subscriptions.isAvailable,
+        showsPaywall = config.showsPaywall,
+      )
     } else {
       requested
     }

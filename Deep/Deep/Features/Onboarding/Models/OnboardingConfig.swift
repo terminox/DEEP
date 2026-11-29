@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The server-driven content that shapes the onboarding flow: the quiz questions
-/// and the Mind Trees on offer. The coordinator fetches this once from the
-/// backend and injects it through the environment; screens read it from there.
+/// The server-driven content that shapes the onboarding flow: the quiz questions,
+/// the Mind Trees on offer, and whether the DEEP Premium paywall is a step. The
+/// coordinator fetches this once from the backend and injects it through the
+/// environment; screens read it from there.
 ///
 /// There is deliberately **no production fallback**. `.fixture` is bundled
 /// sample content for previews and `MockOnboardingRemote` only — quietly
@@ -13,6 +14,10 @@ import SwiftUI
 struct OnboardingConfig: Equatable {
   var questions: [QuizQuestion]
   var mindTrees: [MindTree]
+  /// Whether sign-up leads into the paywall before the crafting beat. A remote
+  /// switch an admin publishes, off unless the server says otherwise: premium
+  /// is offered where it's needed, on a locked sound or plant.
+  var showsPaywall = false
 
   /// No content — what the flow shows before the backend answers.
   static let empty = OnboardingConfig(questions: [], mindTrees: [])

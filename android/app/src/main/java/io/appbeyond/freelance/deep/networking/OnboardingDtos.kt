@@ -49,6 +49,8 @@ data class MindTreeDto(
 data class OnboardingConfigDto(
   val questions: List<QuizQuestionDto> = emptyList(),
   val mindTrees: List<MindTreeDto> = emptyList(),
+  /** Remote toggle for the DEEP Premium step; an older server omits it ⇒ off. */
+  val showPaywall: Boolean = false,
 )
 
 /** `GET /me/onboarding`, and the reply from `PUT /me/onboarding`. */
@@ -70,6 +72,7 @@ data class OnboardingPutRequestDto(
 fun OnboardingConfigDto.toDomain(): OnboardingConfig = OnboardingConfig(
   questions = questions.map { it.toDomain() },
   mindTrees = mindTrees.map { it.toDomain() },
+  showsPaywall = showPaywall,
 )
 
 private fun QuizQuestionDto.toDomain(): QuizQuestion = QuizQuestion(

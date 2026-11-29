@@ -10,8 +10,10 @@ sealed interface OnboardingRoute {
 
   /**
    * The DEEP Premium invitation, offered once the account exists and there is
-   * something to attach a membership to. Skippable — buying and declining both
-   * go on to crafting — and skipped entirely by a returning member logging in.
+   * something to attach a membership to — when the server's remote config turns
+   * it on (see [OnboardingNavigator.afterSignUp]). Skippable — buying and
+   * declining both go on to crafting — and skipped entirely by a returning
+   * member logging in.
    */
   data object Premium : OnboardingRoute
   data object CraftingSpace : OnboardingRoute
@@ -40,7 +42,9 @@ object OnboardingNavigator {
 
   /**
    * Where a fresh account goes once it exists: the DEEP Premium invitation,
-   * then crafting — unless this build has no store to buy from.
+   * then crafting — only when the server's remote config turns the step on
+   * ([showsPaywall], set in the admin "Remote config" and published) and this
+   * build has a store to buy from. Off by default: otherwise straight to crafting.
    *
    * Decided (product, 2026-10-31): staging, pilot and prod carry no RevenueCat
    * key until a Play Store app exists, and an invitation that can only say
@@ -49,8 +53,8 @@ object OnboardingNavigator {
    * (Settings hides its Upgrade row by the same rule; a locked sound or plant
    * still opens the invitation, which shows its honest unreachable state.)
    */
-  fun afterSignUp(storeAvailable: Boolean): OnboardingRoute =
-    if (storeAvailable) OnboardingRoute.Premium else OnboardingRoute.CraftingSpace
+  fun afterSignUp(storeAvailable: Boolean, showsPaywall: Boolean): OnboardingRoute =
+    if (storeAvailable && showsPaywall) OnboardingRoute.Premium else OnboardingRoute.CraftingSpace
 
   /**
    * Rules, checked in order:

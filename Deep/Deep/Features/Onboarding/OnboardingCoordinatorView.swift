@@ -227,13 +227,14 @@ struct OnboardingCoordinatorView: View {
   /// hush; off it, the destination is swapped in without animation beneath a
   /// rippling freeze-frame of the welcome screen.
   private func advance(to requestedRoute: OnboardingRoute) {
-    // A signed-in member (e.g. one who logged in mid-onboarding and resumed
-    // at the quiz) has nothing left to create an account for — routing them
-    // to `.createAccount` would just dead-end at "log in again". Skip
-    // straight to crafting instead.
-    let route = (requestedRoute == .createAccount && accountStore.isSignedIn)
-      ? OnboardingRoute.craftingSpace
-      : requestedRoute
+    // Skips the steps that don't apply: account creation for a signed-in
+    // member, and the paywall unless the remote config turns it on. The config
+    // has always landed by sign-up (the quiz waits for it); if it somehow
+    // hasn't, `.empty` reads as no paywall.
+    let route = requestedRoute.resolved(
+      isSignedIn: accountStore.isSignedIn,
+      showsPaywall: config.showsPaywall
+    )
     // The quiz is pure server content, and `OnboardingQuizView` reads its
     // question by index. Hold the route until the config lands rather than
     // pushing an empty flow.

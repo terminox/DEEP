@@ -188,8 +188,9 @@ export async function stageReorder(
 }
 
 /**
- * Stages a singleton (PauseConfig) whose row is upserted rather than created.
- * Publish upserts too, so a database that has never had the row still works.
+ * Stages a singleton (PauseConfig, RemoteConfig) whose row is upserted rather
+ * than created. Publish upserts too, so a database that has never had the row
+ * still works.
  */
 export async function stageSingleton<T extends AnyRow = AnyRow>(
   entity: DraftEntity,

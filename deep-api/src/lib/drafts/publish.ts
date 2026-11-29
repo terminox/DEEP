@@ -15,6 +15,7 @@ import {
   type AnyRow,
   type Db,
   type DraftRef,
+  type EntitySpec,
 } from "./registry.js";
 import { scheduleProblems, type PhaseTimes } from "./validators.js";
 
@@ -34,7 +35,7 @@ export interface ChangeSummary {
   entity: DraftEntity;
   entityId: string;
   noun: string;
-  area: "sound" | "garden" | "pause";
+  area: EntitySpec["area"];
   op: DraftOp;
   label: string;
   parentKey: string | null;
@@ -193,7 +194,7 @@ export async function pendingChanges(db: Db = prisma): Promise<ChangeSummary[]> 
     });
   }
 
-  const areaOrder = { sound: 0, garden: 1, pause: 2 };
+  const areaOrder = { sound: 0, garden: 1, pause: 2, app: 3 };
   return summaries.sort(
     (a, b) =>
       areaOrder[a.area] - areaOrder[b.area] ||

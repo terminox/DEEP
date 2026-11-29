@@ -453,6 +453,23 @@ model PauseConfig {
   @@map("pause_config")
 }
 
+// Server-side switches the apps read, so a behaviour can change without an app
+// release. A singleton at id 1, edited in the admin through Pending changes →
+// Publish like any other content, and never seeded: until an admin publishes a
+// value the row may not exist, and every public read falls back to the column
+// defaults below — so each default must be the safe, shipped behaviour.
+model RemoteConfig {
+  id                Int      @id @default(1)
+  // Shows the DEEP Premium paywall as an onboarding step, after sign-up and
+  // before the crafting beat. Off: premium is offered where it is needed —
+  // tapping a locked sound or plant — instead of up front. Sent to the apps as
+  // `showPaywall` on GET /onboarding/config.
+  onboardingPaywall Boolean  @default(false)
+  updatedAt         DateTime @updatedAt
+
+  @@map("remote_config")
+}
+
 // When a Global Pause happens, every day. One row per slot; the four phase
 // boundaries are wall-clock "HH:mm:ss" strings in `PauseConfig.timezone`.
 //
@@ -652,6 +669,7 @@ enum DraftEntity {
   PAUSE_SLOT
   PAUSE_WELCOME_MESSAGE
   PAUSE_INTENTION
+  REMOTE_CONFIG
 }
 
 // One row per staged entity: repeat edits coalesce into the same row by merging

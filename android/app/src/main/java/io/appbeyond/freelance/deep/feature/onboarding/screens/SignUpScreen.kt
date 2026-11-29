@@ -70,8 +70,9 @@ private val RULE_MARK_SIZE = 14.dp
 
 /**
  * The create-account form, after the gateway. On success the flow moves to
- * the DEEP Premium invitation and then [CraftingSpaceScreen], whose loader
- * syncs the gathered answers to the server.
+ * [CraftingSpaceScreen], whose loader syncs the gathered answers to the
+ * server — by way of the DEEP Premium invitation when the remote config turns
+ * it on.
  * A gentle invitation, never a wall.
  *
  * Ported from Deep/Deep/Features/Onboarding/Screens/SignUpView.swift, with
@@ -136,7 +137,8 @@ fun SignUpScreen(
           accountStore.signUp(displayName = name.trim(), email = email.trim(), password = password)
         }
         // The account exists now, so there is something to attach a
-        // membership to: the DEEP Premium invitation, then crafting.
+        // membership to: the DEEP Premium invitation (when the remote config
+        // turns it on — the coordinator decides), then crafting.
         onAdvance(OnboardingRoute.Premium)
       } catch (e: CancellationException) {
         throw e
