@@ -42,6 +42,8 @@ final class LiveSit {
   /// Artifacts with the wall time they arrived, for effects that answer at once
   /// (Aurora's shimmer, a lantern's flicker).
   @ObservationIgnored private(set) var recentArtifacts: [(kind: EEGArtifactKind, wall: Double)] = []
+  /// The last few seconds of raw EEG, by wall time, for Waveform's traces.
+  @ObservationIgnored private(set) var raw = RawEEGTail()
   @ObservationIgnored private var sums: [Sums] = [Sums()]
   @ObservationIgnored private var lastFrameWall: Double?
   @ObservationIgnored private var theta = 0.2
@@ -71,6 +73,7 @@ final class LiveSit {
       events.append(EEGEvent(id: events.count, kind: kind, time: elapsed))
     }
     recentArtifacts.removeAll { wall - $0.wall > 8 }
+    raw.append(tick.raw, wall: wall)
     guard var frame = tick.frame else { return }
 
     frame.time = elapsed
@@ -176,6 +179,15 @@ final class LiveSit {
       if frame.blink { artifacts.append(.blink) }
       if frame.jawClench { artifacts.append(.jawClench) }
       sit.absorb(HeadbandTick(frame: frame, artifacts: artifacts, fit: SensorFit(channels: frame.fit, headbandOn: true)))
+    }
+    // The last few seconds of raw EEG from the final frame, ending now.
+    if let last = sit.frames.last {
+      let now = Date.timeIntervalSinceReferenceDate
+      let count = RawEEGTail.capacity
+      let raw = (0..<count).map { index in
+        SimulatedRawEEG.sample(at: now - Double(count - 1 - index) / RawEEGTail.sampleRate, frame: last, artifacts: [])
+      }
+      sit.raw.append(raw, wall: now)
     }
     return sit
   }

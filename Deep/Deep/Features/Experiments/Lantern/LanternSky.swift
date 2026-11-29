@@ -71,7 +71,7 @@ struct SkyLantern: Identifiable, Equatable {
 
   /// How many petals a window's flower has: more for a busier mind.
   static func petalCount(for powers: BandPowers) -> Int {
-    6 + Int(LanternPetalInk.busy(powers) * 4)
+    6 + Int(PetalInk.busy(powers) * 4)
   }
 
   /// Reads one window. The seeded draws depend only on `k`, so a lantern is the
@@ -106,7 +106,7 @@ struct SkyLantern: Identifiable, Equatable {
     depth = random.unit()
     rest = 0.07 + 0.18 * depth + 0.40 * random.unit()
     phase = random.unit()
-    petals = slices.map(LanternPetalInk.tint)
+    petals = slices.map { PetalInk.from($0).printed.tint }
     ruffle = 1 - eegSmoothstep(0.18, 0.8, window?.calm ?? 0.5)
   }
 

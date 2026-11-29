@@ -21,7 +21,15 @@ struct ExperimentStage: View {
   var body: some View {
     art.artwork(for: sit)
       .id(ObjectIdentifier(sit))
-      .ignoresSafeArea()
+      // Each art bleeds to the edges itself; a page that scrolls (Waveform) still
+      // needs the safe area to clear the Dynamic Island.
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      // Taps reach the controls from edge to edge, safe area included.
+      .background {
+        Color.clear
+          .contentShape(Rectangle())
+          .ignoresSafeArea()
+      }
       .contentShape(Rectangle())
       .onTapGesture(perform: revealControls)
       .onLongPressGesture(minimumDuration: 1.2) {
@@ -67,7 +75,7 @@ struct ExperimentStage: View {
       }
       .statusBarHidden()
       .persistentSystemOverlays(.hidden)
-      .preferredColorScheme(.dark)
+      .preferredColorScheme(art.chrome.colorScheme)
       .onAppear {
         OrientationLock.allow(art.orientations)
         UIApplication.shared.isIdleTimerDisabled = true
@@ -85,10 +93,10 @@ struct ExperimentStage: View {
   @ViewBuilder
   private var stageButton: some View {
     if isDemo || sit.isFinished {
-      StageButton(title: sit.isFinished && !isDemo ? "Done" : "Close", systemImage: "xmark", action: onClose)
+      StageButton(title: sit.isFinished && !isDemo ? "Done" : "Close", systemImage: "xmark", ink: art.chrome.ink, action: onClose)
         .accessibilityIdentifier("experiment.close")
     } else {
-      StageButton(title: "End", systemImage: "stop.fill") { confirmsEnd = true }
+      StageButton(title: "End", systemImage: "stop.fill", ink: art.chrome.ink) { confirmsEnd = true }
         .accessibilityIdentifier("experiment.end")
     }
   }
@@ -96,7 +104,7 @@ struct ExperimentStage: View {
   private var finishedCaption: some View {
     Text(sit.elapsed >= sit.length ? "Your sit is complete" : "Sit ended")
       .font(DeepType.caption)
-      .foregroundStyle(.moonCream.opacity(0.8))
+      .foregroundStyle(art.chrome.ink.opacity(0.8))
       .padding(.horizontal, 16)
       .padding(.vertical, 8)
       .background(.ultraThinMaterial, in: Capsule())
@@ -119,13 +127,14 @@ struct ExperimentStage: View {
 private struct StageButton: View {
   let title: LocalizedStringKey
   let systemImage: String
+  let ink: Color
   let action: () -> Void
 
   var body: some View {
     Button(title, systemImage: systemImage, action: action)
       .labelStyle(.iconOnly)
       .font(.system(size: 15, weight: .semibold))
-      .foregroundStyle(.moonCream)
+      .foregroundStyle(ink)
       .frame(width: 44, height: 44)
       .background(.ultraThinMaterial, in: Circle())
   }
