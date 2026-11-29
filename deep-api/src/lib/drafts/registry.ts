@@ -21,7 +21,7 @@ export interface EntitySpec {
   /** Human name for the review screen: "Collection", "Track". */
   noun: string;
   /** Which area of the admin the change belongs to, for grouping. */
-  area: "sound" | "garden" | "pause";
+  area: "sound" | "garden" | "pause" | "app";
   /** The Prisma delegate, resolved against whichever client is in play. */
   delegate: (db: Db) => {
     findUnique(args: AnyRow): Promise<AnyRow | null>;
@@ -47,11 +47,11 @@ export interface EntitySpec {
   /** True when the model has an `updatedAt` we can use for conflict detection. */
   versioned: boolean;
   /**
-   * Singletons (PauseConfig) are upserted rather than created, and their id is
-   * fixed, so publish must not try to insert a second row.
+   * Singletons (PauseConfig, RemoteConfig) are upserted rather than created,
+   * and their id is fixed, so publish must not try to insert a second row.
    */
   singleton?: { id: unknown };
-  /** Coerces a staged id back to the column type. Only PauseConfig is non-string. */
+  /** Coerces a staged id back to the column type. Only the singletons are non-string. */
   parseId?: (id: string) => unknown;
 }
 
@@ -134,6 +134,12 @@ export const pauseConfigBody = z.object({
   // columns carry a default, so a create is complete without either.
   lobbyDurationSeconds: z.number().int().positive().optional(),
   meditationDurationSeconds: z.number().int().positive().optional(),
+});
+
+// Server-side switches the apps read. Every field is required: the admin
+// always sends the whole form, so a staged create is a complete row.
+export const remoteConfigBody = z.object({
+  onboardingPaywall: z.boolean(),
 });
 
 // One daily session, times only. Nothing else belongs here: the timezone, both
@@ -276,6 +282,19 @@ export const REGISTRY: Record<DraftEntity, EntitySpec> = {
     parseId: () => 1,
   },
 
+  REMOTE_CONFIG: {
+    entity: "REMOTE_CONFIG",
+    noun: "Remote config",
+    area: "app",
+    delegate: (db) => db.remoteConfig as never,
+    createSchema: remoteConfigBody,
+    label: () => "Remote config",
+    parentOf: () => null,
+    versioned: true,
+    singleton: { id: 1 },
+    parseId: () => 1,
+  },
+
   PAUSE_SLOT: {
     entity: "PAUSE_SLOT",
     noun: "Session time",
@@ -329,6 +348,7 @@ export function specFor(entity: DraftEntity): EntitySpec {
 
 /** Parent-before-child. Publish creates in this order and deletes in reverse. */
 export const PUBLISH_ORDER: DraftEntity[] = [
+  "REMOTE_CONFIG",
   "PAUSE_CONFIG",
   "PAUSE_SLOT",
   "PAUSE_WELCOME_MESSAGE",

@@ -180,10 +180,19 @@ class OnboardingNavigatorTest {
   }
 
   @Test
-  @DisplayName("A new account meets the Premium invitation only when there is a store to buy from")
-  fun afterSignUpFollowsTheStore() {
-    assertEquals(OnboardingRoute.Premium, OnboardingNavigator.afterSignUp(storeAvailable = true))
-    assertEquals(OnboardingRoute.CraftingSpace, OnboardingNavigator.afterSignUp(storeAvailable = false))
+  @DisplayName("A new account meets the Premium invitation only when the remote config turns it on and there is a store")
+  fun afterSignUpFollowsTheStoreAndRemoteConfig() {
+    assertEquals(OnboardingRoute.Premium, OnboardingNavigator.afterSignUp(storeAvailable = true, showsPaywall = true))
+    assertEquals(OnboardingRoute.CraftingSpace, OnboardingNavigator.afterSignUp(storeAvailable = true, showsPaywall = false))
+    assertEquals(OnboardingRoute.CraftingSpace, OnboardingNavigator.afterSignUp(storeAvailable = false, showsPaywall = true))
+    assertEquals(OnboardingRoute.CraftingSpace, OnboardingNavigator.afterSignUp(storeAvailable = false, showsPaywall = false))
+  }
+
+  @Test
+  @DisplayName("The DEEP Premium step is off by default in the onboarding config")
+  fun showsPaywallDefaultsOff() {
+    assertEquals(false, OnboardingConfig.Empty.showsPaywall)
+    assertEquals(false, OnboardingConfig(questions = emptyList(), mindTrees = emptyList()).showsPaywall)
   }
 
   @Test

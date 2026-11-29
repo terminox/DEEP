@@ -24,6 +24,7 @@ import type {
   PlantStage,
   StageAssetKind,
   PublishResult,
+  RemoteConfig,
   Track,
   TrackKind,
   UploadedMedia,
@@ -423,6 +424,26 @@ export async function deleteLyrics(
   lang: string
 ): Promise<void> {
   await http.delete(`/admin/tracks/${trackId}/lyrics/${lang}`)
+}
+
+// ---- Remote config ----
+export async function getRemoteConfig(): Promise<RemoteConfig> {
+  const { data } = await http.get<{ config: RemoteConfig }>('/admin/remote-config')
+  return data.config
+}
+
+export type RemoteConfigInput = {
+  onboardingPaywall: boolean
+}
+
+export async function updateRemoteConfig(
+  body: RemoteConfigInput
+): Promise<RemoteConfig> {
+  const { data } = await http.put<{ config: RemoteConfig }>(
+    '/admin/remote-config',
+    body
+  )
+  return data.config
 }
 
 // ---- Global Pause ----

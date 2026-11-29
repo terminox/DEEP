@@ -55,6 +55,7 @@ const FIELD_LABELS: Record<string, string> = {
   isActive: 'Visible',
   isPremium: 'Premium',
   isDefault: 'Onboarding default',
+  onboardingPaywall: 'Paywall in onboarding',
   categoryId: 'Category',
   collectionId: 'Collection',
   plantId: 'Plant',

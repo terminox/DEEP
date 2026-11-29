@@ -64,7 +64,11 @@ final class APIOnboardingRemote: OnboardingRemote {
         palette: ArtworkPalette(rawValue: t.palette) ?? .mist
       )
     }
-    return OnboardingConfig(questions: questions, mindTrees: trees)
+    return OnboardingConfig(
+      questions: questions,
+      mindTrees: trees,
+      showsPaywall: dto.showPaywall ?? false
+    )
   }
 
   func fetchProfile() async throws -> OnboardingProfileData {

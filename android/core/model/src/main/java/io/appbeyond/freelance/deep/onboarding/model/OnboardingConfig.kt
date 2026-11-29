@@ -32,6 +32,8 @@ data class MindTree(
 data class OnboardingConfig(
   val questions: List<QuizQuestion>,
   val mindTrees: List<MindTree>,
+  /** Whether onboarding offers the DEEP Premium step after sign-up. Off unless the server turns it on. */
+  val showsPaywall: Boolean = false,
 ) {
   companion object {
     val Empty = OnboardingConfig(emptyList(), emptyList())

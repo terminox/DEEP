@@ -17,6 +17,7 @@ import type {
   PauseSlot,
   PauseWelcomeMessage,
   PauseIntentionOption,
+  RemoteConfig,
   User,
 } from "@prisma/client";
 import { PeaceMessageReportReason } from "@prisma/client";
@@ -44,6 +45,7 @@ import {
   pauseSlotBody,
   welcomeMessageBody,
   intentionBody,
+  remoteConfigBody,
 } from "../lib/drafts/registry.js";
 import { resolveMany, resolveOne, withPending } from "../lib/drafts/overlay.js";
 import {
@@ -514,6 +516,26 @@ export async function adminRoutes(app: FastifyInstance) {
       actor(req),
     );
     return { ok: true };
+  });
+
+  // ---- Remote config ----
+  //
+  // Switches the apps read without a release. Staged and published like any
+  // other content; GET /onboarding/config only ever sees the live row.
+
+  app.get("/admin/remote-config", adminOnly, async () => {
+    // Materialises the singleton with its schema defaults, as the pause config
+    // does — infrastructure, not an admin edit, and the defaults are the
+    // shipped behaviour either way.
+    await prisma.remoteConfig.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
+    const resolved = await resolveOne<RemoteConfig>("REMOTE_CONFIG", "1");
+    return { config: withPending(resolved!.row, resolved!.pending) };
+  });
+
+  app.put("/admin/remote-config", adminOnly, async (req) => {
+    const body = remoteConfigBody.parse(req.body);
+    const staged = await stageSingleton<RemoteConfig>("REMOTE_CONFIG", body, actor(req));
+    return { config: withPending(staged.row, staged.pending) };
   });
 
   // ---- Global Pause ----

@@ -33,7 +33,7 @@ export async function onboardingRoutes(app: FastifyInstance) {
   // so a locked tree here is a dead end. DEEP Premium plants are discovered in
   // the garden picker, where the upsell lives.
   app.get("/onboarding/config", async () => {
-    const [questions, trees] = await Promise.all([
+    const [questions, trees, remote] = await Promise.all([
       prisma.quizQuestion.findMany({
         orderBy: { displayOrder: "asc" },
         include: { options: true },
@@ -42,8 +42,13 @@ export async function onboardingRoutes(app: FastifyInstance) {
         where: { isActive: true, isDefault: true, isPremium: false },
         orderBy: { displayOrder: "asc" },
       }),
+      // Read, never upserted: a public route should not write, and a missing
+      // row means nobody has published a switch yet — the defaults apply.
+      prisma.remoteConfig.findUnique({ where: { id: 1 } }),
     ]);
-    return serializeOnboardingConfig(questions, trees);
+    return serializeOnboardingConfig(questions, trees, {
+      showPaywall: remote?.onboardingPaywall ?? false,
+    });
   });
 
   app.get("/me/onboarding", { preHandler: requireAuth }, async (req) => {

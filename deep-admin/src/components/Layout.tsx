@@ -43,6 +43,7 @@ const navEntries: NavEntry[] = [
     ],
   },
   { kind: 'link', to: '/users', label: 'Users', spaced: true },
+  { kind: 'link', to: '/remote-config', label: CHANGE_AREA_LABELS.app },
 ]
 
 function linkClass(item: NavItem) {

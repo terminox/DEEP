@@ -14,7 +14,7 @@ import {
   usePendingChanges,
 } from '../lib/pending'
 
-const AREA_ORDER: ChangeArea[] = ['sound', 'garden', 'pause']
+const AREA_ORDER: ChangeArea[] = ['sound', 'garden', 'pause', 'app']
 
 /**
  * The review screen: everything staged, what it will do, and the one button

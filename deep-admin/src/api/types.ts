@@ -17,12 +17,13 @@ export type PendingMarker = {
 
 export type Pending = { pending: PendingMarker | null }
 
-export type ChangeArea = 'sound' | 'garden' | 'pause'
+export type ChangeArea = 'sound' | 'garden' | 'pause' | 'app'
 
 export const CHANGE_AREA_LABELS: Record<ChangeArea, string> = {
   sound: 'DEEP Sound',
   garden: 'Mind Garden',
   pause: 'Global Pause',
+  app: 'Remote config',
 }
 
 export type FieldDiff = {
@@ -230,6 +231,15 @@ export type PlantDetail = Pending & {
   isDefault: boolean
   isActive: boolean
   stages: PlantStage[]
+}
+
+// Server-side switches the apps read without a release. A singleton, staged
+// and published like content; the app only ever sees the published row.
+export type RemoteConfig = Pending & {
+  id: number
+  // Shows the DEEP Premium paywall as an onboarding step after sign-up.
+  onboardingPaywall: boolean
+  updatedAt: string
 }
 
 // What every session of the day shares. *When* they happen is `PauseSlot`.

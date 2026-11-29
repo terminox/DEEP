@@ -12,6 +12,7 @@ import PlantDetailPage from './pages/PlantDetail'
 import UsersPage from './pages/Users'
 import PauseSettingsPage from './pages/PauseSettings'
 import PeaceMessagesPage from './pages/PeaceMessages'
+import RemoteConfigPage from './pages/RemoteConfig'
 import PendingChangesPage from './pages/PendingChanges'
 
 function App() {
@@ -38,6 +39,7 @@ function App() {
           <Route path="/users" element={<UsersPage />} />
           <Route path="/pause" element={<PauseSettingsPage />} />
           <Route path="/peace-messages" element={<PeaceMessagesPage />} />
+          <Route path="/remote-config" element={<RemoteConfigPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
