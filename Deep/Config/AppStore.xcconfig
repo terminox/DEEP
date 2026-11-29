@@ -10,10 +10,10 @@
 // Never override APP_ENV here. AppConfig maps it through
 // `AppEnvironment(rawValue:) ?? .dev`, so an unrecognised value would silently downgrade a
 // shipping build to the dev environment.
-MARKETING_VERSION = 1.0.0
+MARKETING_VERSION = 1.0.1
 // Unix epoch seconds, stamped by scripts/archive-app-store.sh — always ahead of the last
 // upload, never repeats.
-CURRENT_PROJECT_VERSION = 1794586575
+CURRENT_PROJECT_VERSION = 1795946868
 
 // ---- Signing ----
 // Manual signing with a profile minted through the App Store Connect API (no Apple ID is
