@@ -24,6 +24,7 @@ struct SettingsView: View {
   @Environment(\.heartLedger) private var heartLedger
   @Environment(\.continuityWitness) private var continuityWitness
   @Environment(\.playlistStore) private var playlistStore
+  @Environment(\.moodStore) private var moodStore
   @Environment(\.languageStore) private var languageStore
   @Environment(\.reminderStore) private var reminderStore
   @Environment(\.openLanguage) private var openLanguage
@@ -416,6 +417,7 @@ struct SettingsView: View {
     heartLedger.resetLocalState()
     continuityWitness.resetLocalState()
     playlistStore.resetLocalState()
+    moodStore.resetLocalState()
     moderationStore.resetLocalState()
     // The nudge is about practice, and practice leaves with the account —
     // so the queue goes too. The *language* stays: what you read in
@@ -439,6 +441,7 @@ struct SettingsView: View {
         heartLedger.resetLocalState()
         continuityWitness.resetLocalState()
         playlistStore.resetLocalState()
+        moodStore.resetLocalState()
         moderationStore.resetLocalState()
         // The nudge is about practice, and practice leaves with the account —
         // so the queue goes too. The *language* stays: what you read in

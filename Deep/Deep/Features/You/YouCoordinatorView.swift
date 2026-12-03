@@ -1,17 +1,11 @@
 import SwiftUI
 
-/// Coordinator view for the You tab — the business-specific composition root.
-/// It owns navigation (playlist → settings → the premium invitation) and
-/// nothing else.
-///
 /// Per the project's SwiftUI rules a coordinator keeps styling to a minimum:
-/// the atmosphere lives in `PlaylistView`, the leaf, so it renders behind that
+/// the atmosphere lives in `YouView`, the leaf, so it renders behind that
 /// screen's content rather than behind the `NavigationStack`.
 struct YouCoordinatorView: View {
   @State private var path = NavigationPath()
 
-  /// The destinations this tab pushes — settings, the two preference screens
-  /// it opens onto, and the premium invitation.
   private enum Route: Hashable {
     case settings
     case language
@@ -27,7 +21,7 @@ struct YouCoordinatorView: View {
     NavigationStack(path: $path) {
       // The bottom accessory participates in the safe area, so content clears
       // the mini player natively; `.rhythm` is pure breathing room.
-      PlaylistView(bottomInset: .rhythm)
+      YouView(bottomInset: .rhythm)
         .navigationDestination(for: Route.self) { route in
           switch route {
           case .settings:
@@ -52,8 +46,8 @@ struct YouCoordinatorView: View {
     .preferredColorScheme(.light)
   }
 
-  /// Steps back one screen. The paywall's own "Not right now" calls this, so
-  /// the screen never has to know it was pushed.
+  /// The paywall's own "Not right now" calls this, so the screen never has to
+  /// know it was pushed.
   private func pop() {
     guard !path.isEmpty else { return }
     path.removeLast()
@@ -79,8 +73,9 @@ extension EnvironmentValues {
 }
 
 #if DEBUG
-#Preview("You — saved sounds") {
+#Preview("You — kept days and saved sounds") {
   YouCoordinatorView()
+    .environment(\.moodStore, .sample)
     .environment(\.playlistStore, .sample)
     .environment(\.soundPlayer, MockSoundPlayer.idle)
     .environment(\.accountStore, MockAccountStore.emailUser)
@@ -88,8 +83,9 @@ extension EnvironmentValues {
     .environment(\.subscriptionStore, MockSubscriptionStore.free)
 }
 
-#Preview("You — nothing saved") {
+#Preview("You — nothing kept or saved") {
   YouCoordinatorView()
+    .environment(\.moodStore, .empty)
     .environment(\.playlistStore, .empty)
     .environment(\.soundPlayer, MockSoundPlayer.idle)
     .environment(\.accountStore, MockAccountStore.appleUser)
