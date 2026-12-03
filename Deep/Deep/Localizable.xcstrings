@@ -329,6 +329,22 @@
         }
       }
     },
+    "%lld–%lld OF %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld OF %3$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld–%2$lld จาก %3$lld"
+          }
+        }
+      }
+    },
     "%lld of %lld hearts earned today" : {
       "localizations" : {
         "en" : {
@@ -1750,6 +1766,22 @@
         }
       }
     },
+    "Pages %lld and %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pages %1$lld and %2$lld of %3$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้า %1$lld และ %2$lld จาก %3$lld"
+          }
+        }
+      }
+    },
     "Part of DEEP Premium" : {
       "localizations" : {
         "th" : {
@@ -2173,6 +2205,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "กำลังเติบโต"
+          }
+        }
+      }
+    },
+    "Tap a page to look closer" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แตะหน้าเพื่อดูใกล้ๆ"
           }
         }
       }
@@ -4491,6 +4533,16 @@
         }
       }
     },
+    "Lay flat" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูทั้งสองหน้า"
+          }
+        }
+      }
+    },
     "Learning for Life" : {
       "localizations" : {
         "th" : {
@@ -4613,6 +4665,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ออกจากระบบ DEEP?"
+          }
+        }
+      }
+    },
+    "Look closer" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูใกล้ๆ"
           }
         }
       }

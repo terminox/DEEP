@@ -13,9 +13,13 @@ import PDFKit
 /// `oak-seedling.png`, `oak-young.png` and `oak-mature.png`, so the oak's
 /// stages render with their real art; anything else renders as gradients.
 ///
-/// Each leaf renders through `openAt`, which opens the book with that leaf's
-/// stamps already down: pressed in, they would ink a beat after the leaf
-/// appears, and a single-frame renderer would catch them blank.
+/// Reduce Motion cannot be set from inside a test, so to render the booklet
+/// with it, turn it on in the simulator's accessibility settings and run again
+/// into another folder.
+///
+/// Each spread and page renders through `openAt`, which opens the book with
+/// the pages in view already stamped: pressed in, they would ink a beat after
+/// the page appears, and a single-frame renderer would catch them blank.
 @MainActor
 struct GrowthPassportRenderTests {
   private static let folder = ProcessInfo.processInfo.environment["PASSPORT_RENDER_DIR"]
@@ -31,14 +35,19 @@ struct GrowthPassportRenderTests {
       ("twoyears", .twoYears, english),
       ("newcomer", .newcomer, english),
       ("thai", .sixMonthsThai, thai),
+      ("twoyears-thai", .twoYears, thai),
+      ("unplanted", .unplanted, english),
+      ("unplanted-thai", .unplanted, thai),
     ]
     for (name, passport, locale) in fixtures {
-      try write(book(passport, leaf: nil, locale: locale), to: "\(name)-0-closed")
+      try write(book(passport, at: nil, locale: locale), to: "\(name)-0-closed")
+      for spread in 0...(passport.leaves.count / 2) {
+        try write(book(passport, at: .flat(spread: spread), locale: locale), to: "\(name)-spread\(spread)")
+      }
       for (offset, leaf) in passport.leaves.enumerated() {
-        try write(book(passport, leaf: offset, locale: locale), to: "\(name)-\(offset + 1)-\(leaf.id)")
+        try write(book(passport, at: .close(page: offset), locale: locale), to: "\(name)-\(offset + 1)-\(leaf.id)")
       }
     }
-    try write(book(.unplanted, leaf: 0, locale: english), to: "unplanted-1-identity")
     try write(
       ZStack {
         AtmosphereBackground(animated: false)
@@ -84,25 +93,43 @@ struct GrowthPassportRenderTests {
 
   // MARK: - Helpers
 
-  private func book(_ passport: GrowthPassport, leaf: Int?, locale: Locale) -> some View {
+  private func book(
+    _ passport: GrowthPassport,
+    at rest: PassportPaging.Rest?,
+    locale: Locale
+  ) -> some View {
     ZStack {
       AtmosphereBackground(animated: false)
-      PassportBookView(passport: passport, latestIssue: leaf == nil ? nil : .sample, openAt: leaf)
+      PassportBookView(passport: passport, latestIssue: rest == nil ? nil : .sample, openAt: rest)
         .padding(.top, 56)
         .padding(.bottom, 12)
     }
     .environment(\.locale, locale)
   }
 
+  /// Drawn from a real window rather than `ImageRenderer`, which leaves a page
+  /// blank under `accessibilityFocused` and so would not show what members see.
   private func write(_ content: some View, to name: String) throws {
     let folder = try #require(Self.folder)
-    let renderer = ImageRenderer(
-      content: content
+    let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+    let host = UIHostingController(
+      rootView: content
         .frame(width: Self.screen.width, height: Self.screen.height)
         .environment(\.imageLoader, Self.loader)
     )
-    renderer.scale = 2
-    let image = try #require(renderer.uiImage, "no image for \(name)")
+    let window = UIWindow(windowScene: scene)
+    window.frame = CGRect(origin: .zero, size: Self.screen)
+    window.rootViewController = host
+    window.isHidden = false
+    host.view.frame = window.bounds
+    host.view.layoutIfNeeded()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 2
+    let image = UIGraphicsImageRenderer(size: Self.screen, format: format).image { _ in
+      host.view.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+    }
+    window.isHidden = true
     try #require(image.pngData()).write(to: URL(fileURLWithPath: folder).appending(path: "\(name).png"))
   }
 

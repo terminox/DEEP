@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// The book is laid out once at its open size and scaled down while closed,
-/// so no text re-wraps while the cover swings and the book grows.
+/// The book is laid out once, with each page at the size it is read at, and
+/// placed with one scale and one horizontal offset anchored on the spine. So no
+/// text re-wraps while the cover swings, the book lies flat as a two-page
+/// spread, or a page is brought close.
 ///
 /// The leaves are a printed object, so they render at one type size, the way a
 /// page does: the subtree is pinned to the default Dynamic Type size.
@@ -10,60 +12,67 @@ struct PassportBookView: View {
   let latestIssue: PassportIssueReference?
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.locale) private var locale
 
   @State private var isOpen: Bool
   @State private var paging: PassportPaging
   private let inkedOnArrival: Set<String>
-  @AccessibilityFocusState private var focusedLeaf: String?
+  @AccessibilityFocusState private var focusedPage: Int?
   @State private var tilt: CGSize = .zero
-  /// True while a finger is on a leaf. A drag the system cancels never reaches
-  /// `onEnded`, so its release is caught here and the leaf settles.
+  /// True while a finger is on a page. A drag the system cancels never reaches
+  /// `onEnded`, so its release is caught here and the book settles.
   @GestureState private var isDraggingPage = false
 
-  init(passport: GrowthPassport, latestIssue: PassportIssueReference?, openAt leaf: Int? = nil) {
+  init(passport: GrowthPassport, latestIssue: PassportIssueReference?, openAt rest: PassportPaging.Rest? = nil) {
     self.passport = passport
     self.latestIssue = latestIssue
-    let paging = PassportPaging(leafIDs: passport.leaves.map(\.id), openAt: leaf)
-    _isOpen = State(initialValue: leaf != nil)
+    let paging = PassportPaging(pageIDs: passport.leaves.map(\.id), openAt: rest)
+    _isOpen = State(initialValue: rest != nil)
     _paging = State(initialValue: paging)
     inkedOnArrival = paging.visited
   }
 
-  private var leaves: [PassportLeaf] { passport.leaves }
-  private var index: Int { paging.index }
-  private var lastIndex: Int { paging.lastIndex }
+  private var pages: [PassportLeaf] { passport.leaves }
+  private var sheetCount: Int { (pages.count + 1) / 2 }
 
   static let closedWidth: CGFloat = 300
   /// A real passport page is 88 × 125 mm.
   static let aspect: CGFloat = 1.42
   private static let footerHeight: CGFloat = 44
   private static let stackSpacing: CGFloat = 14
+  private static let margin: CGFloat = 16
 
   var body: some View {
     GeometryReader { proxy in
-      let open = Self.openSize(in: proxy.size)
-      let closedScale = min(1, Self.closedWidth / max(open.width, 1))
-      // While closed the book is scaled about its centre: the footer moves
-      // in by the same amount so it hugs the cover.
-      let inset = open.height * (1 - closedScale) / 2
+      let page = Self.openSize(in: proxy.size)
+      let placement = placement(page: page, width: proxy.size.width)
       VStack(spacing: Self.stackSpacing) {
-        book(size: open)
-          .scaleEffect(isOpen ? 1 : closedScale)
+        book(page: page)
+          .transaction(Self.snapPlacement) { book in
+            book.modifier(
+              PassportPlacement(scale: placement.scale, shift: CGSize(width: placement.spine - proxy.size.width / 2, height: 0))
+            )
+          }
+        // The book is scaled about its centre: the footer moves in by the same
+        // amount so it hugs the pages.
         footer
-          .offset(y: isOpen ? 0 : -inset)
+          .transaction(Self.snapPlacement) { footer in
+            footer.modifier(
+              PassportPlacement(scale: 1, shift: CGSize(width: 0, height: -page.height * (1 - placement.scale) / 2))
+            )
+          }
       }
       .frame(width: proxy.size.width, height: proxy.size.height)
     }
     .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: isOpen)
-    .sensoryFeedback(.selection, trigger: index)
-    .onChange(of: leaves.map(\.id)) { _, ids in
-      paging.update(leafIDs: ids)
+    .sensoryFeedback(.selection, trigger: paging.rest)
+    .onChange(of: pages.map(\.id)) { _, ids in
+      paging.update(pageIDs: ids)
     }
   }
 
+  /// The size of one page read close.
   static func openSize(in space: CGSize) -> CGSize {
-    var width = min(space.width - 32, 390)
+    var width = min(space.width - 2 * margin, 390)
     var height = width * aspect
     let room = space.height - footerHeight - stackSpacing
     if height > room {
@@ -73,19 +82,55 @@ struct PassportBookView: View {
     return CGSize(width: max(width, 1), height: max(height, 1))
   }
 
+  /// The book's scale, and where its spine sits across the view.
+  private func placement(page: CGSize, width: CGFloat) -> (scale: CGFloat, spine: CGFloat) {
+    guard isOpen else {
+      let scale = min(1, Self.closedWidth / max(page.width, 1))
+      return (scale, width / 2 - scale * page.width / 2)
+    }
+    guard paging.isClose else {
+      return (min(1, (width - 2 * Self.margin) / (2 * page.width)), width / 2)
+    }
+    let spineLeft = (width - page.width) / 2
+    let spineRight = (width + page.width) / 2
+    return (1, spineLeft + (spineRight - spineLeft) * paging.camera)
+  }
+
+  /// Under Reduce Motion a move cross-fades the pages, but the zoom changes
+  /// without sweeping across the screen.
+  nonisolated private static func snapPlacement(_ transaction: inout Transaction) {
+    if transaction.passportPlacementSnaps { transaction.animation = nil }
+  }
+
   // MARK: Book
 
-  private func book(size: CGSize) -> some View {
+  /// Two pages wide, with the spine down the middle. The cover and every sheet
+  /// are laid out on the right half and swing about the spine.
+  private func book(page: CGSize) -> some View {
     ZStack {
-      PassportShape.page
+      PassportShape.leftPage
         .fill(.passportPageBlock)
-        .offset(x: 5, y: 4)
+        .frame(width: page.width, height: page.height)
+        .offset(x: -page.width / 2 - 5, y: 4)
         .shadow(color: Color.lavenderMist.opacity(0.55), radius: 30, x: 0, y: 20)
+        .opacity(isOpen ? 1 : 0)
         .accessibilityHidden(true)
-      PassportShape.page
-        .fill(.passportPageEdge)
-        .offset(x: 2.5, y: 2)
-        .accessibilityHidden(true)
+      Group {
+        PassportShape.page
+          .fill(.passportPageBlock)
+          .offset(x: 5, y: 4)
+          .shadow(color: Color.lavenderMist.opacity(0.55), radius: 30, x: 0, y: 20)
+        PassportShape.page
+          .fill(.passportPageEdge)
+          .offset(x: 2.5, y: 2)
+        // The inside of the back cover, which the last page faces when the
+        // booklet has an even number of pages.
+        PassportCoverLining()
+          .clipShape(PassportShape.cover)
+      }
+      .frame(width: page.width, height: page.height)
+      .offset(x: page.width / 2)
+      .accessibilityHidden(true)
 
       PassportCover(
         passport: passport,
@@ -94,43 +139,43 @@ struct PassportBookView: View {
         tilt: tilt,
         swings: !reduceMotion
       )
+      .frame(width: page.width, height: page.height)
+      .offset(x: page.width / 2)
       .allowsHitTesting(false)
       .accessibilityHidden(true)
 
       ZStack {
-        // Lower leaves first so leaf 0 sits on top.
-        ForEach(Array(leaves.enumerated()).reversed(), id: \.element.id) { offset, leaf in
-          PassportBookLeaf(index: offset, position: paging.position, swings: !reduceMotion) {
-            leafContent(leaf)
-          }
-          .allowsHitTesting(offset == index)
-          .accessibilityHidden(!isOpen || offset != index)
-          .accessibilityFocused($focusedLeaf, equals: leaf.id)
-          .accessibilityAction(named: Text("Next page")) {
-            if index < lastIndex { turn(to: index + 1) }
-          }
-          .accessibilityAction(named: Text("Previous page")) {
-            if index > 0 { turn(to: index - 1) }
+        ForEach((0..<sheetCount).reversed(), id: \.self) { sheet in
+          PassportBookSheet(index: sheet, sheets: paging.sheets, page: page, swings: !reduceMotion) {
+            pageFace(2 * sheet, side: .right)
+          } back: {
+            pageFace(2 * sheet + 1, side: .left)
           }
         }
       }
+      .frame(width: 2 * page.width, height: page.height)
       .contentShape(Rectangle())
-      .gesture(pageDrag(width: size.width))
+      .gesture(pageDrag(width: page.width))
       .onChange(of: isDraggingPage) { _, dragging in
         guard !dragging else { return }
         // `onEnded` already settled a normal release; only a cancelled drag
-        // is left mid-turn.
+        // is left part way.
         Task { @MainActor in
-          if paging.position != Double(index) { turn(to: paging.nearestLeaf) }
+          if paging.travel != 0 { move(.passportPageTurn) { $0.settle(on: $0.rest) } }
         }
       }
-      .onTapGesture { location in marginTap(at: location, width: size.width) }
+      .onTapGesture { location in
+        let side: PassportPageSide = location.x < page.width ? .left : .right
+        move(.passportZoom) { $0.toggleZoom(on: side) }
+      }
       .allowsHitTesting(isOpen)
 
       PassportCover(passport: passport, angle: isOpen ? -180 : 0, tilt: tilt, swings: !reduceMotion)
+        .frame(width: page.width, height: page.height)
         .contentShape(PassportShape.cover)
         .onTapGesture(perform: open)
         .simultaneousGesture(coverTilt)
+        .offset(x: page.width / 2)
         .allowsHitTesting(!isOpen)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Growth Passport of \(passport.holder.name)"))
@@ -139,10 +184,36 @@ struct PassportBookView: View {
         .accessibilityAction { open() }
         .accessibilityHidden(isOpen)
     }
-    .frame(width: size.width, height: size.height)
-    .rotation3DEffect(.degrees(tilt.width), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-    .rotation3DEffect(.degrees(-tilt.height), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
+    .frame(width: 2 * page.width, height: page.height)
+    // Leans about the closed cover's centre.
+    .rotation3DEffect(.degrees(tilt.width), axis: (x: 0, y: 1, z: 0), anchor: UnitPoint(x: 0.75, y: 0.5), perspective: 0.5)
+    .rotation3DEffect(.degrees(-tilt.height), axis: (x: 1, y: 0, z: 0), anchor: UnitPoint(x: 0.75, y: 0.5), perspective: 0.5)
     .dynamicTypeSize(.large)
+  }
+
+  /// One printed page, or blank paper past the last page. Its buttons take
+  /// touches only while it is held close: lying flat they would be too small
+  /// to aim at.
+  private func pageFace(_ page: Int, side: PassportPageSide) -> some View {
+    PassportLeafSurface(side: side) {
+      if pages.indices.contains(page) {
+        let leaf = pages[page]
+        leafContent(leaf)
+          .environment(\.passportStampOrderOffset, stampOrderOffset(for: leaf.id))
+          .allowsHitTesting(paging.rest == .close(page: page))
+      }
+    }
+    .accessibilityHidden(!isOpen || !paging.visiblePages.contains(page))
+    .accessibilityFocused($focusedPage, equals: page)
+    .accessibilityAction(named: Text("Next page")) {
+      move(.passportPageTurn) { $0.next() }
+    }
+    .accessibilityAction(named: Text("Previous page")) {
+      move(.passportPageTurn) { $0.previous() }
+    }
+    .accessibilityAction(named: Text(paging.isClose ? LocalizedStringKey("Lay flat") : "Look closer")) {
+      move(.passportZoom) { $0.toggleZoom(on: side) }
+    }
   }
 
   @ViewBuilder
@@ -168,6 +239,29 @@ struct PassportBookView: View {
     }
   }
 
+  /// Two pages seen for the first time together press in reading order, the
+  /// right page's stamps after the left page's, so their haptics never land
+  /// on top of each other.
+  private func stampOrderOffset(for pageID: String) -> Int {
+    let arrivals = paging.arrivals
+    guard let position = arrivals.firstIndex(of: pageID) else { return 0 }
+    return arrivals[..<position].reduce(0) { total, id in
+      total + (pages.first { $0.id == id }.map(stampOrders) ?? 0)
+    }
+  }
+
+  /// One past the highest `order` a leaf's stamps press with; it follows the
+  /// orders the leaf views give their `PassportStampPress`es.
+  private func stampOrders(_ leaf: PassportLeaf) -> Int {
+    switch leaf {
+    case .identity: 2
+    case .garden(let plant): (plant.stages.filter(\.isReached).map(\.index).max() ?? -1) + 1
+    case .compassion: passport.compassion.count
+    case .journeys: 3
+    case .closing: 1
+    }
+  }
+
   // MARK: Chrome
 
   private var footer: some View {
@@ -179,20 +273,45 @@ struct PassportBookView: View {
         .accessibilityHidden(true)
 
       HStack(spacing: 14) {
-        pageArrow("chevron.left", label: "Previous page", enabled: index > 0) { turn(to: index - 1) }
-        Text("\(index + 1) OF \(leaves.count)")
+        pageArrow("chevron.left", label: "Previous page", enabled: paging.canGoPrevious) {
+          move(.passportPageTurn) { $0.previous() }
+        }
+        pageNumber
           .font(DeepType.micro.monospacedDigit())
           .tracking(.microTracking)
           .foregroundStyle(.driftGrey)
           .contentTransition(.numericText())
-          .accessibilityLabel(Text("Page \(index + 1) of \(leaves.count)"))
-        pageArrow("chevron.right", label: "Next page", enabled: index < lastIndex) { turn(to: index + 1) }
+        pageArrow("chevron.right", label: "Next page", enabled: paging.canGoNext) {
+          move(.passportPageTurn) { $0.next() }
+        }
       }
       .opacity(isOpen ? 1 : 0)
       .allowsHitTesting(isOpen)
       .accessibilityHidden(!isOpen)
     }
     .frame(height: Self.footerHeight)
+    .overlay(alignment: .top) {
+      Text("Tap a page to look closer")
+        .font(DeepType.caption)
+        .foregroundStyle(.driftGrey)
+        .offset(y: Self.footerHeight)
+        .opacity(isOpen && !paging.isClose ? 1 : 0)
+        .accessibilityHidden(true)
+    }
+  }
+
+  @ViewBuilder
+  private var pageNumber: some View {
+    let shown = paging.visiblePages.map { $0 + 1 }
+    let count = pages.count
+    if shown.count == 2 {
+      Text("\(shown[0])–\(shown[1]) OF \(count)")
+        .accessibilityLabel(Text("Pages \(shown[0]) and \(shown[1]) of \(count)"))
+    } else {
+      let page = shown.first ?? 1
+      Text("\(page) OF \(count)")
+        .accessibilityLabel(Text("Page \(page) of \(count)"))
+    }
   }
 
   private func pageArrow(
@@ -233,6 +352,8 @@ struct PassportBookView: View {
       }
   }
 
+  /// The drag reads in the book's own points, so one page's width under the
+  /// finger is one move whatever the book's scale.
   private func pageDrag(width: CGFloat) -> some Gesture {
     DragGesture(minimumDistance: 10)
       .updating($isDraggingPage) { _, state, _ in state = true }
@@ -240,16 +361,9 @@ struct PassportBookView: View {
         paging.scrub(byFraction: Double(value.translation.width / width))
       }
       .onEnded { value in
-        turn(to: paging.releaseTarget(fling: -Double(value.predictedEndTranslation.width / width)))
+        let target = paging.releaseTarget(fling: -Double(value.predictedEndTranslation.width / width))
+        move(.passportPageTurn) { $0.settle(on: target) }
       }
-  }
-
-  private func marginTap(at location: CGPoint, width: CGFloat) {
-    if location.x > width * 0.7, index < lastIndex {
-      turn(to: index + 1)
-    } else if location.x < width * 0.3, index > 0 {
-      turn(to: index - 1)
-    }
   }
 
   // MARK: Motion
@@ -259,84 +373,141 @@ struct PassportBookView: View {
     withAnimation(reduceMotion ? .passportCrossFade : .passportCoverSwing) {
       isOpen = true
     } completion: {
-      paging.markSettled()
-      focusedLeaf = leaves.indices.contains(index) ? leaves[index].id : nil
+      settled()
     }
   }
 
-  private func turn(to target: Int) {
-    withAnimation(reduceMotion ? .passportCrossFade : .passportPageTurn) {
-      paging.settle(on: target)
-    } completion: {
-      paging.markSettled()
-    }
+  private func move(_ animation: Animation, _ change: (inout PassportPaging) -> Void) {
+    var transaction = Transaction(animation: reduceMotion ? .passportCrossFade : animation)
+    transaction.passportPlacementSnaps = reduceMotion
+    transaction.addAnimationCompletion { settled() }
+    withTransaction(transaction) { change(&paging) }
+  }
+
+  private func settled() {
+    paging.markSettled()
+    focusedPage = paging.visiblePages.first
   }
 }
 
-private struct PassportBookLeaf<Content: View>: View, Animatable {
+nonisolated private extension Transaction {
+  @Entry var passportPlacementSnaps = false
+}
+
+/// One scale about the centre and one shift, as a single effect, so Reduce
+/// Motion can snap both together: as separate `scaleEffect` and `offset`, the
+/// offset still swept across the screen.
+private struct PassportPlacement: GeometryEffect {
+  var scale: CGFloat
+  var shift: CGSize
+
+  var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
+    get { AnimatablePair(scale, AnimatablePair(shift.width, shift.height)) }
+    set {
+      scale = newValue.first
+      shift = CGSize(width: newValue.second.first, height: newValue.second.second)
+    }
+  }
+
+  func effectValue(size: CGSize) -> ProjectionTransform {
+    ProjectionTransform(
+      CGAffineTransform(translationX: size.width / 2 + shift.width, y: size.height / 2 + shift.height)
+        .scaledBy(x: scale, y: scale)
+        .translatedBy(x: -size.width / 2, y: -size.height / 2)
+    )
+  }
+}
+
+/// One sheet, printed on both sides. Each side is its own layer: swinging,
+/// both share the angle and each shows only while it faces the reader; at
+/// rest the front lies on the right of the spine and the back on the left.
+private struct PassportBookSheet<Front: View, Back: View>: View, Animatable {
   let index: Int
-  var position: Double
+  var sheets: Double
+  let page: CGSize
   let swings: Bool
-  @ViewBuilder let content: Content
+  @ViewBuilder let front: Front
+  @ViewBuilder let back: Back
 
   var animatableData: Double {
-    get { position }
-    set { position = newValue }
+    get { sheets }
+    set { sheets = newValue }
   }
 
   var body: some View {
-    let turned = min(max(position - Double(index), 0), 1)
-    let uncovered = min(max(position - Double(index - 1), 0), 1)
+    let turned = Self.unit(sheets - Double(index))
     let lift = swings ? sin(turned * .pi) : 0
-    // Edge-on at the halfway point; past it the reader sees the leaf's back.
-    let showsBack = swings && turned >= 0.5
+    // Mid-swing the back is drawn mirrored on the front's plane, so it reads
+    // the right way round once the sheet is past edge-on. Fully over, it lies
+    // flat on the left with no transform, so its buttons hit where they show.
+    let backSwings = swings && turned < 1
+    let showsBack = swings ? turned >= 0.5 : turned > 0
     ZStack {
-      PassportLeafSurface {
-        content
+      face(.right, lift: lift, dim: index > 0 && swings ? 1 - Self.unit(sheets - Double(index - 1)) : 0) {
+        front
       }
-      .opacity(showsBack ? 0 : 1)
-      PassportPaper()
-        .opacity(showsBack ? 1 : 0)
-        .accessibilityHidden(true)
+      .opacity(swings ? (turned < 0.5 ? 1 : 0) : 1 - turned)
+      .rotation3DEffect(.degrees(swings ? -180 * turned : 0), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.45)
+
+      face(.left, lift: lift, dim: swings ? Self.unit(sheets - Double(index + 1)) : 0) {
+        back
+      }
+      .scaleEffect(x: backSwings ? -1 : 1, y: 1)
+      .opacity(swings ? (turned >= 0.5 ? 1 : 0) : turned)
+      .rotation3DEffect(.degrees(backSwings ? -180 * turned : 0), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.45)
+      .offset(x: backSwings ? 0 : -page.width)
     }
-    .overlay {
-      Color.deepPlum.opacity(index > 0 && swings ? (1 - uncovered) * 0.16 : 0)
-        .allowsHitTesting(false)
-    }
-    .overlay {
-      LinearGradient(
-        colors: [Color.deepPlum.opacity(0), Color.deepPlum.opacity(0.16 * lift)],
-        startPoint: .leading,
-        endPoint: .trailing
-      )
-      .allowsHitTesting(false)
-    }
-    .clipShape(PassportShape.page)
-    .opacity(swings ? 1 : 1 - turned)
-    .shadow(color: Color.deepPlum.opacity(0.18 * lift), radius: lift > 0.01 ? 16 : 0, x: -6 * lift, y: 4)
-    .rotation3DEffect(
-      .degrees(swings ? -180 * turned : 0),
-      axis: (x: 0, y: 1, z: 0),
-      anchor: .leading,
-      perspective: 0.45
-    )
-    // Unturned leaves stack with the first on top; turned leaves pile up on
+    .frame(width: page.width, height: page.height)
+    .offset(x: page.width / 2)
+    // Unturned sheets stack with the first on top; turned sheets pile up on
     // the left with the latest on top.
     .zIndex(showsBack ? Double(index + 1) : -Double(index + 1))
   }
+
+  private func face(
+    _ side: PassportPageSide,
+    lift: Double,
+    dim: Double,
+    @ViewBuilder content: () -> some View
+  ) -> some View {
+    content()
+      .overlay {
+        Color.deepPlum.opacity(dim * 0.16)
+          .allowsHitTesting(false)
+      }
+      .overlay {
+        LinearGradient(
+          colors: [Color.deepPlum.opacity(0), Color.deepPlum.opacity(0.16 * lift)],
+          startPoint: side == .right ? .leading : .trailing,
+          endPoint: side == .right ? .trailing : .leading
+        )
+        .allowsHitTesting(false)
+      }
+      .clipShape(PassportShape.pageShape(side))
+      .shadow(
+        color: Color.deepPlum.opacity(0.18 * lift),
+        radius: lift > 0.01 ? 16 : 0,
+        x: (side == .right ? -6 : 6) * lift,
+        y: 4
+      )
+  }
+
+  private static func unit(_ value: Double) -> Double { min(max(value, 0), 1) }
 }
 
+/// The gutter is wider on the spine side, whichever side the page lies on.
 struct PassportLeafSurface<Content: View>: View {
+  var side: PassportPageSide = .right
   @ViewBuilder let content: Content
 
   var body: some View {
     content
       .padding(.top, 26)
-      .padding(.leading, 30)
-      .padding(.trailing, 22)
+      .padding(.leading, side == .right ? 30 : 22)
+      .padding(.trailing, side == .right ? 22 : 30)
       .padding(.bottom, 22)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-      .background { PassportPaper() }
+      .background { PassportPaper(side: side) }
   }
 }
 
@@ -359,8 +530,18 @@ struct PassportLeafPreview<Content: View>: View {
     .background { AtmosphereBackground() }
 }
 
-#Preview("Book, open on the garden") {
-  PassportBookView(passport: .twoYears, latestIssue: .sample, openAt: 1)
+#Preview("Book, flat on the garden") {
+  PassportBookView(passport: .twoYears, latestIssue: .sample, openAt: .flat(spread: 1))
+    .background { AtmosphereBackground() }
+}
+
+#Preview("Book, flat on the endpaper") {
+  PassportBookView(passport: .unplanted, latestIssue: .sample, openAt: .flat(spread: 2))
+    .background { AtmosphereBackground() }
+}
+
+#Preview("Book, a left page held close") {
+  PassportBookView(passport: .twoYears, latestIssue: .sample, openAt: .close(page: 1))
     .background { AtmosphereBackground() }
 }
 #endif

@@ -95,6 +95,9 @@ extension UIColor {
 extension Animation {
   static let passportCoverSwing = Animation.breath(over: 0.95)
   static let passportPageTurn = Animation.exhale
+  /// Bringing a page close, laying the book flat, and the view following a
+  /// turned page across the spine.
+  static let passportZoom = Animation.exhale
   static let passportStampPress = Animation.bloom
   static let passportCrossFade = Animation.exhale
 }

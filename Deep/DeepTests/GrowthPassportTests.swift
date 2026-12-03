@@ -165,75 +165,218 @@ struct GrowthPassportTests {
   // MARK: - Paging
 
   private static let five = ["identity", "garden-oak", "compassion", "journeys", "closing"]
+  private static let four = ["identity", "compassion", "journeys", "closing"]
+  private static let six = ["identity", "garden-oak", "garden-sakura", "compassion", "journeys", "closing"]
 
-  @Test("A record that reloads shorter pulls the book back onto a leaf that exists")
-  func pagingClampsOnShrink() {
-    var paging = PassportPaging(leafIDs: Self.five, openAt: 4)
-    paging.update(leafIDs: ["identity", "compassion", "journeys"])
-    #expect(paging.index == 2)
-    #expect(paging.position == 2)
+  private static func sides(_ paging: PassportPaging, spread: Int) -> [Int?] {
+    [paging.page(on: .left, ofSpread: spread), paging.page(on: .right, ofSpread: spread)]
   }
 
-  @Test("The book stays on its leaf when a plant is added before it")
-  func pagingFollowsItsLeaf() {
-    var paging = PassportPaging(leafIDs: Self.five, openAt: 2)
-    paging.update(leafIDs: ["identity", "garden-oak", "garden-lotus", "compassion", "journeys", "closing"])
-    #expect(paging.index == 3)
+  @Test("Spreads open on the lining, and an even booklet ends facing the endpaper")
+  func pagingSpreads() {
+    let odd = PassportPaging(pageIDs: Self.five)
+    #expect(odd.lastSpread == 2)
+    #expect(Self.sides(odd, spread: 0) == [nil, 0])
+    #expect(Self.sides(odd, spread: 1) == [1, 2])
+    #expect(Self.sides(odd, spread: 2) == [3, 4])
+
+    let even = PassportPaging(pageIDs: Self.six)
+    #expect(even.lastSpread == 3)
+    #expect(Self.sides(even, spread: 3) == [5, nil])
+
+    let short = PassportPaging(pageIDs: Self.four)
+    #expect(short.lastSpread == 2)
+    #expect(Self.sides(short, spread: 0) == [nil, 0])
+    #expect(Self.sides(short, spread: 1) == [1, 2])
+    #expect(Self.sides(short, spread: 2) == [3, nil])
   }
 
-  @Test("A drag goes one leaf either way and stops at the first and last")
-  func pagingClampsAtBothEnds() {
-    var first = PassportPaging(leafIDs: Self.five)
+  @Test("A page held close sits in its spread, on the left when it is odd")
+  func pagingPageSides() {
+    #expect(PassportPaging.spread(of: 0) == 0)
+    #expect(PassportPaging.spread(of: 3) == 2)
+    #expect(PassportPaging.spread(of: 4) == 2)
+    #expect(PassportPaging.side(of: 3) == .left)
+    #expect(PassportPaging.side(of: 4) == .right)
+  }
+
+  @Test("Lying flat, a turn moves a whole spread and stops at both ends")
+  func pagingFlatMoves() {
+    var paging = PassportPaging(pageIDs: Self.five, openAt: .flat(spread: 0))
+    paging.previous()
+    #expect(paging.rest == .flat(spread: 0))
+    paging.next()
+    #expect(paging.rest == .flat(spread: 1))
+    #expect(paging.visiblePages == [1, 2])
+    paging.next()
+    paging.next()
+    #expect(paging.rest == .flat(spread: 2))
+    #expect(!paging.canGoNext)
+    paging.previous()
+    #expect(paging.rest == .flat(spread: 1))
+  }
+
+  @Test("Held close, a step moves one page and stops at both ends")
+  func pagingCloseMoves() {
+    var paging = PassportPaging(pageIDs: Self.five, openAt: .close(page: 0))
+    paging.previous()
+    #expect(paging.rest == .close(page: 0))
+    paging.next()
+    #expect(paging.rest == .close(page: 1))
+    #expect(paging.sheets == 1, "from a right page the sheet turns")
+    #expect(paging.camera == 1, "and the view follows to its back")
+    paging.next()
+    #expect(paging.rest == .close(page: 2))
+    #expect(paging.sheets == 1, "from a left page nothing turns")
+    #expect(paging.camera == 0, "the view slides across to the right page")
+    paging.next()
+    paging.next()
+    paging.next()
+    #expect(paging.rest == .close(page: 4))
+    #expect(!paging.canGoNext)
+    #expect(paging.visiblePages == [4])
+  }
+
+  @Test("A tap brings a page close and lays the book flat again; the lining and endpaper are not pages")
+  func pagingZoom() {
+    var paging = PassportPaging(pageIDs: Self.four, openAt: .flat(spread: 0))
+    paging.toggleZoom(on: .left)
+    #expect(paging.rest == .flat(spread: 0), "the cover lining")
+    paging.toggleZoom(on: .right)
+    #expect(paging.rest == .close(page: 0))
+    paging.next()
+    paging.toggleZoom(on: .right)
+    #expect(paging.rest == .flat(spread: 1), "lays flat on the spread of the page held")
+
+    paging.settle(on: .flat(spread: 2))
+    paging.toggleZoom(on: .right)
+    #expect(paging.rest == .flat(spread: 2), "the back endpaper")
+    paging.toggleZoom(on: .left)
+    #expect(paging.rest == .close(page: 3))
+    #expect(paging.camera == 1)
+  }
+
+  @Test("Sheets and camera at each rest")
+  func pagingReadings() {
+    var paging = PassportPaging(pageIDs: Self.six)
+    let expected: [(PassportPaging.Rest, Double, Double)] = [
+      (.flat(spread: 0), 0, 0), (.flat(spread: 3), 3, 0),
+      (.close(page: 0), 0, 0), (.close(page: 1), 1, 1), (.close(page: 2), 1, 0),
+      (.close(page: 5), 3, 1),
+    ]
+    for (rest, sheets, camera) in expected {
+      paging.settle(on: rest)
+      #expect(paging.sheets == sheets, "\(rest)")
+      #expect(paging.camera == camera, "\(rest)")
+    }
+  }
+
+  @Test("A drag scrubs toward the neighbour, one rest at most, and not past either end")
+  func pagingScrub() {
+    var flat = PassportPaging(pageIDs: Self.five, openAt: .flat(spread: 1))
+    flat.scrub(byFraction: -0.25)
+    #expect(flat.sheets == 1.25)
+    flat.scrub(byFraction: -3)
+    #expect(flat.sheets == 2)
+    flat.scrub(byFraction: 0.5)
+    #expect(flat.sheets == 0.5)
+
+    var first = PassportPaging(pageIDs: Self.five, openAt: .flat(spread: 0))
     first.scrub(byFraction: 0.9)
-    #expect(first.position == 0)
-    #expect(first.releaseTarget(fling: -2) == 0)
+    #expect(first.sheets == 0)
+    #expect(first.releaseTarget(fling: -2) == .flat(spread: 0))
 
-    var last = PassportPaging(leafIDs: Self.five, openAt: 4)
-    last.scrub(byFraction: -0.9)
-    #expect(last.position == 4)
-    #expect(last.releaseTarget(fling: 2) == 4)
-
-    var middle = PassportPaging(leafIDs: Self.five, openAt: 2)
-    middle.scrub(byFraction: -3)
-    #expect(middle.position == 3)
-    #expect(middle.releaseTarget(fling: 0) == 3)
+    var close = PassportPaging(pageIDs: Self.five, openAt: .close(page: 2))
+    close.scrub(byFraction: 0.5)
+    #expect(close.sheets == 1, "back toward a left page nothing turns")
+    #expect(close.camera == 0.5, "the view slides toward it")
+    close.scrub(byFraction: -0.5)
+    #expect(close.sheets == 1.5, "toward the next page the sheet turns under the finger")
+    #expect(close.camera == 0.5, "and the view follows it")
   }
 
-  @Test("A short drag springs back; a long one or a fling turns")
+  @Test("A short drag springs back; a long one or a fling moves")
   func pagingReleaseDecision() {
-    var paging = PassportPaging(leafIDs: Self.five, openAt: 2)
+    var paging = PassportPaging(pageIDs: Self.five, openAt: .flat(spread: 1))
     paging.scrub(byFraction: -0.3)
-    #expect(paging.releaseTarget(fling: 0.2) == 2)
-    #expect(paging.releaseTarget(fling: 0.9) == 3)
+    #expect(paging.releaseTarget(fling: 0.2) == .flat(spread: 1))
+    #expect(paging.releaseTarget(fling: 0.9) == .flat(spread: 2))
     paging.scrub(byFraction: -0.5)
-    #expect(paging.releaseTarget(fling: 0) == 3)
+    #expect(paging.releaseTarget(fling: 0) == .flat(spread: 2))
     paging.scrub(byFraction: 0.5)
-    #expect(paging.releaseTarget(fling: 0) == 1)
+    #expect(paging.releaseTarget(fling: 0) == .flat(spread: 0))
+    paging.scrub(byFraction: 0.04)
+    #expect(paging.releaseTarget(fling: -2) == .flat(spread: 1), "a fling needs some travel")
+
+    paging.settle(on: paging.releaseTarget(fling: 0))
+    #expect(paging.travel == 0)
   }
 
-  @Test("Stamps are kept by leaf, so a plant inserted earlier does not move them")
+  @Test("Lying flat both pages are inked; held close only the page in view")
+  func pagingVisitedPerView() {
+    var paging = PassportPaging(pageIDs: Self.five)
+    #expect(paging.visited.isEmpty, "a closed book has inked nothing")
+    paging.markSettled()
+    #expect(paging.visited == ["identity"])
+    paging.next()
+    paging.markSettled()
+    #expect(paging.visited == ["identity", "garden-oak", "compassion"])
+    #expect(paging.arrivals == ["garden-oak", "compassion"], "in reading order")
+
+    var close = PassportPaging(pageIDs: Self.five, openAt: .close(page: 3))
+    #expect(close.visited == ["journeys"])
+    close.next()
+    close.markSettled()
+    #expect(close.visited == ["journeys", "closing"])
+    #expect(close.arrivals == ["closing"])
+  }
+
+  @Test("A spread turned past in a quick double tap is not inked")
+  func pagingInksOnlyTheSettledRest() {
+    var paging = PassportPaging(pageIDs: Self.five)
+    paging.next()
+    paging.next()
+    paging.markSettled()
+    #expect(paging.visited == ["journeys", "closing"])
+
+    paging.previous()
+    paging.scrub(byFraction: 0.5)
+    paging.markSettled()
+    #expect(paging.visited == ["journeys", "closing"], "a page under a finger is not settled")
+  }
+
+  @Test("Stamps are kept by page, so a plant inserted earlier does not move them")
   func pagingVisitedFollowsIdentity() {
-    var paging = PassportPaging(leafIDs: Self.five)
+    var paging = PassportPaging(pageIDs: Self.five, openAt: .close(page: 0))
+    paging.next()
     paging.markSettled()
-    paging.settle(on: 1)
-    paging.markSettled()
-    paging.update(leafIDs: ["identity", "garden-lotus", "garden-oak", "compassion", "journeys", "closing"])
+    paging.update(pageIDs: ["identity", "garden-lotus", "garden-oak", "compassion", "journeys", "closing"])
     #expect(paging.isVisited("identity"))
     #expect(paging.isVisited("garden-oak"))
     #expect(!paging.isVisited("garden-lotus"))
   }
 
-  @Test("A leaf turned past in a quick double tap is not inked")
-  func pagingInksOnlyTheSettledLeaf() {
-    var paging = PassportPaging(leafIDs: Self.five)
-    paging.settle(on: 1)
-    paging.settle(on: 2)
-    paging.markSettled()
-    #expect(paging.visited == ["compassion"])
+  @Test("A reload keeps the reader on the same page")
+  func pagingFollowsItsPage() {
+    var close = PassportPaging(pageIDs: Self.five, openAt: .close(page: 2))
+    close.update(pageIDs: Self.six)
+    #expect(close.rest == .close(page: 3), "compassion moved one page on")
 
-    paging.scrub(byFraction: 0.5)
-    paging.markSettled()
-    #expect(paging.visited == ["compassion"], "a leaf under a finger is not settled")
+    var flat = PassportPaging(pageIDs: Self.five, openAt: .flat(spread: 1))
+    flat.update(pageIDs: Self.six)
+    #expect(flat.rest == .flat(spread: 2), "compassion is now on spread 2")
+  }
+
+  @Test("A record that reloads shorter pulls the book back onto a rest that exists")
+  func pagingClampsOnShrink() {
+    var close = PassportPaging(pageIDs: Self.six, openAt: .close(page: 2))
+    close.update(pageIDs: Self.four)
+    #expect(close.rest == .close(page: 2), "garden-sakura is gone, so the book stays put")
+
+    var flat = PassportPaging(pageIDs: Self.six, openAt: .flat(spread: 3))
+    flat.update(pageIDs: ["identity", "compassion", "journeys"])
+    #expect(flat.rest == .flat(spread: 1), "closing is gone, so the last spread")
+    #expect(flat.travel == 0)
   }
 
   // MARK: - Copy

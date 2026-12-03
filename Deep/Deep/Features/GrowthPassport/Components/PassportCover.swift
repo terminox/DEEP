@@ -39,10 +39,21 @@ struct PassportCover: View, Animatable {
       .clipShape(PassportShape.cover)
       .opacity(facesReader ? 1 : 0)
       .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.45)
-    } else if face == .front {
-      PassportCoverFront(passport: passport, tilt: .zero)
-        .clipShape(PassportShape.cover)
-        .opacity(1 - min(max(-angle / 180, 0), 1))
+    } else {
+      // Without the swing each side cross-fades at its resting place: the
+      // front over the pages, the lining on the left of the spine.
+      let opened = min(max(-angle / 180, 0), 1)
+      switch face {
+      case .front:
+        PassportCoverFront(passport: passport, tilt: .zero)
+          .clipShape(PassportShape.cover)
+          .opacity(1 - opened)
+      case .lining:
+        PassportCoverLining()
+          .clipShape(PassportShape.cover)
+          .scaleEffect(x: -1, anchor: .leading)
+          .opacity(opened)
+      }
     }
   }
 }

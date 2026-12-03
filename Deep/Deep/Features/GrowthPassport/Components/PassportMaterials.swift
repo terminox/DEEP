@@ -12,6 +12,21 @@ enum PassportShape {
     style: .continuous
   )
 
+  /// A left-hand page: the spine is on its trailing edge.
+  static let leftPage = UnevenRoundedRectangle(
+    cornerRadii: RectangleCornerRadii(
+      topLeading: .passportPageEdge,
+      bottomLeading: .passportPageEdge,
+      bottomTrailing: .passportPageSpine,
+      topTrailing: .passportPageSpine
+    ),
+    style: .continuous
+  )
+
+  static func pageShape(_ side: PassportPageSide) -> UnevenRoundedRectangle {
+    side == .left ? leftPage : page
+  }
+
   static let cover = UnevenRoundedRectangle(
     cornerRadii: RectangleCornerRadii(
       topLeading: .passportCoverSpine,
@@ -25,6 +40,9 @@ enum PassportShape {
 
 /// Decoration only, so it is hidden from VoiceOver.
 struct PassportPaper: View {
+  /// The spine shade sits on the spine edge of whichever side the page lies on.
+  var side: PassportPageSide = .right
+
   var body: some View {
     ZStack {
       Color.passportPaper
@@ -36,16 +54,16 @@ struct PassportPaper: View {
       PassportGuilloche()
         .stroke(Color.lavenderMist.opacity(0.14), lineWidth: 0.6)
         .frame(width: 260, height: 260)
-        .offset(x: 50, y: 110)
+        .offset(x: side == .right ? 50 : -50, y: 110)
       Image(uiImage: PassportTexture.paper)
         .resizable(resizingMode: .tile)
       LinearGradient(
         colors: [Color.deepPlum.opacity(0.09), Color.deepPlum.opacity(0)],
-        startPoint: .leading,
-        endPoint: .trailing
+        startPoint: side == .right ? .leading : .trailing,
+        endPoint: side == .right ? .trailing : .leading
       )
       .frame(width: 30)
-      .frame(maxWidth: .infinity, alignment: .leading)
+      .frame(maxWidth: .infinity, alignment: side == .right ? .leading : .trailing)
     }
     .accessibilityHidden(true)
   }

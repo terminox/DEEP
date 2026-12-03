@@ -223,11 +223,13 @@ final class AppDependencies {
 
   /// The passport's backend. Under DEBUG, `-DeepMockPassport` swaps in a
   /// fixture record (several plants, a four-stage one among them) so the whole
-  /// booklet and export run without the API.
+  /// booklet and export run without the API; `-DeepMockPassport unplanted`
+  /// swaps in the shortest booklet, which has an even number of pages.
   private static func passportRemote(client: APIClient) -> any PassportRemote {
     #if DEBUG
     if ProcessInfo.processInfo.arguments.contains("-DeepMockPassport") {
-      return MockPassportRemote(passport: .twoYears)
+      let unplanted = UserDefaults.standard.string(forKey: "DeepMockPassport") == "unplanted"
+      return MockPassportRemote(passport: unplanted ? .unplanted : .twoYears)
     }
     #endif
     return APIPassportRemote(client: client)

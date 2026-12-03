@@ -14,6 +14,7 @@ struct PassportStampPress<Content: View>: View {
   @ViewBuilder let content: Content
 
   @State private var pressed = false
+  @Environment(\.passportStampOrderOffset) private var orderOffset
 
   private var showsInk: Bool { pressed || stamping == .inked }
 
@@ -26,11 +27,17 @@ struct PassportStampPress<Content: View>: View {
       .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, isPressed in isPressed }
       .task(id: stamping) {
         guard stamping == .pressing, !pressed else { return }
-        try? await Task.sleep(for: .seconds(.passportStampLead + Double(order) * .passportStampStagger))
+        try? await Task.sleep(for: .seconds(.passportStampLead + Double(order + orderOffset) * .passportStampStagger))
         guard !Task.isCancelled else { return }
         withAnimation(.passportStampPress) { pressed = true }
       }
   }
+}
+
+extension EnvironmentValues {
+  /// Stamps already queued ahead of this page's, so two pages arriving
+  /// together press one after the other instead of all at once.
+  @Entry var passportStampOrderOffset = 0
 }
 
 struct PassportRoundStamp<Centre: View>: View {
