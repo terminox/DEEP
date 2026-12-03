@@ -87,6 +87,16 @@ struct PassportBookView: View {
         .offset(x: 2.5, y: 2)
         .accessibilityHidden(true)
 
+      PassportCover(
+        passport: passport,
+        face: .lining,
+        angle: isOpen ? -180 : 0,
+        tilt: tilt,
+        swings: !reduceMotion
+      )
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+
       ZStack {
         // Lower leaves first so leaf 0 sits on top.
         ForEach(Array(leaves.enumerated()).reversed(), id: \.element.id) { offset, leaf in
@@ -278,8 +288,16 @@ private struct PassportBookLeaf<Content: View>: View, Animatable {
     let turned = min(max(position - Double(index), 0), 1)
     let uncovered = min(max(position - Double(index - 1), 0), 1)
     let lift = swings ? sin(turned * .pi) : 0
-    PassportLeafSurface {
-      content
+    // Edge-on at the halfway point; past it the reader sees the leaf's back.
+    let showsBack = swings && turned >= 0.5
+    ZStack {
+      PassportLeafSurface {
+        content
+      }
+      .opacity(showsBack ? 0 : 1)
+      PassportPaper()
+        .opacity(showsBack ? 1 : 0)
+        .accessibilityHidden(true)
     }
     .overlay {
       Color.deepPlum.opacity(index > 0 && swings ? (1 - uncovered) * 0.16 : 0)
@@ -294,8 +312,7 @@ private struct PassportBookLeaf<Content: View>: View, Animatable {
       .allowsHitTesting(false)
     }
     .clipShape(PassportShape.page)
-    // Edge-on at the halfway point; past it the leaf would show its back.
-    .opacity(swings ? (turned < 0.5 ? 1 : 0) : 1 - turned)
+    .opacity(swings ? 1 : 1 - turned)
     .shadow(color: Color.deepPlum.opacity(0.18 * lift), radius: lift > 0.01 ? 16 : 0, x: -6 * lift, y: 4)
     .rotation3DEffect(
       .degrees(swings ? -180 * turned : 0),
@@ -303,6 +320,9 @@ private struct PassportBookLeaf<Content: View>: View, Animatable {
       anchor: .leading,
       perspective: 0.45
     )
+    // Unturned leaves stack with the first on top; turned leaves pile up on
+    // the left with the latest on top.
+    .zIndex(showsBack ? Double(index + 1) : -Double(index + 1))
   }
 }
 

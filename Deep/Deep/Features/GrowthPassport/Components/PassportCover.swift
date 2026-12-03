@@ -1,7 +1,16 @@
 import SwiftUI
 
 struct PassportCover: View, Animatable {
+  /// The cover is one board with two sides. The book draws each side as its
+  /// own layer: the front above the pages, the lining beneath them, so turned
+  /// pages come to rest on top of the opened cover.
+  enum Face {
+    case front
+    case lining
+  }
+
   let passport: GrowthPassport
+  var face: Face = .front
   /// 0 closed, -180 lying open to the left.
   var angle: Double
   var tilt: CGSize
@@ -18,17 +27,19 @@ struct PassportCover: View, Animatable {
   var body: some View {
     if swings {
       let swing = sin(min(max(-angle, 0), 180) * .pi / 180)
-      let pastEdge = angle < -90
-      ZStack {
-        PassportCoverFront(passport: passport, tilt: tilt)
-          .overlay { Color.deepPlum.opacity(0.18 * swing) }
-          .opacity(pastEdge ? 0 : 1)
-        PassportCoverLining()
-          .opacity(pastEdge ? (angle + 180) / 90 : 0)
+      // Edge-on at -90: the front faces the reader before it, the lining after.
+      let facesReader = (face == .front) == (angle >= -90)
+      Group {
+        switch face {
+        case .front: PassportCoverFront(passport: passport, tilt: tilt)
+        case .lining: PassportCoverLining()
+        }
       }
+      .overlay { Color.deepPlum.opacity(0.18 * swing) }
       .clipShape(PassportShape.cover)
+      .opacity(facesReader ? 1 : 0)
       .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.45)
-    } else {
+    } else if face == .front {
       PassportCoverFront(passport: passport, tilt: .zero)
         .clipShape(PassportShape.cover)
         .opacity(1 - min(max(-angle / 180, 0), 1))
