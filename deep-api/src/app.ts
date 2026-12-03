@@ -25,6 +25,7 @@ import { adminGardenRoutes } from "./routes/adminGarden.js";
 import { adminMediaRoutes } from "./routes/adminMedia.js";
 import { revenueCatRoutes } from "./routes/revenuecat.js";
 import { devPremiumRoutes } from "./routes/devPremium.js";
+import { passportRoutes } from "./routes/passport.js";
 
 export function buildApp() {
   const app = Fastify({ logger: true, trustProxy: true });
@@ -101,6 +102,7 @@ export function buildApp() {
   app.register(adminGardenRoutes);
   app.register(adminMediaRoutes);
   app.register(revenueCatRoutes);
+  app.register(passportRoutes);
   // Registers nothing unless ALLOW_DEV_ENTITLEMENT is on.
   app.register(devPremiumRoutes);
 
