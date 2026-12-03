@@ -1,0 +1,280 @@
+/* The verify page borrows the legal pages' header and footer (legal.css) and stacks frosted cards
+   between them. Cards and spacing separate sections; there are no rules. */
+.verify {
+  min-height: 100vh;
+  background-image: var(--atmosphere);
+  color: var(--deep-plum);
+  font-family: var(--sans);
+}
+
+.verify-body {
+  display: grid;
+  gap: 16px;
+  max-width: 680px;
+  margin-inline: auto;
+  padding: 16px 16px 48px;
+}
+
+.verify-loading {
+  margin: 48px 0;
+  text-align: center;
+  color: var(--drift-grey);
+  animation: verify-breath 4s var(--exhale) infinite alternate;
+}
+
+@keyframes verify-breath {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verify-loading {
+    animation: none;
+  }
+}
+
+.verify-card {
+  padding: 24px 20px;
+}
+
+.verify-card h1 {
+  margin: 0;
+  font: 300 var(--h2) / 1.3 var(--serif);
+}
+
+.verify-card h2 {
+  margin: 0 0 16px;
+  font: 500 var(--micro) / 1.4 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--drift-grey);
+}
+
+/* Thai has no case, and tracking pulls its stacked vowels and tone marks apart. */
+.verify-card:lang(th) h2 {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: var(--caption);
+}
+
+.verify-message p {
+  margin: 12px 0 0;
+  line-height: 1.65;
+}
+
+.verify-message .pill {
+  margin-top: 20px;
+}
+
+.verify-message[data-tone='alert'] h1 {
+  color: var(--dusk-rose);
+}
+
+.verify-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 6px 14px 6px 10px;
+  border-radius: var(--pill);
+  background: var(--meadow);
+  color: var(--deep-plum);
+  font-weight: 500;
+}
+
+.verify-tick {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--fern);
+  position: relative;
+}
+
+.verify-tick::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 3px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.verify-seal h1 {
+  font-size: var(--h3);
+  font-family: var(--sans);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.verify-seal .verify-facts {
+  margin-top: 20px;
+}
+
+.verify-name {
+  margin: 0 0 8px;
+  font: 300 var(--h1) / 1.2 var(--serif);
+  overflow-wrap: anywhere;
+}
+
+.verify-note {
+  margin: 0 0 20px;
+  color: var(--drift-grey);
+  font-size: var(--caption);
+  line-height: 1.6;
+}
+
+/* Bold-numeral facts: the value leads, its label sits underneath. */
+.verify-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 20px 16px;
+  margin: 0;
+}
+
+.verify-fact {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+
+.verify-fact dd {
+  margin: 0;
+  font: 300 var(--h2) / 1.25 var(--serif);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.verify-fact dt {
+  color: var(--drift-grey);
+  font-size: var(--caption);
+}
+
+.verify-seal .verify-fact:first-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 520px) {
+  .verify-seal .verify-facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+.verify-seal .verify-fact:first-child dd {
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.verify-plants {
+  display: grid;
+  gap: 16px;
+}
+
+.verify-plant {
+  padding: 20px 16px;
+  border-radius: var(--tile);
+  background: rgb(255 255 255 / 0.5);
+}
+
+.verify-plant header {
+  margin-bottom: 16px;
+}
+
+.verify-plant h3 {
+  margin: 0;
+  font: 400 var(--h3) / 1.35 var(--serif);
+}
+
+.verify-plant header p {
+  margin: 2px 0 0;
+  color: var(--drift-grey);
+  font-size: var(--caption);
+}
+
+.verify-stages {
+  display: grid;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verify-stages li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgb(from var(--meadow) r g b / 0.55);
+}
+
+.verify-stages li[data-reached='false'] {
+  background: transparent;
+  border: 1px dashed var(--soft-lilac);
+  color: var(--drift-grey);
+}
+
+.verify-stage-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.verify-stage-date {
+  font-size: var(--caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.verify-causes {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verify-causes li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.5);
+}
+
+.verify-cause-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.verify-cause-hearts {
+  font: 300 var(--h3) / 1.3 var(--serif);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.verify-cause-date {
+  grid-column: 1 / -1;
+  color: var(--drift-grey);
+  font-size: var(--caption);
+}
+
+.verify-empty {
+  margin: 0;
+  text-align: center;
+}
+
+.verify-provenance {
+  margin: 8px 4px 0;
+  color: var(--drift-grey);
+  font-size: var(--caption);
+  line-height: 1.7;
+}

@@ -1,0 +1,12 @@
+{
+  "rewrites": [{ "source": "/verify/:code", "destination": "/verify/index.html" }],
+  "headers": [
+    {
+      "source": "/verify/:path*",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
+  ]
+}
