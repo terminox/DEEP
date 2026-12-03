@@ -20,6 +20,7 @@ import { safetyRoutes } from "./routes/safety.js";
 import { gardenRoutes } from "./routes/garden.js";
 import { heartsRoutes } from "./routes/hearts.js";
 import { playlistRoutes } from "./routes/playlist.js";
+import { moodRoutes } from "./routes/mood.js";
 import { adminRoutes } from "./routes/admin.js";
 import { adminGardenRoutes } from "./routes/adminGarden.js";
 import { adminMediaRoutes } from "./routes/adminMedia.js";
@@ -97,6 +98,7 @@ export function buildApp() {
   app.register(gardenRoutes);
   app.register(heartsRoutes);
   app.register(playlistRoutes);
+  app.register(moodRoutes);
   app.register(adminRoutes);
   app.register(adminGardenRoutes);
   app.register(adminMediaRoutes);
