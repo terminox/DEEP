@@ -22,6 +22,7 @@ struct RootTabView: UIViewControllerRepresentable {
   let heartLedger: HeartLedger
   let gardenStore: GardenStore
   let playlistStore: PlaylistStore
+  let passportStore: PassportStore
   let continuityWitness: ContinuityWitness
   let languageStore: LanguageStore
   let reminderStore: ReminderStore
@@ -46,6 +47,7 @@ struct RootTabView: UIViewControllerRepresentable {
       heartLedger: heartLedger,
       gardenStore: gardenStore,
       playlistStore: playlistStore,
+      passportStore: passportStore,
       continuityWitness: continuityWitness,
       languageStore: languageStore,
       reminderStore: reminderStore,
@@ -75,6 +77,7 @@ struct RootTabView: UIViewControllerRepresentable {
     heartLedger: .sample,
     gardenStore: .sample,
     playlistStore: .sample,
+    passportStore: PassportStore(remote: nil),
     continuityWitness: .unwitnessed,
     languageStore: .preview,
     reminderStore: .previewOff,

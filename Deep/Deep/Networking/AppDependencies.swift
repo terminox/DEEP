@@ -37,6 +37,8 @@ final class AppDependencies {
   let gardenStore: GardenStore
   /// The sounds this listener saved, server-backed and persisted for offline.
   let playlistStore: PlaylistStore
+  /// The member's Growth Passport. Fetched fresh, never persisted.
+  let passportStore: PassportStore
   /// The one day-stamp behind the continuity beat, shared by every ending so
   /// the rhythm is noticed once a day rather than once per feature.
   let continuityWitness: ContinuityWitness
@@ -90,12 +92,14 @@ final class AppDependencies {
     // follows both — forgetting a signed-out member's answer, adopting the
     // next one's.
     let revenueCat = subscriptionStore as? RevenueCatSubscriptionStore
-    accountStore.identitySink = { userID in
-      premiumAccess.identify(userID: userID)
-      if let revenueCat {
-        Task { await revenueCat.identify(userID: userID) }
-      }
-    }
+    let passportStore = PassportStore(remote: Self.passportRemote(client: client))
+    self.passportStore = passportStore
+    Self.followIdentity(
+      of: accountStore,
+      premiumAccess: premiumAccess,
+      passportStore: passportStore,
+      revenueCat: revenueCat
+    )
     accountStore.entitlementSink = { entitlement in
       premiumAccess.adopt(entitlement)
     }
@@ -197,6 +201,36 @@ final class AppDependencies {
       moderationStore.resetLocalState()
       Task { await reminderStore.disable() }
     }
+  }
+
+  /// Points the account store's `identitySink` at everything that belongs to
+  /// one member. A passport is one: the next member never sees it, whichever
+  /// way the last one left.
+  static func followIdentity(
+    of accountStore: APIAccountStore,
+    premiumAccess: PremiumAccess,
+    passportStore: PassportStore,
+    revenueCat: RevenueCatSubscriptionStore?
+  ) {
+    accountStore.identitySink = { userID in
+      premiumAccess.identify(userID: userID)
+      passportStore.resetLocalState()
+      if let revenueCat {
+        Task { await revenueCat.identify(userID: userID) }
+      }
+    }
+  }
+
+  /// The passport's backend. Under DEBUG, `-DeepMockPassport` swaps in a
+  /// fixture record (several plants, a four-stage one among them) so the whole
+  /// booklet and export run without the API.
+  private static func passportRemote(client: APIClient) -> any PassportRemote {
+    #if DEBUG
+    if ProcessInfo.processInfo.arguments.contains("-DeepMockPassport") {
+      return MockPassportRemote(passport: .twoYears)
+    }
+    #endif
+    return APIPassportRemote(client: client)
   }
 
   /// RevenueCat, speaking for the DEEP user id from the first moment: it starts

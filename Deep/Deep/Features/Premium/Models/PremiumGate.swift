@@ -81,6 +81,14 @@ enum PremiumGate {
     return plant.isLocked ?? plant.isPremium
   }
 
+  // MARK: - Growth Passport
+
+  /// Whether the Growth Passport is locked for this member. The whole booklet
+  /// is DEEP Premium; the server refuses its record to anyone else.
+  static func isGrowthPassportLocked(hasPremium: Bool) -> Bool {
+    !hasPremium
+  }
+
   // MARK: - Queues
 
   /// A collection's tracks as playable queue entries.

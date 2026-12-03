@@ -80,6 +80,7 @@ struct AppRootView: View {
           heartLedger: deps.heartLedger,
           gardenStore: deps.gardenStore,
           playlistStore: deps.playlistStore,
+          passportStore: deps.passportStore,
           continuityWitness: deps.continuityWitness,
           languageStore: deps.languageStore,
           reminderStore: deps.reminderStore,

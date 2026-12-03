@@ -41,6 +41,8 @@ final class MainTabController: UITabBarController {
   /// The saved sounds, injected into every tab: a sound can be saved from Now
   /// Playing or from any collection, and the You tab must read the same list.
   private let playlistStore: PlaylistStore
+  /// The Growth Passport, handed to the Garden tab, whose card opens it.
+  private let passportStore: PassportStore
   /// The one day-stamp behind the continuity beat, so a DEEP Session and a
   /// Global Pause on the same day share the single moment.
   private let continuityWitness: ContinuityWitness
@@ -108,6 +110,7 @@ final class MainTabController: UITabBarController {
     heartLedger: HeartLedger,
     gardenStore: GardenStore,
     playlistStore: PlaylistStore,
+    passportStore: PassportStore,
     continuityWitness: ContinuityWitness,
     languageStore: LanguageStore,
     reminderStore: ReminderStore,
@@ -130,6 +133,7 @@ final class MainTabController: UITabBarController {
     self.heartLedger = heartLedger
     self.gardenStore = gardenStore
     self.playlistStore = playlistStore
+    self.passportStore = passportStore
     self.continuityWitness = continuityWitness
     self.languageStore = languageStore
     self.reminderStore = reminderStore
@@ -195,7 +199,8 @@ final class MainTabController: UITabBarController {
     )
 
     let garden = host(
-      MindGardenCoordinatorView(),
+      MindGardenCoordinatorView()
+        .environment(\.passportStore, passportStore),
       title: String(localized: "Garden", bundle: .app, locale: .app),
       systemImage: "leaf.fill"
     )
