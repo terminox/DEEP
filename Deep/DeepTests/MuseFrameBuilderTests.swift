@@ -87,6 +87,29 @@ struct MuseFrameBuilderTests {
     #expect(relaxedCalm > 0.6)
     #expect(busyCalm < 0.1)
   }
+
+  @Test("Raw EEG rides on the next tick, in order, once")
+  func rawPassesThrough() {
+    var builder = fed()
+    builder.ingestRaw([800, 801, 802, 803], at: 0.01)
+    builder.ingestRaw([810, .nan, 812, 813], at: 0.02)
+    let tick = builder.makeTick(at: 0.1)
+    #expect(tick.raw.count == 2)
+    #expect(tick.raw.first == SIMD4<Float>(800, 801, 802, 803))
+    // A sensor LibMuse couldn't read stays a gap.
+    #expect(tick.raw.last.map { $0[1].isNaN } == true)
+    #expect(builder.makeTick(at: 0.2).raw.isEmpty)
+  }
+
+  @Test("No raw EEG while there is no frame")
+  func noRawWithoutSignal() {
+    var off = fed()
+    off.ingestArtifact(headbandOn: false, blink: false, jawClench: false, at: 0)
+    off.ingestRaw([800, 800, 800, 800], at: 1.4)
+    let tick = off.makeTick(at: 1.5)
+    #expect(tick.frame == nil)
+    #expect(tick.raw.isEmpty)
+  }
 }
 
 struct HeartbeatDetectorTests {
@@ -162,6 +185,22 @@ struct LiveSitTests {
     #expect(abs(mean.calm - calm) < 1e-9)
     #expect(abs(mean.powers.alpha - alpha) < 1e-9)
     #expect(sit.mean(from: 200, to: 204).map { _ in true } == nil)
+  }
+
+  @Test("The sit keeps only the last four seconds of raw EEG")
+  func rawTailIsCapped() {
+    let sit = LiveSit(length: 60)
+    let frame = EEGSessionRecording.regular.frames[100]
+    let batch = [SIMD4<Float>](repeating: SIMD4(repeating: 1), count: 26)
+    for index in 0..<60 {
+      sit.absorb(
+        HeadbandTick(frame: frame, artifacts: [], fit: SensorFit(channels: frame.fit, headbandOn: true), raw: batch),
+        wall: Double(index) / 10
+      )
+    }
+    #expect(sit.raw.count == RawEEGTail.capacity)
+    #expect(sit.raw.samples.count == RawEEGTail.capacity)
+    #expect(sit.raw.newestWall == 5.9)
   }
 }
 #endif

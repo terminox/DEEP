@@ -62,9 +62,9 @@ struct LanternSkyTests {
 
   @Test("Alpha, theta and a busy mind print different petal colours")
   func petalColours() {
-    let alpha = LanternPetalInk.tint(BandPowers(delta: 0.2, theta: 0.1, alpha: 0.6, beta: 0.05, gamma: 0.05))
-    let theta = LanternPetalInk.tint(BandPowers(delta: 0.2, theta: 0.6, alpha: 0.1, beta: 0.05, gamma: 0.05))
-    let busy = LanternPetalInk.tint(BandPowers(delta: 0.1, theta: 0.1, alpha: 0.1, beta: 0.6, gamma: 0.1))
+    let alpha = PetalInk.from(BandPowers(delta: 0.2, theta: 0.1, alpha: 0.6, beta: 0.05, gamma: 0.05)).printed.tint
+    let theta = PetalInk.from(BandPowers(delta: 0.2, theta: 0.6, alpha: 0.1, beta: 0.05, gamma: 0.05)).printed.tint
+    let busy = PetalInk.from(BandPowers(delta: 0.1, theta: 0.1, alpha: 0.1, beta: 0.6, gamma: 0.1)).printed.tint
     #expect(alpha.green > alpha.red)
     #expect(theta.blue > theta.green)
     #expect(busy.red > busy.green)

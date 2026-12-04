@@ -6,6 +6,9 @@ import SwiftUI
 enum EEGArt: String, CaseIterable, Identifiable {
   case lantern
   case aurora
+  case waveform
+  case flower
+  case watercolor
 
   var id: String { rawValue }
 
@@ -13,6 +16,9 @@ enum EEGArt: String, CaseIterable, Identifiable {
     switch self {
     case .lantern: "Lantern Exhibition"
     case .aurora: "Aurora"
+    case .waveform: "Waveform"
+    case .flower: "Mindful Flower"
+    case .watercolor: "Watercolor"
     }
   }
 
@@ -20,6 +26,9 @@ enum EEGArt: String, CaseIterable, Identifiable {
     switch self {
     case .lantern: "flame"
     case .aurora: "sparkles"
+    case .waveform: "waveform.path.ecg"
+    case .flower: "camera.macro"
+    case .watercolor: "paintbrush.pointed"
     }
   }
 
@@ -28,6 +37,9 @@ enum EEGArt: String, CaseIterable, Identifiable {
     switch self {
     case .lantern: "A lantern rises every few seconds. Calm moments glow brighter."
     case .aurora: "The northern lights move with your brainwaves."
+    case .waveform: "Your brainwaves as the headband reads them, explained."
+    case .flower: "Each minute opens a new ring of petals."
+    case .watercolor: "Each minute paints a new ring of your flower."
     }
   }
 
@@ -35,6 +47,15 @@ enum EEGArt: String, CaseIterable, Identifiable {
   var orientations: UIInterfaceOrientationMask {
     switch self {
     case .lantern, .aurora: .allButUpsideDown
+    case .waveform, .flower, .watercolor: .portrait
+    }
+  }
+
+  /// What the art is painted on, so the stage's controls stay readable.
+  var chrome: ExperimentChrome {
+    switch self {
+    case .lantern, .aurora: .night
+    case .waveform, .flower, .watercolor: .day
     }
   }
 
@@ -43,6 +64,30 @@ enum EEGArt: String, CaseIterable, Identifiable {
     switch self {
     case .lantern: LanternArtView(sit: sit)
     case .aurora: AuroraArtView(sit: sit)
+    case .waveform: WaveformArtView(sit: sit)
+    case .flower: FlowerArtView(sit: sit)
+    case .watercolor: WatercolorArtView(sit: sit)
+    }
+  }
+}
+
+/// A dark scene or a pale one.
+enum ExperimentChrome {
+  case night
+  case day
+
+  var colorScheme: ColorScheme {
+    switch self {
+    case .night: .dark
+    case .day: .light
+    }
+  }
+
+  /// The stage's buttons and captions.
+  var ink: Color {
+    switch self {
+    case .night: .moonCream
+    case .day: .deepPlum
     }
   }
 }
