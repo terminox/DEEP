@@ -69,6 +69,9 @@ nonisolated struct HeadbandTick: Sendable {
   /// Artifacts that began in this tick.
   var artifacts: [EEGArtifactKind]
   var fit: SensorFit
+  /// Raw EEG since the last tick, one 256 Hz sample per element (`RawEEG.swift`).
+  /// Empty while there is no frame.
+  var raw: [SIMD4<Float>] = []
 }
 
 /// What a tester can read off the hidden diagnostics panel and paste back to us.

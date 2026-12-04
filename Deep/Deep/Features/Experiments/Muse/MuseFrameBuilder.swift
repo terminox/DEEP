@@ -25,6 +25,7 @@ nonisolated struct MuseFrameBuilder: Sendable {
   private var lastTickAt: Double?
   private var lastFrame: EEGFrame?
   private var pendingArtifacts: [EEGArtifactKind] = []
+  private var pendingRaw: [SIMD4<Float>] = []
   private var blinkHeld = false
   private var clenchHeld = false
   private(set) var motion = MotionMeter()
@@ -63,6 +64,18 @@ nonisolated struct MuseFrameBuilder: Sendable {
     count("fit")
   }
 
+  /// One raw EEG packet: a 256 Hz sample of the four sensors, microvolts. LibMuse
+  /// sends NaN for a sensor it can't read, kept as a gap.
+  mutating func ingestRaw(_ channels: [Double], at time: Double) {
+    guard channels.count >= 4 else { return }
+    pendingRaw.append(SIMD4(Float(channels[0]), Float(channels[1]), Float(channels[2]), Float(channels[3])))
+    // Ticks stopped coming: keep only the newest second.
+    if pendingRaw.count > Int(RawEEGTail.sampleRate) * 2 {
+      pendingRaw.removeFirst(pendingRaw.count - Int(RawEEGTail.sampleRate))
+    }
+    count("raw")
+  }
+
   mutating func ingestArtifact(headbandOn: Bool, blink: Bool, jawClench: Bool, at time: Double) {
     fit.headbandOn = headbandOn
     if headbandOn {
@@ -96,7 +109,10 @@ nonisolated struct MuseFrameBuilder: Sendable {
   mutating func makeTick(at time: Double) -> HeadbandTick {
     let dt = lastTickAt.map { min(max(time - $0, 0.01), 1) } ?? 0.1
     lastTickAt = time
-    defer { pendingArtifacts.removeAll() }
+    defer {
+      pendingArtifacts.removeAll()
+      pendingRaw.removeAll()
+    }
     let artifacts = pendingArtifacts
 
     let off = offSince.map { time - $0 >= Self.offAfter } ?? false
@@ -106,7 +122,7 @@ nonisolated struct MuseFrameBuilder: Sendable {
       return HeadbandTick(frame: nil, artifacts: [], fit: fit)
     }
     lastFrame = frame
-    return HeadbandTick(frame: frame, artifacts: artifacts, fit: fit)
+    return HeadbandTick(frame: frame, artifacts: artifacts, fit: fit, raw: pendingRaw)
   }
 
   /// A channel counts when its fit is good or mediocre and its value is finite.

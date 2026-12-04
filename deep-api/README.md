@@ -64,4 +64,4 @@ Auth is JWT access token + rotating refresh session (reuse detection revokes the
 
 ## Scripts
 `dev` · `start` · `build` · `typecheck` · `test` · `db:up` · `db:down` · `db:migrate` · `db:reset` · `db:seed` · `geoip:update` ·
-`verify:safe-publish` · `verify:revenuecat` · `verify:passport` (end-to-end against a throwaway `*_verify` database — see the header of each script)
+`verify:safe-publish` · `verify:revenuecat` · `verify:mood` · `verify:passport` (all end-to-end against a throwaway `*_verify` database — see the header of each script)

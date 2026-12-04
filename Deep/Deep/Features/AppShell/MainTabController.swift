@@ -41,6 +41,8 @@ final class MainTabController: UITabBarController {
   /// The saved sounds, injected into every tab: a sound can be saved from Now
   /// Playing or from any collection, and the You tab must read the same list.
   private let playlistStore: PlaylistStore
+  /// The kept days behind the You tab's Mood subtab.
+  private let moodStore: MoodStore
   /// The Growth Passport, handed to the Garden tab, whose card opens it.
   private let passportStore: PassportStore
   /// The one day-stamp behind the continuity beat, so a DEEP Session and a
@@ -110,6 +112,7 @@ final class MainTabController: UITabBarController {
     heartLedger: HeartLedger,
     gardenStore: GardenStore,
     playlistStore: PlaylistStore,
+    moodStore: MoodStore,
     passportStore: PassportStore,
     continuityWitness: ContinuityWitness,
     languageStore: LanguageStore,
@@ -133,6 +136,7 @@ final class MainTabController: UITabBarController {
     self.heartLedger = heartLedger
     self.gardenStore = gardenStore
     self.playlistStore = playlistStore
+    self.moodStore = moodStore
     self.passportStore = passportStore
     self.continuityWitness = continuityWitness
     self.languageStore = languageStore
@@ -353,6 +357,7 @@ final class MainTabController: UITabBarController {
       .environment(\.heartLedger, heartLedger)
       .environment(\.gardenStore, gardenStore)
       .environment(\.playlistStore, playlistStore)
+      .environment(\.moodStore, moodStore)
       .environment(\.continuityWitness, continuityWitness)
       .environment(\.moderationStore, moderationStore)
       // The SwiftUI environment does not survive the UIKit boundary, so the

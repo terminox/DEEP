@@ -80,6 +80,7 @@ struct AppRootView: View {
           heartLedger: deps.heartLedger,
           gardenStore: deps.gardenStore,
           playlistStore: deps.playlistStore,
+          moodStore: deps.moodStore,
           passportStore: deps.passportStore,
           continuityWitness: deps.continuityWitness,
           languageStore: deps.languageStore,
@@ -130,6 +131,7 @@ struct AppRootView: View {
     .environment(\.heartLedger, deps.heartLedger)
     .environment(\.gardenStore, deps.gardenStore)
     .environment(\.playlistStore, deps.playlistStore)
+    .environment(\.moodStore, deps.moodStore)
     .environment(\.imageLoader, deps.imageLoader)
     .environment(\.videoCache, deps.videoCache)
     .task { await bootstrap() }
@@ -138,6 +140,8 @@ struct AppRootView: View {
     // installs, and re-pulls the garden (plant + sunlight + wallet) and the
     // saved sounds from the server.
     .onChange(of: scenePhase) { _, phase in
+      // A suspended app misses the midnight and time zone notifications.
+      if phase == .active { deps.moodStore.refreshToday() }
       guard phase == .active, didRestore else { return }
       // The reminder queue is a rolling eight-week window of individually
       // dated requests, so coming forward is what rolls it on. It also
@@ -155,10 +159,12 @@ struct AppRootView: View {
       Task {
         async let garden: Void = deps.gardenStore.refresh()
         async let playlist: Void = deps.playlistStore.refresh()
+        async let mood: Void = deps.moodStore.refresh()
         async let listens: Void = deps.listenReporter.flush()
         await deps.practiceStore.refresh()
         await garden
         await playlist
+        await mood
         await listens
         // Practice may have arrived from another install, settling whether
         // today's goal is met — so the window is rebuilt on the fresh answer.
@@ -177,10 +183,12 @@ struct AppRootView: View {
       Task {
         async let garden: Void = deps.gardenStore.refresh()
         async let playlist: Void = deps.playlistStore.refresh()
+        async let mood: Void = deps.moodStore.refresh()
         async let listens: Void = deps.listenReporter.flush()
         await deps.practiceStore.refresh()
         await garden
         await playlist
+        await mood
         await listens
       }
     }
@@ -208,6 +216,7 @@ struct AppRootView: View {
       async let refreshed: Void = deps.practiceStore.refresh()
       async let gardenRefreshed: Void = deps.gardenStore.refresh()
       async let playlistRefreshed: Void = deps.playlistStore.refresh()
+      async let moodRefreshed: Void = deps.moodStore.refresh()
       // Listens finished offline (or cut off by a kill) go out on launch.
       async let listensFlushed: Void = deps.listenReporter.flush()
       // The session restore's `/me` usually carried the DEEP Premium answer
@@ -223,6 +232,7 @@ struct AppRootView: View {
       await refreshed
       await gardenRefreshed
       await playlistRefreshed
+      await moodRefreshed
       await listensFlushed
       await premiumAnswered
     }

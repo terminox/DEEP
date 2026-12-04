@@ -264,7 +264,7 @@ private nonisolated final class MuseLink: NSObject, @unchecked Sendable {
   private static let packetTypes: [IXNMuseDataPacketType] = [
     .alphaRelative, .betaRelative, .deltaRelative, .thetaRelative, .gammaRelative,
     .alphaAbsolute, .betaAbsolute, .deltaAbsolute, .thetaAbsolute, .gammaAbsolute,
-    .hsiPrecision, .artifacts, .accelerometer, .ppg, .battery
+    .hsiPrecision, .artifacts, .accelerometer, .ppg, .battery, .eeg
   ]
 
   init(owner: MuseHeadband) {
@@ -433,6 +433,7 @@ private nonisolated final class MuseLink: NSObject, @unchecked Sendable {
     case .thetaAbsolute: builder.ingestBand(.theta, isRelative: false, channels: channels(), at: time)
     case .gammaAbsolute: builder.ingestBand(.gamma, isRelative: false, channels: channels(), at: time)
     case .hsiPrecision: builder.ingestFit(channels(), at: time)
+    case .eeg: builder.ingestRaw(channels(), at: time)
     case .accelerometer:
       builder.ingestAccelerometer(
         x: packet.getAccelerometerValue(.X),

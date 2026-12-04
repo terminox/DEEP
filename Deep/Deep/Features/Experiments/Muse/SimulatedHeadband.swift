@@ -26,6 +26,10 @@ final class SimulatedHeadband: MuseConnecting {
   @ObservationIgnored private var pending: Task<Void, Never>?
   @ObservationIgnored private var dropUntil: Date?
   @ObservationIgnored private var ticksSent = 0
+  /// Raw EEG runs on the wall clock whatever the speed: samples owed since `rawStart`.
+  @ObservationIgnored private var rawStart: Double?
+  @ObservationIgnored private var rawSent = 0
+  @ObservationIgnored private var rawArtifacts: [(kind: EEGArtifactKind, wall: Double)] = []
 
   private static let headband = HeadbandInfo(id: "00:55:DA:00:00:00", name: name, model: "Muse 2 (simulated)")
 
@@ -112,21 +116,50 @@ final class SimulatedHeadband: MuseConnecting {
       link = .connected(headband)
       note("reconnected")
     }
-    guard link.isConnected else { return }
+    guard link.isConnected else {
+      rawStart = nil
+      return
+    }
     let frames = recording.frames
     let count = max(Int(speed.rounded()), 1)
-    for _ in 0..<count {
+    let wall = Date.timeIntervalSinceReferenceDate
+    for index in 0..<count {
       let frame = frames[cursor]
       cursor = (cursor + 1) % frames.count
       var artifacts: [EEGArtifactKind] = []
       if frame.blink { artifacts.append(.blink) }
       if frame.jawClench { artifacts.append(.jawClench) }
+      for kind in artifacts { rawArtifacts.append((kind, wall)) }
       let fit = SensorFit(channels: frame.fit, headbandOn: true)
       if fit != self.fit { self.fit = fit }
-      fanout.send(HeadbandTick(frame: frame, artifacts: artifacts, fit: fit))
+      // This pump's raw rides on its last tick.
+      let raw = index == count - 1 ? rawSamples(until: wall, frame: frame) : []
+      fanout.send(HeadbandTick(frame: frame, artifacts: artifacts, fit: fit, raw: raw))
       ticksSent += 1
     }
     if ticksSent % 10 == 0 { refreshDiagnostics() }
+  }
+
+  /// The raw samples owed up to `wall`, made up from the current frame.
+  private func rawSamples(until wall: Double, frame: EEGFrame) -> [SIMD4<Float>] {
+    rawArtifacts.removeAll { wall - $0.wall > 2 }
+    guard let rawStart else {
+      self.rawStart = wall
+      rawSent = 0
+      return []
+    }
+    var due = Int((wall - rawStart) * RawEEGTail.sampleRate) - rawSent
+    // Fell behind (the app was busy): skip ahead rather than flood.
+    if due > Int(RawEEGTail.sampleRate) {
+      rawSent += due - Int(RawEEGTail.sampleRate)
+      due = Int(RawEEGTail.sampleRate)
+    }
+    guard due > 0 else { return [] }
+    let first = rawStart + Double(rawSent) / RawEEGTail.sampleRate
+    rawSent += due
+    return (0..<due).map { step in
+      SimulatedRawEEG.sample(at: first + Double(step) / RawEEGTail.sampleRate, frame: frame, artifacts: rawArtifacts)
+    }
   }
 
   private func refreshDiagnostics() {
