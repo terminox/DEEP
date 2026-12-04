@@ -43,6 +43,8 @@ final class MainTabController: UITabBarController {
   private let playlistStore: PlaylistStore
   /// The kept days behind the You tab's Mood subtab.
   private let moodStore: MoodStore
+  /// The Growth Passport, handed to the Garden tab, whose card opens it.
+  private let passportStore: PassportStore
   /// The one day-stamp behind the continuity beat, so a DEEP Session and a
   /// Global Pause on the same day share the single moment.
   private let continuityWitness: ContinuityWitness
@@ -111,6 +113,7 @@ final class MainTabController: UITabBarController {
     gardenStore: GardenStore,
     playlistStore: PlaylistStore,
     moodStore: MoodStore,
+    passportStore: PassportStore,
     continuityWitness: ContinuityWitness,
     languageStore: LanguageStore,
     reminderStore: ReminderStore,
@@ -134,6 +137,7 @@ final class MainTabController: UITabBarController {
     self.gardenStore = gardenStore
     self.playlistStore = playlistStore
     self.moodStore = moodStore
+    self.passportStore = passportStore
     self.continuityWitness = continuityWitness
     self.languageStore = languageStore
     self.reminderStore = reminderStore
@@ -199,7 +203,8 @@ final class MainTabController: UITabBarController {
     )
 
     let garden = host(
-      MindGardenCoordinatorView(),
+      MindGardenCoordinatorView()
+        .environment(\.passportStore, passportStore),
       title: String(localized: "Garden", bundle: .app, locale: .app),
       systemImage: "leaf.fill"
     )

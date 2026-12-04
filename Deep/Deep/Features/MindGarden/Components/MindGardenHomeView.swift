@@ -27,6 +27,12 @@ struct MindGardenHomeView: View {
   /// practice snapshot above stays a plain value; growth is the one live thing.
   @Environment(\.gardenStore) private var gardenStore
 
+  /// The Growth Passport card opens the booklet for a member and the DEEP
+  /// Premium invitation for anyone else, both through the coordinator.
+  @Environment(\.premiumAccess) private var premiumAccess
+  @Environment(\.openGrowthPassport) private var openGrowthPassport
+  @Environment(\.openPaywall) private var openPaywall
+
   /// The oak owns half the screen on this screen only, so the garden opens on
   /// the tree. Measured rather than hardcoded — half of 852pt is not half of
   /// 956pt — and the hero bleeds under the status bar, so the fraction is of
@@ -91,6 +97,15 @@ struct MindGardenHomeView: View {
           }
           .padding(.horizontal, .edge)
 
+          GrowthPassportCard(isLocked: isPassportLocked) {
+            if isPassportLocked {
+              openPaywall(.growthPassport)
+            } else {
+              openGrowthPassport()
+            }
+          }
+          .padding(.horizontal, .edge)
+
           Color.clear.frame(height: bottomInset)
         }
         .padding(.top, -heroOverlap)
@@ -104,6 +119,10 @@ struct MindGardenHomeView: View {
       title: "Mind Garden",
       subtitle: "Tend to your calm"
     )
+  }
+
+  private var isPassportLocked: Bool {
+    PremiumGate.isGrowthPassportLocked(hasPremium: premiumAccess.hasPremium)
   }
 
   /// Mirrors the growth card's geometry — salutation lines, the halo's circle

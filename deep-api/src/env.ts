@@ -62,6 +62,9 @@ const schema = z.object({
     .string()
     .optional()
     .transform((v) => v === "true" || v === "1"),
+  // Where a Growth Passport's QR code points: the web verify page, which takes
+  // the display code as its last path segment.
+  PASSPORT_VERIFY_BASE_URL: z.string().url().default("https://deeppeace.space/verify"),
 });
 
 export const env = schema.parse(process.env);

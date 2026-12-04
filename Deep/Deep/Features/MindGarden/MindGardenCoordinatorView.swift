@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// Coordinator view for the Mind Garden flow — the business-specific composition
-/// root. It owns navigation (home → DEEP Session threshold) and the one
-/// presentation this flow raises (the plant picker sheet), and hosts the home
-/// screen — nothing else.
+/// root. It owns navigation (home → DEEP Session threshold, the Growth Passport
+/// card → the DEEP Premium invitation) and the presentations this flow raises
+/// (the plant picker sheet, the Growth Passport full screen), and hosts the
+/// home screen — nothing else.
 ///
 /// Per the project's SwiftUI rules, a coordinator keeps styling to a minimum:
 /// screen-level styling such as `AtmosphereBackground` and the full-bleed hero
@@ -17,6 +18,10 @@ struct MindGardenCoordinatorView: View {
   /// The plant picker is raised, not pushed — a choice made beside the garden
   /// rather than a place you travel to.
   @State private var isPickingPlant = false
+  /// The passport is an object you hold up close, so it takes the whole screen.
+  @State private var isShowingPassport = false
+  /// The paywall to push once the passport has finished closing.
+  @State private var paywallAfterPassport: PaywallSource?
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -33,8 +38,19 @@ struct MindGardenCoordinatorView: View {
         .navigationDestination(for: DeepSession.self) { session in
           DeepSessionIntroView(session: session)
         }
+        // The paywall is a place you go, pushed the way DEEP Sound pushes it.
+        .navigationDestination(for: PaywallSource.self) { source in
+          PaywallView(source: source) { pop() }
+            .toolbarVisibility(.hidden, for: .navigationBar)
+        }
     }
     .sheet(isPresented: $isPickingPlant) { PlantPickerCoordinatorView() }
+    // SwiftUI's own cover, not a UIKit presentation: it inherits this tab's
+    // environment (stores, image loader, locale, premium answer), and hosted
+    // SwiftUI buttons stay live in it.
+    .fullScreenCover(isPresented: $isShowingPassport, onDismiss: pushPaywallAfterPassport) {
+      GrowthPassportCoordinatorView()
+    }
     // The plant catalogue carries the server's premium verdicts; a change in
     // the premium answer re-fetches it, picker open or not.
     .onChange(of: premiumAccess.contentEpoch) {
@@ -42,7 +58,31 @@ struct MindGardenCoordinatorView: View {
     }
     .environment(\.openDeepSession, { session in path.append(session) })
     .environment(\.openPlantPicker, { isPickingPlant = true })
+    .environment(\.openGrowthPassport, { isShowingPassport = true })
+    .environment(\.openPaywall, { source in
+      // From inside the passport (a lapse the server noticed first), the
+      // cover steps aside so the invitation is seen.
+      if isShowingPassport {
+        paywallAfterPassport = source
+        isShowingPassport = false
+      } else {
+        path.append(source)
+      }
+    })
     .preferredColorScheme(.light)
+  }
+
+  /// Pushing while the cover is still on screen would land the paywall behind it.
+  private func pushPaywallAfterPassport() {
+    guard let source = paywallAfterPassport else { return }
+    paywallAfterPassport = nil
+    path.append(source)
+  }
+
+  /// Steps back one screen — the paywall's way out, whichever way it ends.
+  private func pop() {
+    guard !path.isEmpty else { return }
+    path.removeLast()
   }
 }
 
@@ -52,6 +92,10 @@ extension EnvironmentValues {
   /// "Change" pill calls it from a plain `Button`, so all routing stays in the
   /// coordinator. The no-op default keeps previews hermetic.
   @Entry var openPlantPicker: () -> Void = {}
+
+  /// Raises the Growth Passport over the garden. The coordinator injects the
+  /// real presentation; the no-op default keeps previews hermetic.
+  @Entry var openGrowthPassport: () -> Void = {}
 }
 
 #Preview("Mind Garden") {

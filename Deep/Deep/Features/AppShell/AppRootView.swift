@@ -81,6 +81,7 @@ struct AppRootView: View {
           gardenStore: deps.gardenStore,
           playlistStore: deps.playlistStore,
           moodStore: deps.moodStore,
+          passportStore: deps.passportStore,
           continuityWitness: deps.continuityWitness,
           languageStore: deps.languageStore,
           reminderStore: deps.reminderStore,

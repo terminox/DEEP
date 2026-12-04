@@ -62,6 +62,7 @@ model User {
   peaceMessageReports PeaceMessageReport[]
   blocksMade          UserBlock[]          @relation("BlocksMade")
   blockedBy           UserBlock[]          @relation("BlockedBy")
+  passportIssues      PassportIssue[]
 
   @@map("users")
 }
@@ -843,4 +844,23 @@ model RevenueCatEvent {
 
   @@index([userId])
   @@map("revenuecat_events")
+}
+
+// One exported Growth Passport: the whole record frozen as JSON at the moment
+// the member exported it, addressed by a random public code a reviewer types
+// or scans. Never rewritten, so the printed PDF and the verify page always
+// agree. Stage art is stored as media paths and resolved per request.
+model PassportIssue {
+  // 12 Crockford base32 characters, stored without hyphens.
+  code        String   @id
+  userId      String
+  // sha256 of the canonical snapshot: an unchanged export reuses the issue.
+  contentHash String
+  snapshot    Json
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("passport_issues")
 }

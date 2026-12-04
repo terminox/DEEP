@@ -22,7 +22,8 @@
     "verify:revenuecat": "node --import tsx scripts/verifyRevenueCatWebhook.ts",
     "verify:premium": "node --import tsx scripts/verifyPremiumContent.ts",
     "verify:report-block": "node --import tsx scripts/verifyReportBlock.ts",
-    "verify:mood": "node --import tsx scripts/verifyMood.ts"
+    "verify:mood": "node --import tsx scripts/verifyMood.ts",
+    "verify:passport": "node --import tsx scripts/verifyPassport.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

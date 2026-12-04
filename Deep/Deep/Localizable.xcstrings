@@ -105,6 +105,38 @@
         }
       }
     },
+    "%@ since %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ since %2$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ตั้งแต่ %2$@"
+          }
+        }
+      }
+    },
+    "%@ sunlight to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ sunlight to %2$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสงแดด %1$@ สู่ %2$@"
+          }
+        }
+      }
+    },
     "%@, %@, with a note" : {
       "comment" : "VoiceOver: a Mood calendar day, its tone, and that it has words.",
       "localizations" : {
@@ -132,12 +164,80 @@
         }
       }
     },
+    "%@, ^[%lld heart](inflect: true) sent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, ^[%2$lld heart](inflect: true) sent"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ส่งหัวใจแล้ว %2$lld ดวง"
+          }
+        }
+      }
+    },
+    "%@, ^[%lld heart](inflect: true) sent since %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, ^[%2$lld heart](inflect: true) sent since %3$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ส่งหัวใจแล้ว %2$lld ดวง ตั้งแต่ %3$@"
+          }
+        }
+      }
+    },
     "%@, fully grown" : {
       "localizations" : {
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ เติบโตเต็มที่แล้ว"
+          }
+        }
+      }
+    },
+    "%@, reached" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เติบโตเป็น %@ แล้ว"
+          }
+        }
+      }
+    },
+    "%@, reached %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, reached %2$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เติบโตเป็น %1$@ เมื่อ %2$@"
+          }
+        }
+      }
+    },
+    "%@, still growing" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ยังรออยู่ข้างหน้า"
           }
         }
       }
@@ -190,6 +290,22 @@
         }
       }
     },
+    "%@/%@ sunlight to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@/%2$@ sunlight to %3$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสงแดด %1$@/%2$@ สู่ %3$@"
+          }
+        }
+      }
+    },
     "%lld given" : {
       "localizations" : {
         "th" : {
@@ -226,6 +342,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld นาที"
+          }
+        }
+      }
+    },
+    "%lld OF %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld OF %2$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld จาก %2$lld"
+          }
+        }
+      }
+    },
+    "%lld–%lld OF %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld OF %3$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld–%2$lld จาก %3$lld"
           }
         }
       }
@@ -432,6 +580,72 @@
         }
       }
     },
+    "^[%lld heart](inflect: true) sent to ^[%lld cause](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld heart](inflect: true) sent to ^[%2$lld cause](inflect: true)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งหัวใจ %1$lld ดวงให้ %2$lld ด้าน"
+          }
+        }
+      }
+    },
+    "^[%lld night](inflect: true)" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld คืน"
+          }
+        }
+      }
+    },
+    "^[%lld peace message](inflect: true)" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความแห่งสันติ %lld ข้อความ"
+          }
+        }
+      }
+    },
+    "^[%lld stamp](inflect: true) in this passport so far" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตราประทับ %lld ดวงในพาสปอร์ตเล่มนี้"
+          }
+        }
+      }
+    },
+    "A record of practice, growth and kindness" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกการฝึก การเติบโต และความเมตตา"
+          }
+        }
+      }
+    },
+    "A verification code and QR are added when you export." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสยืนยันและ QR จะเพิ่มเข้ามาเมื่อคุณส่งออก"
+          }
+        }
+      }
+    },
     "About %lld min left" : {
       "localizations" : {
         "th" : {
@@ -604,6 +818,26 @@
         }
       }
     },
+    "CHARACTER" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บุคลิก"
+          }
+        }
+      }
+    },
+    "Check this passport at %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบพาสปอร์ตนี้ได้ที่ %@"
+          }
+        }
+      }
+    },
     "Choose a colour for the day, and a few words if you like." : {
       "localizations" : {
         "th" : {
@@ -741,6 +975,46 @@
         }
       }
     },
+    "Creates a PDF of your passport to print or share" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้าง PDF ของพาสปอร์ตเพื่อพิมพ์หรือแชร์"
+          }
+        }
+      }
+    },
+    "CURRENT FORM" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร่างปัจจุบัน"
+          }
+        }
+      }
+    },
+    "Day of practice" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันที่ฝึก"
+          }
+        }
+      }
+    },
+    "Days of practice" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันที่ฝึก"
+          }
+        }
+      }
+    },
     "DEEP Premium, monthly" : {
       "localizations" : {
         "th" : {
@@ -757,6 +1031,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DEEP Premium รายปี"
+          }
+        }
+      }
+    },
+    "DEEP Session" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DEEP Session"
+          }
+        }
+      }
+    },
+    "DEEP Sessions" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DEEP Session"
           }
         }
       }
@@ -832,6 +1126,16 @@
         }
       }
     },
+    "Every form, cause and pause, stamped and ready to share" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุกร่าง ทุกด้าน ทุกการหยุดพัก ประทับตราไว้พร้อมแชร์"
+          }
+        }
+      }
+    },
     "Experiments" : {
       "localizations" : {
         "th" : {
@@ -848,6 +1152,106 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สำรวจ"
+          }
+        }
+      }
+    },
+    "Export passport" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งออกพาสปอร์ต"
+          }
+        }
+      }
+    },
+    "Export PDF" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งออก PDF"
+          }
+        }
+      }
+    },
+    "Exporting creates a record anyone holding the document can check at deeppeace.space." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การส่งออกจะสร้างบันทึกที่ผู้ถือเอกสารทุกคนตรวจสอบได้ที่ deeppeace.space"
+          }
+        }
+      }
+    },
+    "Exporting your passport is part of DEEP Premium." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การส่งออกพาสปอร์ตเป็นส่วนหนึ่งของ DEEP Premium"
+          }
+        }
+      }
+    },
+    "Figures recorded by the DEEP app from the member's own practice. Name as given by the member." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวเลขบันทึกโดยแอป DEEP จากการฝึกของสมาชิกเอง ชื่อตามที่สมาชิกระบุ"
+          }
+        }
+      }
+    },
+    "First DEEP Session" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DEEP Session ครั้งแรก"
+          }
+        }
+      }
+    },
+    "FIRST DEEP SESSION" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DEEP SESSION ครั้งแรก"
+          }
+        }
+      }
+    },
+    "First DEEP Session, %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DEEP Session ครั้งแรก %@"
+          }
+        }
+      }
+    },
+    "Firsts along the way" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครั้งแรกระหว่างทาง"
+          }
+        }
+      }
+    },
+    "Forms of your %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร่างต่าง ๆ ของ%@ของคุณ"
           }
         }
       }
@@ -1156,6 +1560,26 @@
         }
       }
     },
+    "Fully grown, %@ sunlight" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เติบโตเต็มที่ แสงแดด %@"
+          }
+        }
+      }
+    },
+    "Fully grown, with %@ sunlight gathered" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เติบโตเต็มที่ สะสมแสงแดดได้ %@"
+          }
+        }
+      }
+    },
     "garden" : {
       "localizations" : {
         "th" : {
@@ -1172,6 +1596,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "กำลังรวบรวมความสงบเล็ก ๆ"
+          }
+        }
+      }
+    },
+    "Given when you export" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ออกให้เมื่อคุณส่งออก"
+          }
+        }
+      }
+    },
+    "Global Pause" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Global Pause"
+          }
+        }
+      }
+    },
+    "GLOBAL PAUSE" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GLOBAL PAUSE"
+          }
+        }
+      }
+    },
+    "Global Pause, %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Global Pause %@"
+          }
+        }
+      }
+    },
+    "Global Pause, %@ since %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Global Pause, %1$@ since %2$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Global Pause %1$@ ตั้งแต่ %2$@"
           }
         }
       }
@@ -1206,12 +1686,52 @@
         }
       }
     },
+    "Growing with DEEP since %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เติบโตไปกับ DEEP ตั้งแต่ %@"
+          }
+        }
+      }
+    },
     "Growth is on its way" : {
       "localizations" : {
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "การเติบโตกำลังมาถึง"
+          }
+        }
+      }
+    },
+    "GROWTH PASSPORT" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พาสปอร์ตการเติบโต"
+          }
+        }
+      }
+    },
+    "Growth Passport of %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พาสปอร์ตการเติบโตของ %@"
+          }
+        }
+      }
+    },
+    "Growth Passport, part of DEEP Premium" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พาสปอร์ตการเติบโต เป็นส่วนหนึ่งของ DEEP Premium"
           }
         }
       }
@@ -1237,6 +1757,116 @@
         }
       }
     },
+    "hearts sent" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หัวใจที่ส่ง"
+          }
+        }
+      }
+    },
+    "HEARTS SENT" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หัวใจที่ส่ง"
+          }
+        }
+      }
+    },
+    "Hearts you send to a cause are stamped here." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หัวใจที่คุณส่งให้แต่ละด้านจะประทับตราไว้ที่นี่"
+          }
+        }
+      }
+    },
+    "ISSUED BY DEEP" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ออกโดย DEEP"
+          }
+        }
+      }
+    },
+    "Issued by DEEP on %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ออกโดย DEEP เมื่อ %@"
+          }
+        }
+      }
+    },
+    "Issued by DEEP, member since %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ออกโดย DEEP เป็นสมาชิกตั้งแต่ %@"
+          }
+        }
+      }
+    },
+    "Issues your passport and opens the share sheet" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ออกพาสปอร์ตและเปิดหน้าต่างแชร์"
+          }
+        }
+      }
+    },
+    "JOURNEYS" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเดินทาง"
+          }
+        }
+      }
+    },
+    "MEMBER SINCE" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สมาชิกตั้งแต่"
+          }
+        }
+      }
+    },
+    "Minute" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นาที"
+          }
+        }
+      }
+    },
+    "Minutes" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นาที"
+          }
+        }
+      }
+    },
     "More" : {
       "comment" : "VoiceOver label for the ellipsis menu on a peace message card.",
       "localizations" : {
@@ -1244,6 +1874,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เพิ่มเติม"
+          }
+        }
+      }
+    },
+    "NAME" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อ"
+          }
+        }
+      }
+    },
+    "NAME ON THE PASSPORT" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อบนพาสปอร์ต"
+          }
+        }
+      }
+    },
+    "Next page" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้าถัดไป"
+          }
+        }
+      }
+    },
+    "night" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คืน"
+          }
+        }
+      }
+    },
+    "nights" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คืน"
           }
         }
       }
@@ -1379,12 +2059,94 @@
         }
       }
     },
+    "Open your Growth Passport" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดพาสปอร์ตการเติบโตของคุณ"
+          }
+        }
+      }
+    },
+    "Opens the passport" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดพาสปอร์ต"
+          }
+        }
+      }
+    },
+    "Page %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Page %1$lld of %2$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้า %1$lld จาก %2$lld"
+          }
+        }
+      }
+    },
+    "Pages %lld and %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pages %1$lld and %2$lld of %3$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้า %1$lld และ %2$lld จาก %3$lld"
+          }
+        }
+      }
+    },
     "Part of DEEP Premium" : {
       "localizations" : {
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "เป็นส่วนหนึ่งของ DEEP Premium"
+          }
+        }
+      }
+    },
+    "PASSPORT NO." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลขที่พาสปอร์ต"
+          }
+        }
+      }
+    },
+    "PAUSED WITH THE WORLD" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดพักไปพร้อมโลก"
+          }
+        }
+      }
+    },
+    "PLANT" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ต้นไม้"
           }
         }
       }
@@ -1400,6 +2162,26 @@
         }
       }
     },
+    "PRACTICE" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การฝึก"
+          }
+        }
+      }
+    },
+    "Previous page" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้าก่อนหน้า"
+          }
+        }
+      }
+    },
     "Privacy Policy" : {
       "comment" : "Settings row linking the Privacy Policy.",
       "localizations" : {
@@ -1407,6 +2189,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "นโยบายความเป็นส่วนตัว"
+          }
+        }
+      }
+    },
+    "Reached" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เติบโตถึงแล้ว"
+          }
+        }
+      }
+    },
+    "Ready to print or share" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พร้อมพิมพ์หรือแชร์"
           }
         }
       }
@@ -1429,6 +2231,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "รายงานข้อความนี้"
+          }
+        }
+      }
+    },
+    "Room for your next cause" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่ว่างสำหรับด้านถัดไป"
+          }
+        }
+      }
+    },
+    "See DEEP Premium" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดู DEEP Premium"
+          }
+        }
+      }
+    },
+    "since %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งแต่ %@"
+          }
+        }
+      }
+    },
+    "SINCE %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งแต่ %@"
           }
         }
       }
@@ -1676,6 +2518,46 @@
         }
       }
     },
+    "Still ahead" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รออยู่ข้างหน้า"
+          }
+        }
+      }
+    },
+    "Still growing" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเติบโต"
+          }
+        }
+      }
+    },
+    "Tap a page to look closer" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แตะหน้าเพื่อดูใกล้ๆ"
+          }
+        }
+      }
+    },
+    "Tap to open" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แตะเพื่อเปิด"
+          }
+        }
+      }
+    },
     "Terms of Service" : {
       "comment" : "Settings row linking the Terms of Service.",
       "localizations" : {
@@ -1758,6 +2640,16 @@
         }
       }
     },
+    "The PDF couldn't be made just now. Try again." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังสร้าง PDF ไม่ได้ในตอนนี้ ลองอีกครั้ง"
+          }
+        }
+      }
+    },
     "This message can't be shared. Please keep it kind." : {
       "comment" : "Inline note when the content filter refuses a peace message.",
       "localizations" : {
@@ -1829,12 +2721,42 @@
         }
       }
     },
+    "THIS PASSPORT" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พาสปอร์ตเล่มนี้"
+          }
+        }
+      }
+    },
+    "THIS PASSPORT BELONGS TO" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พาสปอร์ตเล่มนี้เป็นของ"
+          }
+        }
+      }
+    },
+    "This passport is just beginning." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พาสปอร์ตเล่มนี้เพิ่งเริ่มต้น"
+          }
+        }
+      }
+    },
     "This permanently erases your account and everything you've shared. If you have a DEEP Premium subscription, cancel it separately in your App Store settings — deleting your account doesn't cancel billing." : {
       "localizations" : {
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "การดำเนินการนี้จะลบบัญชีของคุณและทุกสิ่งที่คุณแบ่งปันไว้อย่างถาวร หากคุณสมัครสมาชิก DEEP Premium อยู่ โปรดยกเลิกแยกต่างหากในการตั้งค่า App Store เพราะการลบบัญชีไม่ได้ยกเลิกการเรียกเก็บเงิน"
+            "value" : "การดำเนินการนี้จะลบบัญชีของคุณและทุกสิ่งที่คุณแบ่งปันไว้อย่างถาวร หากคุณสมัคร DEEP Premium ไว้ โปรดยกเลิกแยกต่างหากในการตั้งค่า App Store เพราะการลบบัญชีไม่ได้ยกเลิกการเรียกเก็บเงิน"
           }
         }
       }
@@ -1932,6 +2854,26 @@
         }
       }
     },
+    "Use your full name, as it appears on your applications." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ชื่อและนามสกุลจริง ตามที่ใช้ในใบสมัครของคุณ"
+          }
+        }
+      }
+    },
+    "Verification code" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสยืนยัน"
+          }
+        }
+      }
+    },
     "We couldn't load your blocked members." : {
       "comment" : "Blocked members load failure.",
       "localizations" : {
@@ -1939,6 +2881,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เราโหลดรายชื่อสมาชิกที่บล็อกไว้ไม่ได้"
+          }
+        }
+      }
+    },
+    "We couldn't open your Growth Passport just now." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังเปิดพาสปอร์ตการเติบโตของคุณไม่ได้ในตอนนี้"
+          }
+        }
+      }
+    },
+    "We couldn't reach DEEP just now. Try again in a moment." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังเชื่อมต่อ DEEP ไม่ได้ในตอนนี้ ลองอีกครั้งในอีกสักครู่"
+          }
+        }
+      }
+    },
+    "Where your hearts went" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่ที่หัวใจของคุณไปถึง"
+          }
+        }
+      }
+    },
+    "with %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร่วมกับ %@"
+          }
+        }
+      }
+    },
+    "WITH CARE" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ด้วยความใส่ใจ"
           }
         }
       }
@@ -1961,6 +2953,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "คุณจะไม่เห็นข้อความแห่งสันติของเขาอีก"
+          }
+        }
+      }
+    },
+    "You've exported many times today. Try again tomorrow." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันนี้คุณส่งออกหลายครั้งแล้ว ลองอีกครั้งพรุ่งนี้"
           }
         }
       }
@@ -2082,6 +3084,96 @@
         }
       }
     },
+    "Your first DEEP Session" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DEEP Session ครั้งแรกของคุณ"
+          }
+        }
+      }
+    },
+    "Your first DEEP Session will be counted here." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DEEP Session ครั้งแรกของคุณจะนับไว้ที่นี่"
+          }
+        }
+      }
+    },
+    "Your first DEEP Session, still ahead" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DEEP Session ครั้งแรกของคุณ รออยู่ข้างหน้า"
+          }
+        }
+      }
+    },
+    "Your first Global Pause" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Global Pause ครั้งแรกของคุณ"
+          }
+        }
+      }
+    },
+    "Your first Global Pause, still ahead" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Global Pause ครั้งแรกของคุณ รออยู่ข้างหน้า"
+          }
+        }
+      }
+    },
+    "Your first peace message" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความแห่งสันติข้อความแรกของคุณ"
+          }
+        }
+      }
+    },
+    "Your first peace message, still ahead" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความแห่งสันติข้อความแรกของคุณ รออยู่ข้างหน้า"
+          }
+        }
+      }
+    },
+    "Your first stamp is on its way." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตราประทับดวงแรกของคุณกำลังมา"
+          }
+        }
+      }
+    },
+    "Your full name" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อและนามสกุลของคุณ"
+          }
+        }
+      }
+    },
     "Your garden grew" : {
       "localizations" : {
         "th" : {
@@ -2098,6 +3190,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สวนของคุณกำลังพักผ่อน"
+          }
+        }
+      }
+    },
+    "Your Growth Passport" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พาสปอร์ตการเติบโตของคุณ"
+          }
+        }
+      }
+    },
+    "YOUR GROWTH PASSPORT" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พาสปอร์ตการเติบโตของคุณ"
+          }
+        }
+      }
+    },
+    "Your Growth Passport is part of DEEP Premium, along with every sound in the library." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พาสปอร์ตการเติบโตเป็นส่วนหนึ่งของ DEEP Premium พร้อมกับทุกเสียงในคลังเสียง"
+          }
+        }
+      }
+    },
+    "Your Growth Passport is part of DEEP Premium." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พาสปอร์ตการเติบโตของคุณเป็นส่วนหนึ่งของ DEEP Premium"
           }
         }
       }
@@ -3730,6 +4862,16 @@
         }
       }
     },
+    "Lay flat" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูทั้งสองหน้า"
+          }
+        }
+      }
+    },
     "Learning for Life" : {
       "localizations" : {
         "th" : {
@@ -3852,6 +4994,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ออกจากระบบ DEEP?"
+          }
+        }
+      }
+    },
+    "Look closer" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูใกล้ๆ"
           }
         }
       }
@@ -5710,16 +6862,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "จังหวะของคุณยังคงอยู่"
-          }
-        }
-      }
-    },
-    "This permanently erases your account and everything you've shared. If you have a DEEP Premium subscription, cancel it separately in your App Store settings — deleting your account doesn't cancel billing." : {
-      "localizations" : {
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การดำเนินการนี้จะลบบัญชีของคุณและทุกสิ่งที่คุณแบ่งปันไว้อย่างถาวร หากคุณสมัคร DEEP Premium ไว้ โปรดยกเลิกแยกต่างหากในการตั้งค่า App Store เพราะการลบบัญชีไม่ได้ยกเลิกการเรียกเก็บเงิน"
           }
         }
       }
