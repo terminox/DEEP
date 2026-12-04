@@ -14,6 +14,7 @@ import type {
   HeartSpend,
   Playlist,
   PlaylistItem,
+  MoodEntry,
 } from "@prisma/client";
 import { mediaUrl } from "./media.js";
 import { translate } from "./translations.js";
@@ -289,5 +290,14 @@ export function serializeSpend(s: HeartSpend) {
     category: s.category,
     projectId: s.projectId,
     createdAt: s.createdAt.toISOString(),
+  };
+}
+
+export function serializeMoodEntry(e: MoodEntry) {
+  return {
+    dayKey: e.dayKey,
+    tone: e.tone,
+    note: e.note,
+    updatedAt: e.updatedAt.toISOString(),
   };
 }

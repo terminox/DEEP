@@ -1,63 +1,27 @@
 import SwiftUI
 
-/// The You tab's home: the sounds this listener saved, with the system settings
-/// behind the gear in the header's trailing slot.
+/// The You tab's Playlist subtab: the sounds this listener saved.
+///
+/// Content only. The header, the subtab pills, the scroll and the atmosphere
+/// belong to `YouView`, which also refreshes this list on a pull.
 ///
 /// No hero. The other four tabs open on a full-bleed video because each has
 /// something to set a mood for; a playlist is a list you came to use, and a
-/// 320pt sky would push the first sound below the fold. The title stays pinned
-/// instead, in the same place the hero-led tabs park theirs.
-///
-/// This is the leaf screen, so it owns its screen-level styling —
-/// `AtmosphereBackground` sits behind the scroll here rather than in the
-/// coordinator, where the `NavigationStack` would hide it.
+/// 320pt sky would push the first sound below the fold.
 struct PlaylistView: View {
-  /// Extra bottom space so content clears the docked mini player.
-  var bottomInset: CGFloat
-
   @Environment(\.playlistStore) private var store
   @Environment(\.soundPlayer) private var player
   @Environment(\.premiumAccess) private var premiumAccess
-  @Environment(\.openSettings) private var openSettings
   @Environment(\.openDeepSound) private var openDeepSound
   @Environment(\.openPaywall) private var openPaywall
 
   private var entries: [PlaylistEntry] { store.entries }
 
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: .rhythm) {
-        content
-          .animation(.bloom, value: entries)
-          .animation(.bloom, value: store.hasLoaded)
-
-        Color.clear.frame(height: bottomInset)
-      }
-      .padding(.top, .rhythm)
-    }
-    .scrollIndicators(.hidden)
-    .scrollBounceBehavior(.always)
-    // The header is a bar, so a card reaching it gets the system's edge effect.
-    // Named rather than left to `.automatic`: `.hard` draws the separator line
-    // this design language rules out.
-    .scrollEdgeEffectStyle(.soft, for: .top)
-    .background { AtmosphereBackground() }
-    // Before the header inset, so the pull cue measures the true safe-area top
-    // and parks where it does on every other tab.
-    .heroRefreshable { await store.refresh() }
-    .pinnedHomeHeader(title: "Playlist", subtitle: "Sounds you've saved") {
-      HeaderIconButton(systemName: "gearshape", accessibilityLabel: "Settings") {
-        openSettings()
-      }
-    }
-    .task { await store.refreshIfNeeded() }
-    // Saved sounds carry the server's withheld-audio verdicts too, so a change
-    // in the premium answer re-fetches them. Not a `.task(id:)`: its first run
-    // would turn the once-per-visit `refreshIfNeeded` into a fetch on every
-    // visit.
-    .onChange(of: premiumAccess.contentEpoch) {
-      Task { await store.refresh() }
-    }
+    content
+      .animation(.bloom, value: entries)
+      .animation(.bloom, value: store.hasLoaded)
+      .task { await store.refreshIfNeeded() }
   }
 
   // MARK: - Content
@@ -220,33 +184,37 @@ struct PlaylistView: View {
 
 #if DEBUG
 #Preview("Playlist — saved sounds") {
-  PlaylistView(bottomInset: .rhythm)
-    .environment(\.playlistStore, .sample)
-    .environment(\.soundPlayer, MockSoundPlayer.idle)
+  PlaylistPreview(store: .sample)
 }
 
 #Preview("Playlist — a premium sound, locked") {
-  PlaylistView(bottomInset: .rhythm)
-    .environment(\.playlistStore, .withPremium)
-    .environment(\.soundPlayer, MockSoundPlayer.idle)
+  PlaylistPreview(store: .withPremium)
     .environment(\.premiumAccess, .free)
 }
 
 #Preview("Playlist — nothing saved") {
-  PlaylistView(bottomInset: .rhythm)
-    .environment(\.playlistStore, .empty)
-    .environment(\.soundPlayer, MockSoundPlayer.idle)
+  PlaylistPreview(store: .empty)
 }
 
 #Preview("Playlist — loading") {
-  PlaylistView(bottomInset: .rhythm)
-    .environment(\.playlistStore, .loading)
-    .environment(\.soundPlayer, MockSoundPlayer.idle)
+  PlaylistPreview(store: .loading)
 }
 
 #Preview("Playlist — unreachable") {
-  PlaylistView(bottomInset: .rhythm)
-    .environment(\.playlistStore, .failed)
+  PlaylistPreview(store: .failed)
+}
+
+private struct PlaylistPreview: View {
+  let store: PlaylistStore
+
+  var body: some View {
+    ScrollView {
+      PlaylistView()
+        .padding(.vertical, .rhythm)
+    }
+    .background { AtmosphereBackground() }
+    .environment(\.playlistStore, store)
     .environment(\.soundPlayer, MockSoundPlayer.idle)
+  }
 }
 #endif

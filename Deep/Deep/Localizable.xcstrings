@@ -105,6 +105,17 @@
         }
       }
     },
+    "%@, %@, with a note" : {
+      "comment" : "VoiceOver: a Mood calendar day, its tone, and that it has words.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@ พร้อมบันทึก"
+          }
+        }
+      }
+    },
     "%@, %lld of %lld sunlight to %@" : {
       "localizations" : {
         "en" : {
@@ -127,6 +138,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ เติบโตเต็มที่แล้ว"
+          }
+        }
+      }
+    },
+    "%@, no colour yet" : {
+      "comment" : "VoiceOver: a Mood calendar day with nothing kept.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ยังไม่ได้เลือกสี"
+          }
+        }
+      }
+    },
+    "%@. %@" : {
+      "comment" : "VoiceOver label for the answered Mood today card: the day's sentence, then its note.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
           }
         }
       }
@@ -543,6 +576,17 @@
         }
       }
     },
+    "Bright" : {
+      "comment" : "Mood tone.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สดใส"
+          }
+        }
+      }
+    },
     "By creating an account, you agree to our [Terms](%@) and [Privacy Policy](%@)." : {
       "comment" : "Sign-up form footer. The placeholders are URLs — keep the [text](url) markdown intact.",
       "localizations" : {
@@ -556,6 +600,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เมื่อสร้างบัญชี ถือว่าคุณยอมรับ[ข้อกำหนด](%1$@)และ[นโยบายความเป็นส่วนตัว](%2$@)ของเรา"
+          }
+        }
+      }
+    },
+    "Choose a colour for the day, and a few words if you like." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกสีให้วันนี้ และเขียนสักสองสามคำถ้าอยากเขียน"
           }
         }
       }
@@ -737,6 +791,17 @@
         }
       }
     },
+    "Edit" : {
+      "comment" : "Makes a kept Mood note editable.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แก้ไข"
+          }
+        }
+      }
+    },
     "Email" : {
       "localizations" : {
         "th" : {
@@ -803,6 +868,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เพื่อน"
+          }
+        }
+      }
+    },
+    "Heavy" : {
+      "comment" : "Mood tone.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หนักอึ้ง"
+          }
+        }
+      }
+    },
+    "How did you feel after your session?" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หลังการฝึก คุณรู้สึกอย่างไรบ้าง"
+          }
+        }
+      }
+    },
+    "How is today?" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันนี้เป็นอย่างไรบ้าง"
+          }
+        }
+      }
+    },
+    "How was this day?" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันนั้นเป็นอย่างไรบ้าง"
+          }
+        }
+      }
+    },
+    "Keep it" : {
+      "comment" : "The Mood day sheet's one action: keeps the colour and words.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เก็บไว้"
+          }
+        }
+      }
+    },
+    "LOOKING BACK" : {
+      "comment" : "Eyebrow above the Mood month calendar.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มองย้อนกลับไป"
+          }
+        }
+      }
+    },
+    "Light" : {
+      "comment" : "Mood tone.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เบาสบาย"
+          }
+        }
+      }
+    },
+    "Mood" : {
+      "comment" : "You tab subtab.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อารมณ์"
+          }
+        }
+      }
+    },
+    "Next month" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เดือนถัดไป"
+          }
+        }
+      }
+    },
+    "Notice how you are" : {
+      "comment" : "You tab header subtitle.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สังเกตความรู้สึกของตัวเอง"
+          }
+        }
+      }
+    },
+    "Previous month" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เดือนก่อนหน้า"
+          }
+        }
+      }
+    },
+    "Steady" : {
+      "comment" : "Mood tone.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มั่นคง"
+          }
+        }
+      }
+    },
+    "TODAY" : {
+      "comment" : "Eyebrow on the Mood today card and the day sheet.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันนี้"
+          }
+        }
+      }
+    },
+    "Tender" : {
+      "comment" : "Mood tone.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่อนไหว"
+          }
+        }
+      }
+    },
+    "Today feels bright" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันนี้รู้สึกสดใส"
+          }
+        }
+      }
+    },
+    "Today feels heavy" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันนี้รู้สึกหนักอึ้ง"
+          }
+        }
+      }
+    },
+    "Today feels light" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันนี้รู้สึกเบาสบาย"
+          }
+        }
+      }
+    },
+    "Today feels steady" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันนี้รู้สึกมั่นคง"
+          }
+        }
+      }
+    },
+    "Today feels tender" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันนี้รู้สึกอ่อนไหว"
+          }
+        }
+      }
+    },
+    "Today, %@" : {
+      "comment" : "VoiceOver: today's date in the Mood calendar, e.g. Today, October 9.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันนี้ %@"
+          }
+        }
+      }
+    },
+    "Today. How is today? Choose a colour for the day, and a few words if you like." : {
+      "comment" : "VoiceOver label for the unanswered Mood today card.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วันนี้ วันนี้เป็นอย่างไรบ้าง เลือกสีให้วันนี้ และเขียนสักสองสามคำถ้าอยากเขียน"
+          }
+        }
+      }
+    },
+    "We couldn't keep that just now. Please try again." : {
+      "comment" : "Shown when the server refuses a Mood keep and the day goes back.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังเก็บไว้ไม่ได้ในตอนนี้ โปรดลองอีกครั้ง"
+          }
+        }
+      }
+    },
+    "We couldn't reach your moods just now." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เราเข้าถึงบันทึกอารมณ์ของคุณไม่ได้ในตอนนี้"
+          }
+        }
+      }
+    },
+    "Write a few words…" : {
+      "comment" : "Placeholder for the Mood day sheet's words.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนสักสองสามคำ…"
+          }
+        }
+      }
+    },
+    "YOUR REFLECTION" : {
+      "comment" : "Eyebrow above the words in the Mood day sheet.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ความรู้สึกของคุณ"
           }
         }
       }

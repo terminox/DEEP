@@ -552,3 +552,41 @@ struct PlaylistResponseDTO: Decodable {
 struct SaveTrackRequestDTO: Encodable {
   let trackId: String
 }
+
+// MARK: - Moods
+
+/// One day's colour as the server keeps it. `tone` stays a string here so an
+/// unknown tone from a newer server drops one row instead of failing the list.
+struct MoodEntryDTO: Decodable {
+  let dayKey: String
+  let tone: String
+  let note: String?
+  let updatedAt: String?
+}
+
+/// `GET /me/moods` — every entry the member kept, oldest first.
+struct MoodEntriesResponseDTO: Decodable {
+  let entries: [MoodEntryDTO]
+}
+
+/// `PUT /me/moods/:dayKey` — the entry as stored.
+struct MoodEntryResponseDTO: Decodable {
+  let entry: MoodEntryDTO
+}
+
+/// A PUT replaces both fields, so `note` is always sent, `null` when absent.
+struct KeepMoodRequestDTO: Encodable {
+  let tone: String
+  let note: String?
+
+  func encode(to encoder: Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(tone, forKey: .tone)
+    try container.encode(note, forKey: .note)
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case tone
+    case note
+  }
+}

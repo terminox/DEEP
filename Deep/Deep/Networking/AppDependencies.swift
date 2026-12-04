@@ -37,6 +37,9 @@ final class AppDependencies {
   let gardenStore: GardenStore
   /// The sounds this listener saved, server-backed and persisted for offline.
   let playlistStore: PlaylistStore
+  /// The days the member kept in the Mood check-in, server-backed and
+  /// persisted for offline.
+  let moodStore: MoodStore
   /// The one day-stamp behind the continuity beat, shared by every ending so
   /// the rhythm is noticed once a day rather than once per feature.
   let continuityWitness: ContinuityWitness
@@ -119,6 +122,7 @@ final class AppDependencies {
     self.gardenStore = garden
     self.continuityWitness = ContinuityWitness()
     self.playlistStore = PlaylistStore(remote: APIPlaylistRemote(client: client))
+    self.moodStore = MoodStore(remote: APIMoodRemote(client: client))
 
     let practiceStore = PracticeDefaultsStore(remote: APIPracticeRemote(client: client))
     practiceStore.awardSink = ingestAwards
@@ -186,6 +190,7 @@ final class AppDependencies {
     let onboardingStore = self.onboardingStore
     let continuityWitness = self.continuityWitness
     let playlistStore = self.playlistStore
+    let moodStore = self.moodStore
     accountStore.onSessionEnded = {
       onboardingStore.reset()
       practiceStore.reset()
@@ -194,6 +199,7 @@ final class AppDependencies {
       ledger.resetLocalState()
       continuityWitness.resetLocalState()
       playlistStore.resetLocalState()
+      moodStore.resetLocalState()
       moderationStore.resetLocalState()
       Task { await reminderStore.disable() }
     }

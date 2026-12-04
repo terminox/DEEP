@@ -54,6 +54,7 @@ model User {
   heartSpends         HeartSpend[]
   pauseAttendances    PauseAttendance[]
   playlists           Playlist[]
+  moodEntries         MoodEntry[]
   contentDrafts       ContentDraft[]
   // DEEP Premium standing, as RevenueCat last reported it. A relation only —
   // never loaded by serializeUser / the admin user list.
@@ -290,6 +291,34 @@ model Playlist {
 
   @@index([userId])
   @@map("playlists")
+}
+
+// The colour a member gave a day. Five tones and no scale between them: it is
+// a colour, never a score, so nothing orders or aggregates these.
+enum MoodTone {
+  heavy
+  tender
+  steady
+  light
+  bright
+}
+
+// One entry per member per local calendar day. `dayKey` is the member's own
+// "YYYY-MM-DD" (Gregorian), stored as text like PauseReflection.pauseDate and
+// DailyEarnTally.dayKey. There is no delete: a day can be re-coloured, not erased.
+model MoodEntry {
+  id        String   @id @default(uuid())
+  userId    String
+  dayKey    String
+  tone      MoodTone
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dayKey])
+  @@map("mood_entries")
 }
 
 // One kept track. `createdAt` is also the sort key - most recently kept first -
