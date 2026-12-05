@@ -2,7 +2,7 @@ import { useState, type MouseEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getUserMembership, listUsers, setUserSuspended } from '../api/endpoints'
 import { apiErrorMessage } from '../api/errors'
-import type { AdminUser, Membership } from '../api/types'
+import { MEMBERSHIP_NAMES, type AdminUser, type Membership } from '../api/types'
 
 const formatTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—')
 const yesNo = (value: boolean) => (value ? 'Yes' : 'No')
@@ -19,10 +19,11 @@ function Fact({ label, value }: { label: string; value: string }) {
 function MembershipFacts({ membership }: { membership: Membership }) {
   const sub = membership.subscription
   if (!sub) {
-    return <div className="muted">No DEEP Premium record — this person has never subscribed.</div>
+    return <div className="muted">No membership record — this person has never subscribed.</div>
   }
   return (
     <div className="fact-grid">
+      <Fact label="Plan" value={MEMBERSHIP_NAMES[sub.tier]} />
       <Fact label="Product" value={sub.productId} />
       <Fact label="Store" value={sub.store} />
       <Fact label="Environment" value={sub.environment} />
@@ -70,9 +71,9 @@ function MembershipPanel({ user, onClose }: { user: AdminUser; onClose: () => vo
       ) : (
         <div className="stack">
           <div>
-            <span className="fact-label">DEEP Premium</span>{' '}
-            {data.active ? (
-              <span className="badge badge-premium">Active</span>
+            <span className="fact-label">Membership</span>{' '}
+            {data.tier ? (
+              <span className="badge badge-premium">{MEMBERSHIP_NAMES[data.tier]} · Active</span>
             ) : (
               <span className="badge">Not active</span>
             )}
@@ -170,7 +171,7 @@ function UsersPage() {
         <div>
           <h1>Users</h1>
           <div className="page-subtitle">
-            App accounts. Select one to see their DEEP Premium membership. Suspend stops a
+            App accounts. Select one to see their membership. Suspend stops a
             member sharing peace messages and hides the ones they shared.
           </div>
         </div>

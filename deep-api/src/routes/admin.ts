@@ -201,7 +201,7 @@ export async function adminRoutes(app: FastifyInstance) {
     return { user: serializeAdminUser(user) };
   });
 
-  // One user's DEEP Premium standing, for support: the Subscription row as
+  // One user's membership (DEEP Supporter / DEEP Premium), for support: the Subscription row as
   // RevenueCat last reported it, plus the most recent webhook deliveries. Kept
   // off the list above on purpose — /admin/users never loads subscriptions.
   //
@@ -233,10 +233,12 @@ export async function adminRoutes(app: FastifyInstance) {
     return {
       membership: {
         active: entitlement.active,
+        tier: entitlement.tier,
         inGracePeriod: entitlement.inGracePeriod,
         subscription: sub
           ? {
               entitlementId: sub.entitlementId,
+              tier: sub.tier,
               productId: sub.productId,
               store: sub.store,
               environment: sub.environment,

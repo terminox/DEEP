@@ -5,7 +5,7 @@ import { env } from "../env.js";
 import { ApiError } from "../lib/errors.js";
 import { isRejectedText } from "../lib/contentFilter.js";
 import { requireAuth } from "../auth/middleware.js";
-import { isRequestPremium } from "../lib/entitlement.js";
+import { requestMemberTier } from "../lib/entitlement.js";
 import { markVariesByCaller } from "../lib/premiumContent.js";
 import { requestTimezone } from "../lib/clientDay.js";
 import { mediaUrl } from "../lib/media.js";
@@ -35,7 +35,8 @@ function serveIssue(row: { code: string; createdAt: Date; snapshot: unknown }) {
 }
 
 async function requirePremium(req: FastifyRequest) {
-  if (!(await isRequestPremium(req))) {
+  // DEEP Premium only: a DEEP Supporter membership does not include it.
+  if ((await requestMemberTier(req)) !== "PREMIUM") {
     throw ApiError.forbidden("The Growth Passport is DEEP Premium", "premium_locked");
   }
 }

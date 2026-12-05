@@ -4,8 +4,10 @@
 //
 // GET https://api.revenuecat.com/v1/subscribers/{app_user_id}
 // https://www.revenuecat.com/docs/api-v1#tag/customers
+import type { MembershipTier } from "@prisma/client";
 import { ApiError } from "../errors.js";
-import { canonicalProductId, type SubscriptionState } from "./derive.js";
+import { activeTierNow } from "../entitlement.js";
+import { canonicalProductId, type SubscriptionState, type TierEntitlements } from "./derive.js";
 
 const API_BASE = "https://api.revenuecat.com/v1";
 const TIMEOUT_MS = 8_000;
@@ -42,14 +44,11 @@ function isoDate(s: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/**
- * Map a REST subscriber onto the same state shape the webhook path derives.
- * Null when RevenueCat has never granted this entitlement to the customer.
- * Pure — `now` stamps a refund whose date RevenueCat did not report.
- */
-export function stateFromSubscriber(
+/** One entitlement of the subscriber as a state; null when never granted. */
+function entitlementState(
   subscriber: RestSubscriber,
   entitlementId: string,
+  tier: MembershipTier,
   now: Date,
 ): SubscriptionState | null {
   const ent = subscriber.entitlements?.[entitlementId];
@@ -67,6 +66,7 @@ export function stateFromSubscriber(
 
   return {
     entitlementId,
+    tier,
     productId,
     // REST v1 reports lowercase ("app_store", "trial"); webhooks uppercase.
     store: (sub?.store ?? oneOff?.store ?? "unknown").toUpperCase(),
@@ -74,11 +74,49 @@ export function stateFromSubscriber(
     periodType: (sub?.period_type ?? "normal").toUpperCase(),
     expiresAt,
     gracePeriodExpiresAt: isoDate(ent.grace_period_expires_date ?? sub?.grace_period_expires_date),
-    willRenew: Boolean(sub) && expiresAt !== null && !unsubscribedAt && !refundedAt,
+    // The renewal slack (entitlement.ts) covers a RENEWAL webhook landing just
+    // after the paid-through date. RevenueCat's own view needs none: an expiry
+    // already past is a lapse, not a renewal in flight, so it never renews and
+    // a re-read (after an EXPIRATION, say) cannot revive access for the slack.
+    willRenew:
+      Boolean(sub) && expiresAt !== null && expiresAt > now && !unsubscribedAt && !refundedAt,
     billingIssueDetectedAt: isoDate(sub?.billing_issues_detected_at),
     unsubscribedAt,
     revokedAt: refundedAt ? (refundedAt <= now ? refundedAt : now) : null,
   };
+}
+
+/** When a lapsed state stopped granting, for picking the most recent one. */
+function endedAt(s: SubscriptionState): number {
+  if (s.revokedAt) return s.revokedAt.getTime();
+  return Math.max(s.expiresAt?.getTime() ?? 0, s.gracePeriodExpiresAt?.getTime() ?? 0);
+}
+
+/**
+ * Map a REST subscriber onto the same state shape the webhook path derives:
+ * the subscription behind the highest tier active at `now` (Premium before
+ * Supporter). When none is active, the one that lapsed last, so the row
+ * records what ended. Null when RevenueCat has never granted either
+ * entitlement. Sandbox grants count only when `acceptSandbox`.
+ * Pure — `now` stamps a refund whose date RevenueCat did not report.
+ */
+export function stateFromSubscriber(
+  subscriber: RestSubscriber,
+  entitlements: TierEntitlements,
+  now: Date,
+  acceptSandbox = true,
+): SubscriptionState | null {
+  const states = [
+    entitlementState(subscriber, entitlements.premium, "PREMIUM", now),
+    entitlementState(subscriber, entitlements.supporter, "SUPPORTER", now),
+  ].filter((s): s is SubscriptionState => s !== null)
+    .filter((s) => acceptSandbox || s.environment !== "SANDBOX");
+  const active = states.find((s) => activeTierNow(s, now) !== null);
+  if (active) return active;
+  return states.reduce<SubscriptionState | null>(
+    (latest, s) => (latest === null || endedAt(s) > endedAt(latest) ? s : latest),
+    null,
+  );
 }
 
 /** Fetch a customer from RevenueCat. Throws a 502 ApiError on any failure. */

@@ -1,4 +1,5 @@
-// DEEP Premium truth flows in from RevenueCat by two routes:
+// Membership truth (DEEP Supporter / DEEP Premium) flows in from RevenueCat by
+// two routes:
 //
 //   POST /webhooks/revenuecat      RevenueCat → us. Unauthenticated except for
 //                                  the static Authorization header RevenueCat
@@ -16,8 +17,8 @@ import { requireAuth } from "../auth/middleware.js";
 import { Cooldown } from "../lib/rateLimit.js";
 import { serializeEntitlement, forgetRequestSubscription } from "../lib/entitlement.js";
 import { webhookAuthMatches } from "../lib/revenuecat/auth.js";
-import { applyWebhookEvent, refreshSubscription } from "../lib/revenuecat/apply.js";
-import type { RevenueCatWebhookBody } from "../lib/revenuecat/derive.js";
+import { applyWebhookEvent, markReconciled, refreshSubscription } from "../lib/revenuecat/apply.js";
+import type { RevenueCatWebhookBody, TierEntitlements } from "../lib/revenuecat/derive.js";
 
 /** One RevenueCat refresh per user per 30s. */
 export const refreshCooldown = new Cooldown(30_000);
@@ -29,6 +30,13 @@ const webhookSchema = z
     event: z.object({ id: z.string().min(1), type: z.string().min(1) }).passthrough(),
   })
   .passthrough();
+
+function tierEntitlements(): TierEntitlements {
+  return {
+    premium: env.REVENUECAT_ENTITLEMENT_ID,
+    supporter: env.REVENUECAT_SUPPORTER_ENTITLEMENT_ID,
+  };
+}
 
 function notConfigured(what: string) {
   return new ApiError(503, "not_configured", `${what} is not configured`);
@@ -44,26 +52,39 @@ export async function revenueCatRoutes(app: FastifyInstance) {
     }
 
     const body = webhookSchema.parse(req.body) as unknown as RevenueCatWebhookBody;
+    const secretKey = env.REVENUECAT_SECRET_API_KEY;
     const result = await applyWebhookEvent(body, {
-      entitlementId: env.REVENUECAT_ENTITLEMENT_ID,
+      entitlements: tierEntitlements(),
       acceptSandbox: env.REVENUECAT_ACCEPT_SANDBOX,
+      reconcile: Boolean(secretKey),
     });
     req.log.info(
       { revenuecatEvent: body.event.id, type: body.event.type, outcome: result.outcome },
       "revenuecat webhook",
     );
 
-    // The receiving side of a transfer carries no product data: fetch it. The
-    // event is already recorded, so a failure here never fails the delivery.
-    const secretKey = env.REVENUECAT_SECRET_API_KEY;
-    if (secretKey) {
+    // The receiving side of a transfer carries no product data, and some
+    // events cannot settle a tier alone (apply.ts needsReconcile): re-read
+    // those members from RevenueCat. The event is recorded and marked pending;
+    // any failure answers 5xx so RevenueCat redelivers, and the redelivery
+    // re-runs the re-read (apply.ts rule 7). Without a REST key the event's own
+    // state stands and nothing is pending.
+    if (secretKey && result.refreshUserIds.length > 0) {
+      let failed = false;
       for (const userId of result.refreshUserIds) {
         await refreshSubscription(userId, {
           secretKey,
-          entitlementId: env.REVENUECAT_ENTITLEMENT_ID,
+          entitlements: tierEntitlements(),
           acceptSandbox: env.REVENUECAT_ACCEPT_SANDBOX,
-        }).catch((e) => req.log.warn({ userId, err: (e as Error).message }, "transfer refresh failed"));
+        }).catch((e) => {
+          failed = true;
+          req.log.warn({ userId, err: (e as Error).message }, "revenuecat reconcile failed");
+        });
       }
+      if (failed) {
+        throw new ApiError(502, "revenuecat_reconcile_failed", "RevenueCat re-read failed; redeliver");
+      }
+      await markReconciled(body.event.id);
     }
 
     return reply.status(200).send({ ok: true, outcome: result.outcome.toLowerCase() });
@@ -78,7 +99,7 @@ export async function revenueCatRoutes(app: FastifyInstance) {
 
     const row = await refreshSubscription(userId, {
       secretKey,
-      entitlementId: env.REVENUECAT_ENTITLEMENT_ID,
+      entitlements: tierEntitlements(),
       acceptSandbox: env.REVENUECAT_ACCEPT_SANDBOX,
     });
     forgetRequestSubscription(req);

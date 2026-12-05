@@ -135,25 +135,28 @@ model QuizOption {
 // One growable plant. Keeps the string slug PK ("oak" | admin slug
 // /^[a-z0-9-]{2,32}$/) so onboarding answers and iOS ids carry over.
 model Plant {
-  id           String   @id
+  id           String     @id
   name         String
   tagline      String
   // Picker card art; relative /media/... path or absolute URL.
   imageUrl     String?
   palette      String
-  displayOrder Int      @default(0)
-  // DEEP Premium plant: visible in the garden picker to everyone, selectable
-  // only by a member or by someone already holding progress on it
-  // (grandfathered). Never offered in onboarding, never auto-assigned as a
-  // starter or sunlight fallback. See src/lib/premiumContent.ts.
-  isPremium    Boolean  @default(false)
+  displayOrder Int        @default(0)
+  // Who may select it. A non-FREE plant is visible in the garden picker to
+  // everyone, selectable only by a member of that tier or higher, or by
+  // someone already holding progress on it (grandfathered). Never offered in
+  // onboarding, never auto-assigned as a starter or sunlight fallback. See
+  // src/lib/premiumContent.ts.
+  accessTier   AccessTier @default(FREE)
+  // Legacy: read only by the pre-tier API revision during deploy, never by this code; dropped next release.
+  isPremium    Boolean    @default(false)
   // Shown in onboarding (multiple allowed).
-  isDefault    Boolean  @default(false)
+  isDefault    Boolean    @default(false)
   // Visible in the picker. Half-built plants no longer leak in because an
   // unpublished plant has no row at all - see ContentDraft.
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   stages       PlantStage[]
   userProgress UserPlantProgress[]
@@ -195,6 +198,15 @@ model UserPlantProgress {
   @@map("user_plant_progress")
 }
 
+// Who may open a piece of content. Ordered FREE < SUPPORTER < PREMIUM: a
+// member of tier T opens everything up to T. The wire still carries
+// `isPremium` (= accessTier != FREE) for store builds that predate tiers.
+enum AccessTier {
+  FREE
+  SUPPORTER
+  PREMIUM
+}
+
 // ---- DEEP Sound content ----
 
 model SoundCategory {
@@ -213,18 +225,21 @@ model SoundCategory {
 }
 
 model SoundCollection {
-  id           String   @id @default(uuid())
+  id           String     @id @default(uuid())
   categoryId   String
   title        String
   subtitle     String
   palette      String
   imageUrl     String?
-  displayOrder Int      @default(0)
-  isPremium    Boolean  @default(false)
+  displayOrder Int        @default(0)
+  // Locks every track inside it too (see premiumContent.ts trackAccessTier).
+  accessTier   AccessTier @default(FREE)
+  // Legacy: read only by the pre-tier API revision during deploy, never by this code; dropped next release.
+  isPremium    Boolean    @default(false)
   // See SoundCategory.isActive.
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   category SoundCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   tracks   SoundTrack[]
@@ -234,19 +249,21 @@ model SoundCollection {
 }
 
 model SoundTrack {
-  id              String    @id @default(uuid())
+  id              String     @id @default(uuid())
   collectionId    String
   title           String
   durationSeconds Int
-  kind            TrackKind @default(INSTRUMENTAL)
+  kind            TrackKind  @default(INSTRUMENTAL)
   // Relative media path (e.g. /media/audio/xyz.mp3); served absolute to clients.
   audioPath       String?
-  displayOrder    Int       @default(0)
-  isPremium       Boolean   @default(false)
+  displayOrder    Int        @default(0)
+  accessTier      AccessTier @default(FREE)
+  // Legacy: read only by the pre-tier API revision during deploy, never by this code; dropped next release.
+  isPremium       Boolean    @default(false)
   // See SoundCategory.isActive.
-  isActive        Boolean   @default(true)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  isActive        Boolean    @default(true)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 
   collection    SoundCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   lyrics        TrackLyrics[]
@@ -776,17 +793,30 @@ model ContentTranslation {
   @@map("content_translations")
 }
 
-// ---- DEEP Premium (RevenueCat) ---------------------------------------------
+// ---- DEEP Supporter / DEEP Premium (RevenueCat) ----------------------------
 
-// The standing RevenueCat last reported for one user's DEEP Premium entitlement.
-// One row per user, rewritten whole by every applied webhook event or refresh.
-// Whether it grants access *right now* is answered only by isPremiumNow()
-// (src/lib/entitlement.ts) — never by reading these columns directly.
+// A paid membership level. SUPPORTER < PREMIUM; a member opens content up to
+// their tier (see AccessTier).
+enum MembershipTier {
+  SUPPORTER
+  PREMIUM
+}
+
+// The standing RevenueCat last reported for one user's membership: the
+// subscription behind their highest tier. One row per user, rewritten whole by
+// every applied webhook event or refresh. Whether it grants access *right now*
+// is answered only by activeTierNow() (src/lib/entitlement.ts) — never by
+// reading these columns directly.
 model Subscription {
-  id                     String    @id @default(uuid())
-  userId                 String    @unique
-  // The RevenueCat entitlement identifier this row describes ("deep_premium").
+  id                     String         @id @default(uuid())
+  userId                 String         @unique
+  // The RevenueCat entitlement identifier this row describes ("deep_premium"
+  // or "deep_supporter").
   entitlementId          String
+  // The tier that entitlement grants. Every Premium product also carries
+  // deep_supporter, so a Premium row's entitlementId is deep_premium.
+  // Legacy default: exists only for the pre-tier revision during deploy; drop with isPremium next release.
+  tier                   MembershipTier @default(PREMIUM)
   productId              String
   // RevenueCat store: APP_STORE | PLAY_STORE | PROMOTIONAL | STRIPE | ...
   store                  String
@@ -806,8 +836,8 @@ model Subscription {
   // Compare-and-set key: the timestamp of the event (or refresh) that last
   // wrote this row. An older event arriving late changes nothing.
   lastEventAt            DateTime
-  createdAt              DateTime  @default(now())
-  updatedAt              DateTime  @updatedAt
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -832,15 +862,19 @@ enum RevenueCatEventOutcome {
 // foreign key on purpose: the trail outlives a deleted account, and an event
 // for a user we do not recognise is still recorded.
 model RevenueCatEvent {
-  id          String                 @id
-  type        String
-  environment String
-  appUserId   String
-  userId      String?
-  eventAt     DateTime
-  payload     Json
-  outcome     RevenueCatEventOutcome
-  receivedAt  DateTime               @default(now())
+  id               String                 @id
+  type             String
+  environment      String
+  appUserId        String
+  userId           String?
+  eventAt          DateTime
+  payload          Json
+  outcome          RevenueCatEventOutcome
+  // A RevenueCat REST re-read this event needs has not finished yet (see
+  // apply.ts needsReconcile). The webhook answers 5xx until it does, and a
+  // redelivery of a pending event re-runs it instead of being deduped.
+  reconcilePending Boolean                @default(false)
+  receivedAt       DateTime               @default(now())
 
   @@index([userId])
   @@map("revenuecat_events")

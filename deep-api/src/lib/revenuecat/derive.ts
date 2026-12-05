@@ -9,6 +9,13 @@
 // normal answer, never an error.
 //
 // Event format: https://www.revenuecat.com/docs/integrations/webhooks/event-types-and-fields
+import type { MembershipTier } from "@prisma/client";
+
+/**
+ * The RevenueCat entitlement ids that grant each tier. Every product carries
+ * `supporter`; Premium products also carry `premium`.
+ */
+export type TierEntitlements = { premium: string; supporter: string };
 
 /** The subset of a RevenueCat webhook `event` object we read. */
 export type RevenueCatEvent = {
@@ -40,6 +47,7 @@ export type RevenueCatWebhookBody = { api_version?: string; event: RevenueCatEve
 /** Everything a Subscription row holds apart from user, CAS key and bookkeeping. */
 export type SubscriptionState = {
   entitlementId: string;
+  tier: MembershipTier;
   productId: string;
   store: string;
   environment: string;
@@ -95,7 +103,7 @@ export function classifyEvent(event: Pick<RevenueCatEvent, "type" | "cancel_reas
 export type Derivation =
   | { kind: "state"; eventClass: "grant" | "metadata" | "revoke"; state: SubscriptionState }
   | { kind: "transfer"; from: string[]; to: string[] }
-  /** A known type, or an event for a different entitlement — nothing to apply. */
+  /** A known type, or an event for no entitlement of ours — nothing to apply. */
   | { kind: "irrelevant" }
   /** A type we do not know, or a payload too malformed to trust. */
   | { kind: "unknown" };
@@ -125,9 +133,21 @@ export function eventTimestamp(event: RevenueCatEvent): Date {
   );
 }
 
-function concernsEntitlement(event: RevenueCatEvent, entitlementId: string): boolean {
-  if (Array.isArray(event.entitlement_ids)) return event.entitlement_ids.includes(entitlementId);
-  return event.entitlement_id === entitlementId;
+/**
+ * The tier an event grants, from its entitlement ids: Premium when it carries
+ * the Premium entitlement (including payloads from before DEEP Supporter,
+ * which carry nothing else), else Supporter. Null when it concerns neither.
+ */
+function tierOf(
+  event: RevenueCatEvent,
+  entitlements: TierEntitlements,
+): { tier: MembershipTier; entitlementId: string } | null {
+  const ids = Array.isArray(event.entitlement_ids) ? event.entitlement_ids : [event.entitlement_id];
+  if (ids.includes(entitlements.premium)) return { tier: "PREMIUM", entitlementId: entitlements.premium };
+  if (ids.includes(entitlements.supporter)) {
+    return { tier: "SUPPORTER", entitlementId: entitlements.supporter };
+  }
+  return null;
 }
 
 // Only these may stand without an expiry (a lifetime purchase / promotional
@@ -137,7 +157,7 @@ function mayBeNonExpiring(event: RevenueCatEvent): boolean {
   return event.type === "NON_RENEWING_PURCHASE" || event.store === "PROMOTIONAL";
 }
 
-export function deriveFromEvent(event: RevenueCatEvent, entitlementId: string): Derivation {
+export function deriveFromEvent(event: RevenueCatEvent, entitlements: TierEntitlements): Derivation {
   const eventClass = classifyEvent(event);
 
   if (eventClass === "unknown") return { kind: "unknown" };
@@ -151,7 +171,8 @@ export function deriveFromEvent(event: RevenueCatEvent, entitlementId: string): 
       to: (event.transferred_to ?? []).filter((s) => typeof s === "string"),
     };
   }
-  if (!concernsEntitlement(event, entitlementId)) return { kind: "irrelevant" };
+  const granted = tierOf(event, entitlements);
+  if (!granted) return { kind: "irrelevant" };
 
   const at = eventTimestamp(event);
   const expiresAt = msDate(event.expiration_at_ms);
@@ -159,12 +180,16 @@ export function deriveFromEvent(event: RevenueCatEvent, entitlementId: string): 
     return { kind: "unknown" };
   }
 
-  const productId = canonicalProductId(
-    (event.type === "PRODUCT_CHANGE" ? event.new_product_id : null) ?? event.product_id ?? "unknown",
-  );
+  // PRODUCT_CHANGE reports a change the store has accepted, not one in effect:
+  // a downgrade only starts at the next renewal. So it never takes
+  // new_product_id. The webhook route re-reads RevenueCat for the real
+  // standing; this state (the current product, still renewing) is what stands
+  // when it cannot.
+  const productId = canonicalProductId(event.product_id ?? "unknown");
 
   const base: SubscriptionState = {
-    entitlementId,
+    entitlementId: granted.entitlementId,
+    tier: granted.tier,
     productId,
     store: event.store ?? "UNKNOWN",
     environment: event.environment ?? "PRODUCTION",

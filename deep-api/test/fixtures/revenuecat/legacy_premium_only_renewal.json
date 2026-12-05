@@ -1,0 +1,39 @@
+{
+  "api_version": "1.0",
+  "event": {
+    "aliases": [
+      "$RCAnonymousID:8069238d6049ce87cc529853916d624c",
+      "6f1c2b9e-3d4a-4f5b-8c7d-1e2f3a4b5c6d"
+    ],
+    "app_id": "app4f1e2d3c4b",
+    "app_user_id": "6f1c2b9e-3d4a-4f5b-8c7d-1e2f3a4b5c6d",
+    "commission_percentage": 0.15,
+    "country_code": "TH",
+    "currency": "THB",
+    "entitlement_id": "deep_premium",
+    "entitlement_ids": null,
+    "environment": "PRODUCTION",
+    "event_timestamp_ms": 1790812805000,
+    "expiration_at_ms": 1793491200000,
+    "grace_period_expiration_at_ms": null,
+    "id": "B07E9CDB-8DAF-4EC0-DBEC-7D8E9FA0B1C2",
+    "is_family_share": false,
+    "is_trial_conversion": true,
+    "offer_code": null,
+    "original_app_user_id": "$RCAnonymousID:8069238d6049ce87cc529853916d624c",
+    "original_transaction_id": "2000000712345678",
+    "period_type": "NORMAL",
+    "presented_offering_id": null,
+    "price": 3.99,
+    "price_in_purchased_currency": 129,
+    "product_id": "deep.pro.monthly",
+    "purchased_at_ms": 1790812800000,
+    "renewal_number": 2,
+    "store": "APP_STORE",
+    "subscriber_attributes": {},
+    "takehome_percentage": 0.85,
+    "tax_percentage": 0.0654,
+    "transaction_id": "2000000745678901",
+    "type": "RENEWAL"
+  }
+}

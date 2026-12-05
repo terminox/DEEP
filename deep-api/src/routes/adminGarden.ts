@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { Plant, PlantStage } from "@prisma/client";
+import { AccessTier, type Plant, type PlantStage } from "@prisma/client";
 import { prisma } from "../prisma.js";
 import { ApiError } from "../lib/errors.js";
 import { requireRole } from "../auth/middleware.js";
@@ -31,7 +31,7 @@ const adminOnly = { preHandler: requireRole("ADMIN") };
 
 // The panel never sees a plant as locked: isLocked is a member-facing answer,
 // and the admin's own DEEP Premium standing is irrelevant here.
-const ADMIN_UNLOCKED = isPlantLocked({ isPremium: true }, ADMIN_ACCESS, false);
+const ADMIN_UNLOCKED = isPlantLocked({ accessTier: "PREMIUM" }, ADMIN_ACCESS, false);
 
 function actor(req: FastifyRequest): string {
   return req.auth!.sub;
@@ -58,7 +58,7 @@ const plantCreateBody = z.object({
   tagline: z.string().trim().min(1),
   palette: paletteEnum,
   imageUrl: mediaRefSchema.nullable().optional(),
-  isPremium: z.boolean().optional(),
+  accessTier: z.nativeEnum(AccessTier).optional(),
   isDefault: z.boolean().optional(),
   isActive: z.boolean().optional(),
   displayOrder: z.number().int().optional(),

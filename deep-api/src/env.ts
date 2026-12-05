@@ -42,10 +42,14 @@ const schema = z.object({
   // RevenueCat dashboard. Unset → POST /webhooks/revenuecat answers 503.
   REVENUECAT_WEBHOOK_AUTH: z.string().min(1).optional(),
   // RevenueCat secret (sk_…) REST key, for POST /me/entitlement/refresh and
-  // transfer reconciliation. Unset → refresh answers 503.
+  // webhook reconciliation (transfers, plan changes, two stores at once).
+  // Unset → refresh answers 503 and webhooks apply each event as it reads.
   REVENUECAT_SECRET_API_KEY: z.string().min(1).optional(),
   // The RevenueCat entitlement identifier that means DEEP Premium.
   REVENUECAT_ENTITLEMENT_ID: z.string().min(1).default("deep_premium"),
+  // The RevenueCat entitlement identifier that means DEEP Supporter. Every
+  // product carries it, Premium ones included.
+  REVENUECAT_SUPPORTER_ENTITLEMENT_ID: z.string().min(1).default("deep_supporter"),
   // Apply SANDBOX webhook events. True while DEEP ships through TestFlight
   // (TestFlight purchases are sandbox); false from public launch. Ignored
   // events are still recorded.

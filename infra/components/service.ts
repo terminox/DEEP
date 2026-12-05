@@ -64,6 +64,10 @@ const plainEnv: gcp.types.input.cloudrunv2.ServiceTemplateContainerEnv[] = [
   { name: "PUBLIC_BASE_URL", value: publicBaseUrl },
   { name: "ADMIN_BOOTSTRAP_EMAIL", value: config.adminBootstrapEmail },
   { name: "REVENUECAT_ENTITLEMENT_ID", value: config.revenuecatEntitlementId },
+  {
+    name: "REVENUECAT_SUPPORTER_ENTITLEMENT_ID",
+    value: config.revenuecatSupporterEntitlementId,
+  },
   { name: "REVENUECAT_ACCEPT_SANDBOX", value: String(config.revenuecatAcceptSandbox) }
   // Deliberately unset: ALLOW_TIME_OVERRIDE and ALLOW_DEV_ENTITLEMENT (dev-only
   // time-travel and premium-flip routes must not exist in prod) and

@@ -53,7 +53,7 @@ export function refsUnder(changes: PendingChange[], key: string): string[] {
 const FIELD_LABELS: Record<string, string> = {
   displayOrder: 'Order',
   isActive: 'Visible',
-  isPremium: 'Premium',
+  accessTier: 'Access',
   isDefault: 'Onboarding default',
   onboardingPaywall: 'Paywall in onboarding',
   categoryId: 'Category',

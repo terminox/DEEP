@@ -1,7 +1,7 @@
 // The one map of what can be staged. Everything else in this module - staging,
 // overlay, validation, publish ordering - is generic and reads from here, so
 // adding a tenth staged entity means adding one entry, not touching five files.
-import type { DraftEntity, Prisma, PrismaClient } from "@prisma/client";
+import { AccessTier, type DraftEntity, type Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { mediaRefSchema } from "../upload.js";
 
@@ -53,6 +53,20 @@ export interface EntitySpec {
   singleton?: { id: unknown };
   /** Coerces a staged id back to the column type. Only the singletons are non-string. */
   parseId?: (id: string) => unknown;
+  /** Last step before publish writes a create or update: derived columns. */
+  toRow?: (data: AnyRow) => AnyRow;
+}
+
+/**
+ * Keeps the legacy `isPremium` column in step with `accessTier` on every
+ * publish, for the pre-tier API revision still serving during a deploy. It sees
+ * Supporter content as premium, so it never unlocks too much. A staged
+ * `isPremium` key (from that old revision's admin) is dropped, never written:
+ * accessTier is the only source. Delete with the column next release.
+ */
+export function withLegacyPremium(data: AnyRow): AnyRow {
+  const { isPremium: _legacy, ...row } = data;
+  return typeof row.accessTier === "string" ? { ...row, isPremium: row.accessTier !== "FREE" } : row;
 }
 
 const palette = z.enum(["tide", "dusk", "bloom", "ember", "mist", "aurora", "dawn"]);
@@ -79,7 +93,7 @@ export const collectionBody = z.object({
   subtitle: z.string().trim().min(1),
   palette,
   imageUrl: mediaRefSchema.nullable().optional(),
-  isPremium: z.boolean().optional(),
+  accessTier: z.nativeEnum(AccessTier).optional(),
   isActive: z.boolean().optional(),
   displayOrder: z.number().int().optional(),
 });
@@ -90,7 +104,7 @@ export const trackBody = z.object({
   durationSeconds: z.number().int().positive(),
   kind: z.enum(["INSTRUMENTAL", "GUIDED"]).optional(),
   audioPath: mediaRefSchema.nullable().optional(),
-  isPremium: z.boolean().optional(),
+  accessTier: z.nativeEnum(AccessTier).optional(),
   isActive: z.boolean().optional(),
   displayOrder: z.number().int().optional(),
 });
@@ -108,7 +122,7 @@ export const plantBody = z.object({
   imageUrl: mediaRefSchema.nullable().optional(),
   palette: z.string().trim().min(1),
   displayOrder: z.number().int().optional(),
-  isPremium: z.boolean().optional(),
+  accessTier: z.nativeEnum(AccessTier).optional(),
   isDefault: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
@@ -192,10 +206,11 @@ export const REGISTRY: Record<DraftEntity, EntitySpec> = {
     area: "sound",
     delegate: (db) => db.soundCollection as never,
     createSchema: collectionBody,
-    defaults: { imageUrl: null, isPremium: false, isActive: true, displayOrder: 0 },
+    defaults: { imageUrl: null, accessTier: "FREE", isActive: true, displayOrder: 0 },
     label: (r) => str(r, "title"),
     parentOf: (r) => ({ entity: "SOUND_CATEGORY", entityId: str(r, "categoryId") }),
     cascadesTo: ["SOUND_TRACK", "TRACK_LYRICS"],
+    toRow: withLegacyPremium,
     versioned: true,
   },
 
@@ -208,13 +223,14 @@ export const REGISTRY: Record<DraftEntity, EntitySpec> = {
     defaults: {
       kind: "INSTRUMENTAL",
       audioPath: null,
-      isPremium: false,
+      accessTier: "FREE",
       isActive: true,
       displayOrder: 0,
     },
     label: (r) => str(r, "title"),
     parentOf: (r) => ({ entity: "SOUND_COLLECTION", entityId: str(r, "collectionId") }),
     cascadesTo: ["TRACK_LYRICS"],
+    toRow: withLegacyPremium,
     versioned: true,
   },
 
@@ -238,7 +254,7 @@ export const REGISTRY: Record<DraftEntity, EntitySpec> = {
     defaults: {
       imageUrl: null,
       displayOrder: 0,
-      isPremium: false,
+      accessTier: "FREE",
       isDefault: false,
       isActive: true,
     },
@@ -248,6 +264,7 @@ export const REGISTRY: Record<DraftEntity, EntitySpec> = {
     // The plant id IS the slug, chosen by the admin, so it is the unique field.
     uniqueFields: ["id"],
     mintId: (patch) => str(patch, "id"),
+    toRow: withLegacyPremium,
     versioned: true,
   },
 

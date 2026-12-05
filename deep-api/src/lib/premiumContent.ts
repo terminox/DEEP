@@ -1,6 +1,9 @@
-// DEEP Premium content locks: the one place that decides whether a piece of
+// Membership content locks: the one place that decides whether a piece of
 // content is locked for the caller. Serializers and routes ask these
-// predicates; nothing else re-derives the rule from `isPremium` columns.
+// predicates; nothing else re-derives the rule from `accessTier` columns.
+//
+// Content carries a tier, FREE < SUPPORTER < PREMIUM. A caller opens content
+// whose tier is at or below their own (a non-member is FREE).
 //
 // Locked content stays VISIBLE. Title, artwork, palette, duration, track count
 // and lyric languages all still ship, because a visible-but-locked catalogue is
@@ -8,77 +11,100 @@
 //
 // Be honest about what this protects. The files under /media are served
 // statically to anyone holding a URL; there is no per-request check on the
-// bytes. The protection is that we stop telling non-members what the premium
+// bytes. The protection is that we stop telling non-members what the locked
 // URLs are. A URL that leaked (shared, logged, cached from a member's session)
 // still plays. Signed, expiring media URLs are the follow-up if that matters.
+import type { AccessTier } from "@prisma/client";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { isRequestPremium } from "./entitlement.js";
+import { requestMemberTier } from "./entitlement.js";
+
+const RANK: Record<AccessTier, number> = { FREE: 0, SUPPORTER: 1, PREMIUM: 2 };
+
+/** The higher of two tiers. */
+export function maxAccessTier(a: AccessTier, b: AccessTier): AccessTier {
+  return RANK[a] >= RANK[b] ? a : b;
+}
 
 /**
- * Whether the response being built is the unlocked view. Deliberately required
- * on every content serializer rather than defaulted: a default of "unlocked"
- * fails open the day a new route forgets it, and a default of "locked" quietly
- * breaks the admin panel. Making it required turns that into a compile error.
+ * Who the response being built is for: the highest content tier it may open.
+ * Deliberately required on every content serializer rather than defaulted: a
+ * default of "everything" fails open the day a new route forgets it, and a
+ * default of "free" quietly breaks the admin panel. Making it required turns
+ * that into a compile error.
  */
-export type ContentAccess = { readonly unlocked: boolean };
+export type ContentAccess = { readonly tier: AccessTier };
 
 /** The admin panel's view: every URL, whatever the admin's own standing. */
-export const ADMIN_ACCESS: ContentAccess = Object.freeze({ unlocked: true });
+export const ADMIN_ACCESS: ContentAccess = Object.freeze({ tier: "PREMIUM" });
 
-/** The view for a caller who is not DEEP Premium. */
-export const LOCKED_ACCESS: ContentAccess = Object.freeze({ unlocked: false });
+/** The view for a caller with no membership. */
+export const LOCKED_ACCESS: ContentAccess = Object.freeze({ tier: "FREE" });
 
-/**
- * A collection is locked iff it is premium and the caller is not.
- */
+function opens(access: ContentAccess, content: AccessTier): boolean {
+  return RANK[access.tier] >= RANK[content];
+}
+
+/** A collection is locked iff its tier is above the caller's. */
 export function isCollectionLocked(
-  collection: { isPremium: boolean },
+  collection: { accessTier: AccessTier },
   access: ContentAccess,
 ): boolean {
-  return collection.isPremium && !access.unlocked;
+  return !opens(access, collection.accessTier);
 }
 
 /**
- * A track is locked iff it, or the collection it sits in, is premium and the
- * caller is not. A premium collection locks its free tracks too: the album is
- * the product.
+ * The tier a track effectively needs: its own or its collection's, whichever
+ * is higher. A Premium collection locks its free tracks too: the album is the
+ * product.
+ */
+export function trackAccessTier(
+  track: { accessTier: AccessTier },
+  collection: { accessTier: AccessTier },
+): AccessTier {
+  return maxAccessTier(track.accessTier, collection.accessTier);
+}
+
+/**
+ * A track is locked iff its effective tier (see trackAccessTier) is above the
+ * caller's.
  *
  * `collection` is null only where the parent is genuinely not at hand (an
- * admin write echoing a staged track). That case fails CLOSED for a locked
- * view: a track whose parent we did not look at is never handed out on the
- * assumption that the parent is free.
+ * admin write echoing a staged track). That case fails CLOSED for any view
+ * below the top tier: a track whose parent we did not look at is never handed
+ * out on the assumption that the parent is free.
  */
 export function isTrackLocked(
-  track: { isPremium: boolean },
-  collection: { isPremium: boolean } | null,
+  track: { accessTier: AccessTier },
+  collection: { accessTier: AccessTier } | null,
   access: ContentAccess,
 ): boolean {
-  if (access.unlocked) return false;
+  if (access.tier === "PREMIUM") return false;
   if (collection === null) return true;
-  return track.isPremium || collection.isPremium;
+  return !opens(access, trackAccessTier(track, collection));
 }
 
 /**
- * A plant is locked iff it is premium, the caller is not, and the caller has
+ * A plant is locked iff its tier is above the caller's and the caller has
  * never grown it. Grandfathering: once someone has a progress row on a plant
- * it stays theirs to select forever, through any lapse. This is a one-way door
- * — it is generous and correct, and it cannot quietly be taken back later.
+ * it stays theirs to select forever, through any lapse or downgrade. This is a
+ * one-way door — it is generous and correct, and it cannot quietly be taken
+ * back later.
  */
 export function isPlantLocked(
-  plant: { isPremium: boolean },
+  plant: { accessTier: AccessTier },
   access: ContentAccess,
   hasProgress: boolean,
 ): boolean {
-  return plant.isPremium && !access.unlocked && !hasProgress;
+  return !opens(access, plant.accessTier) && !hasProgress;
 }
 
 /**
  * The caller's content access, from the per-request entitlement accessor.
  * Needs `req.auth` set by an auth preHandler (optionalAuth for public routes);
- * an anonymous caller is never unlocked.
+ * an anonymous caller is FREE.
  */
 export async function requestContentAccess(req: FastifyRequest): Promise<ContentAccess> {
-  return { unlocked: await isRequestPremium(req) };
+  return { tier: (await requestMemberTier(req)) ?? "FREE" };
 }
 
 /**

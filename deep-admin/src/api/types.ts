@@ -96,6 +96,26 @@ export type TrackKind = 'INSTRUMENTAL' | 'GUIDED'
 
 export const TRACK_KINDS: TrackKind[] = ['INSTRUMENTAL', 'GUIDED']
 
+// Who may open a piece of content. FREE < SUPPORTER < PREMIUM: a member opens
+// everything up to their own tier.
+export type AccessTier = 'FREE' | 'SUPPORTER' | 'PREMIUM'
+
+export const ACCESS_TIERS: AccessTier[] = ['FREE', 'SUPPORTER', 'PREMIUM']
+
+export const ACCESS_TIER_LABELS: Record<AccessTier, string> = {
+  FREE: 'Free',
+  SUPPORTER: 'Supporter',
+  PREMIUM: 'Premium',
+}
+
+// A paid membership level (DEEP Supporter or DEEP Premium).
+export type MembershipTier = 'SUPPORTER' | 'PREMIUM'
+
+export const MEMBERSHIP_NAMES: Record<MembershipTier, string> = {
+  SUPPORTER: 'DEEP Supporter',
+  PREMIUM: 'DEEP Premium',
+}
+
 export type AdminUser = {
   id: string
   email: string
@@ -107,9 +127,10 @@ export type AdminUser = {
   suspendedAt: string | null
 }
 
-// DEEP Premium standing for one user (GET /admin/users/:id/membership).
+// Membership standing for one user (GET /admin/users/:id/membership).
 export type MembershipSubscription = {
   entitlementId: string
+  tier: MembershipTier
   productId: string
   store: string
   environment: string
@@ -134,7 +155,10 @@ export type MembershipEvent = {
 }
 
 export type Membership = {
+  // DEEP Premium is active (kept for store builds that predate DEEP Supporter).
   active: boolean
+  // The highest active tier; null when none.
+  tier: MembershipTier | null
   inGracePeriod: boolean
   subscription: MembershipSubscription | null
   events: MembershipEvent[]
@@ -156,7 +180,7 @@ export type Collection = Pending & {
   subtitle: string
   palette: Palette
   imageUrl: string | null
-  isPremium: boolean
+  accessTier: AccessTier
   isActive: boolean
   displayOrder: number
   trackCount: number
@@ -168,7 +192,7 @@ export type Track = Pending & {
   durationSeconds: number
   kind: TrackKind
   audioUrl: string | null
-  isPremium: boolean
+  accessTier: AccessTier
   isActive: boolean
   displayOrder: number
   lyricsLanguages: string[]
@@ -181,7 +205,7 @@ export type CollectionDetail = Pending & {
   subtitle: string
   palette: Palette
   imageUrl: string | null
-  isPremium: boolean
+  accessTier: AccessTier
   isActive: boolean
   displayOrder: number
   tracks: Track[]
@@ -203,7 +227,7 @@ export type Plant = Pending & {
   imageUrl: string | null
   palette: Palette
   displayOrder: number
-  isPremium: boolean
+  accessTier: AccessTier
   isDefault: boolean
   isActive: boolean
   stageCount?: number
@@ -227,7 +251,7 @@ export type PlantDetail = Pending & {
   imageUrl: string | null
   palette: Palette
   displayOrder: number
-  isPremium: boolean
+  accessTier: AccessTier
   isDefault: boolean
   isActive: boolean
   stages: PlantStage[]

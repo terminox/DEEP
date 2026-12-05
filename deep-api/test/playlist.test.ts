@@ -10,7 +10,7 @@ const { serializePlaylist, serializePlaylistItem } = await import(
 );
 
 // The member view: these tests are about shape, not locks (see premiumContent.test.ts).
-const MEMBER = { unlocked: true };
+const MEMBER = { tier: "PREMIUM" as const };
 
 const collection = {
   id: "c1",
@@ -19,7 +19,7 @@ const collection = {
   subtitle: "Recorded at dawn",
   palette: "mist",
   imageUrl: "/media/uploads/images/ocean.jpg",
-  isPremium: false,
+  accessTier: "FREE" as const,
   displayOrder: 0,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -39,7 +39,7 @@ function item(id: string, trackId: string, title: string, savedAt: string) {
       kind: "INSTRUMENTAL" as const,
       audioPath: `/media/audio/${trackId}.mp3`,
       displayOrder: 0,
-      isPremium: false,
+      accessTier: "FREE" as const,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
       updatedAt: new Date("2026-01-01T00:00:00.000Z"),
       collection,

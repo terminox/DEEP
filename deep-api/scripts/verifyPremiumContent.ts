@@ -1,5 +1,6 @@
-// End-to-end proof of DEEP Premium content locks: premium audio URLs never
-// leave the server for a non-member, while the catalogue stays fully visible.
+// End-to-end proof of membership content locks (DEEP Supporter / DEEP
+// Premium): locked audio URLs never leave the server for a caller below the
+// content's tier, while the catalogue stays fully visible.
 //
 // Drives the real HTTP routes with fastify inject() against a THROWAWAY
 // database, and refuses to run against anything not named *_verify / *_test.
@@ -11,6 +12,7 @@
 //   DATABASE_URL="postgresql://.../deep_verify" npm run verify:premium
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import type { AccessTier } from "@prisma/client";
 
 const dbName = (process.env.DATABASE_URL ?? "").split("?")[0]?.split("/").pop() ?? "";
 if (!/_(verify|test)$/.test(dbName)) {
@@ -37,6 +39,7 @@ type Track = {
   durationSeconds: number;
   audioUrl: string | null;
   isPremium: boolean;
+  accessTier: string;
   isLocked: boolean;
   lyricsLanguages: string[];
 };
@@ -45,6 +48,7 @@ type Collection = {
   title: string;
   imageUrl: string | null;
   isPremium: boolean;
+  accessTier: string;
   isLocked: boolean;
   trackCount: number;
   tracks?: Track[];
@@ -79,26 +83,26 @@ async function main() {
       subtitle: "DEEP Premium",
       palette: "dusk",
       imageUrl: "/media/uploads/images/inner.jpg",
-      isPremium: true,
+      accessTier: "PREMIUM",
       displayOrder: 1,
     },
   });
-  const mkTrack = (collectionId: string, title: string, isPremium: boolean, order: number) =>
+  const mkTrack = (collectionId: string, title: string, accessTier: AccessTier, order: number) =>
     prisma.soundTrack.create({
       data: {
         collectionId,
         title,
         durationSeconds: 300 + order,
         audioPath: `/media/audio/${tag}-${order}.mp3`,
-        isPremium,
+        accessTier,
         displayOrder: order,
         kind: "GUIDED",
       },
     });
-  const freeTrack = await mkTrack(freeCol.id, "Open Breath", false, 0);
-  const premiumTrack = await mkTrack(freeCol.id, "Paid Breath", true, 1);
-  const inheritA = await mkTrack(premiumCol.id, "Inner One", false, 2);
-  const inheritB = await mkTrack(premiumCol.id, "Inner Two", false, 3);
+  const freeTrack = await mkTrack(freeCol.id, "Open Breath", "FREE", 0);
+  const premiumTrack = await mkTrack(freeCol.id, "Paid Breath", "PREMIUM", 1);
+  const inheritA = await mkTrack(premiumCol.id, "Inner One", "FREE", 2);
+  const inheritB = await mkTrack(premiumCol.id, "Inner Two", "FREE", 3);
   await prisma.trackLyrics.create({
     data: { trackId: inheritA.id, languageCode: "en", content: "Breathe in." },
   });
@@ -126,6 +130,15 @@ async function main() {
     });
     assert.equal(res.statusCode, 200, "dev premium flip");
     assert.equal(json(res).entitlement.active, active);
+  };
+  const setSupporter = async (userId: string) => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/dev/premium",
+      payload: { userId, active: true, tier: "SUPPORTER" },
+    });
+    assert.equal(res.statusCode, 200, "dev supporter flip");
+    assert.equal(json(res).entitlement.tier, "SUPPORTER");
   };
   await setPremium(mia.user.id, true);
 
@@ -185,7 +198,9 @@ async function main() {
   assertLockedView([s.free, s.premium], "anonymous");
   assert.equal(s.premium.isLocked, true);
   assert.equal(s.premium.isPremium, true);
+  assert.equal(s.premium.accessTier, "PREMIUM");
   assert.equal(s.free.isLocked, false);
+  assert.equal(s.free.accessTier, "FREE");
   pass("1. anonymous /sound/home: premium audio withheld, isLocked set, free audio playable");
 
   // ---- 2. Locked content is still fully described ----
@@ -197,6 +212,7 @@ async function main() {
   assert.equal(lockedA.durationSeconds, 302);
   assert.deepEqual(lockedA.lyricsLanguages, ["en"]);
   assert.equal(lockedA.isPremium, false, "the track's own flag is unchanged");
+  assert.equal(lockedA.accessTier, "FREE", "the track's own tier is unchanged");
   pass("2. locked content keeps title, artwork, duration, track count and lyric languages");
 
   // ---- 3. Inheritance both ways ----
@@ -352,22 +368,25 @@ async function main() {
   // The premium plant is ALSO flagged isDefault and sorted FIRST, so any path
   // that forgot its free-only filter (starter, sunlight fallback, onboarding)
   // would pick it and fail loudly here.
-  const mkPlant = (id: string, isPremium: boolean, isDefault: boolean, displayOrder: number) =>
+  const mkPlant = (id: string, accessTier: AccessTier, isDefault: boolean, displayOrder: number) =>
     prisma.plant.create({
       data: {
         id,
         name: id,
         tagline: "verify",
         palette: "mist",
-        isPremium,
+        accessTier,
         isDefault,
         displayOrder,
         stages: { create: [{ name: "Seed", displayOrder: 0, sunlightRequired: 0 }] },
       },
     });
-  const lotus = await mkPlant(`v-lotus-${tag}`, true, true, -1);
-  const oak = await mkPlant(`v-oak-${tag}`, false, true, 0);
-  const fern = await mkPlant(`v-fern-${tag}`, false, false, 1);
+  const lotus = await mkPlant(`v-lotus-${tag}`, "PREMIUM", true, -2);
+  // A Supporter default sorted before the free one: the free-only paths must
+  // skip it as they skip the Premium one.
+  const ivy = await mkPlant(`v-ivy-${tag}`, "SUPPORTER", true, -1);
+  const oak = await mkPlant(`v-oak-${tag}`, "FREE", true, 0);
+  const fern = await mkPlant(`v-fern-${tag}`, "FREE", false, 1);
 
   type PlantOut = { id: string; isPremium: boolean; isLocked: boolean };
   const plantsFor = async (headers: Record<string, string> = {}) => {
@@ -431,6 +450,7 @@ async function main() {
   const trees = (config.mindTrees as { id: string }[]).map((t) => t.id);
   assert.ok(trees.includes(oak.id));
   assert.ok(!trees.includes(lotus.id), "onboarding tree list stays free-only");
+  assert.ok(!trees.includes(ivy.id), "a Supporter plant is not offered in onboarding either");
   const ola = await signup("ola");
   await setPremium(ola.user.id, true);
   res = await app.inject({
@@ -486,7 +506,7 @@ async function main() {
   pass("17. after a lapse the grown plant serves unlocked and can be switched away from and back to");
 
   // ---- 18. Grandfathering is per plant, not a blanket pass ----
-  const lily = await mkPlant(`v-lily-${tag}`, true, false, 2);
+  const lily = await mkPlant(`v-lily-${tag}`, "PREMIUM", false, 2);
   res = await choose(lily.id, asMia);
   assert.equal(res.statusCode, 403, "a lapsed member cannot pick a premium plant they never grew");
   assert.equal(json(res).error.code, "premium_locked");
@@ -539,7 +559,203 @@ async function main() {
   );
   pass("19. GET /admin/users/:id/membership shows the row and events, admin-only");
 
-  console.log("\nAll DEEP Premium content-lock checks passed.");
+  // =========================================================================
+  // DEEP Supporter: a middle tier between free and Premium
+  // =========================================================================
+  //
+  //   Supporter collection:      a free track (opened by the collection tier)
+  //   free collection:           a free, a Supporter and a Premium track
+  const supCategory = await prisma.soundCategory.create({
+    data: { slug: `supporter-verify-${tag}`, title: "Supporter verify" },
+  });
+  const supCol = await prisma.soundCollection.create({
+    data: {
+      categoryId: supCategory.id,
+      title: "Hearth",
+      subtitle: "DEEP Supporter",
+      palette: "ember",
+      accessTier: "SUPPORTER",
+      displayOrder: 0,
+    },
+  });
+  const openCol = await prisma.soundCollection.create({
+    data: { categoryId: supCategory.id, title: "Commons", subtitle: "Mixed", palette: "mist", displayOrder: 1 },
+  });
+  const supInherit = await mkTrack(supCol.id, "Hearth One", "FREE", 10);
+  const openFree = await mkTrack(openCol.id, "Commons Free", "FREE", 11);
+  const openSup = await mkTrack(openCol.id, "Commons Supporter", "SUPPORTER", 12);
+  const openPro = await mkTrack(openCol.id, "Commons Premium", "PREMIUM", 13);
+  const supShelf = (body: { categories: Category[] }) => {
+    const cat = body.categories.find((c) => c.id === supCategory.id)!;
+    return new Map(cat.collections!.flatMap((c) => [[c.id, c] as const]));
+  };
+  const trackView = (cols: Map<string, Collection>) =>
+    Object.fromEntries(
+      [...cols.values()].flatMap((c) => c.tracks ?? []).map((t) => [t.title, [t.isLocked, t.audioUrl !== null]]),
+    );
+
+  // ---- 20. The wire: accessTier beside isPremium, Supporter locked for non-members ----
+  const sia = await signup("sia");
+  const asSia = { authorization: `Bearer ${sia.accessToken}` };
+  let cols = supShelf(json(await get("/sound/home", asNora)));
+  assert.equal(cols.get(supCol.id)!.accessTier, "SUPPORTER");
+  assert.equal(cols.get(supCol.id)!.isPremium, true, "old store builds see a non-free collection as premium");
+  assert.equal(cols.get(supCol.id)!.isLocked, true);
+  assert.deepEqual(trackView(cols), {
+    "Hearth One": [true, false],
+    "Commons Free": [false, true],
+    "Commons Supporter": [true, false],
+    "Commons Premium": [true, false],
+  });
+  const supTrackOut = cols.get(openCol.id)!.tracks!.find((t) => t.id === openSup.id)!;
+  assert.equal(supTrackOut.accessTier, "SUPPORTER");
+  assert.equal(supTrackOut.isPremium, true);
+  pass("20. Supporter content carries accessTier + isPremium and is locked for a non-member");
+
+  // ---- 21. A Supporter member opens Supporter content, never Premium ----
+  await setSupporter(sia.user.id);
+  const me = json(await get("/me", asSia)).entitlement;
+  assert.equal(me.tier, "SUPPORTER");
+  assert.equal(me.active, false, "`active` stays Premium-only for old store builds");
+  assert.equal(me.productId, "deep.supporter.monthly");
+  cols = supShelf(json(await get("/sound/home", asSia)));
+  assert.equal(cols.get(supCol.id)!.isLocked, false);
+  assert.deepEqual(trackView(cols), {
+    "Hearth One": [false, true],
+    "Commons Free": [false, true],
+    "Commons Supporter": [false, true],
+    "Commons Premium": [true, false],
+  });
+  s = shelf(json(await get("/sound/home", asSia)));
+  assertLockedView([s.free, s.premium], "supporter on Premium content");
+  const detailSup = json(await get(`/sound/collections/${supCol.id}`, asSia)).collection;
+  assert.ok(detailSup.tracks[0].audioUrl, "Supporter collection detail plays");
+  for (const id of [supInherit.id, openSup.id, openFree.id]) {
+    res = await listen(id, asSia);
+    assert.equal(res.statusCode, 200, `supporter listen ${id}`);
+  }
+  for (const id of [openPro.id, inheritA.id]) {
+    res = await listen(id, asSia);
+    assert.equal(res.statusCode, 403);
+    assert.equal(json(res).error.code, "premium_locked");
+  }
+  pass("21. a Supporter member hears Supporter content; Premium stays locked (URLs and listens)");
+
+  // ---- 22. Premium opens Supporter content too ----
+  cols = supShelf(json(await get("/sound/home", asSam)));
+  assert.deepEqual(trackView(cols), {
+    "Hearth One": [false, true],
+    "Commons Free": [false, true],
+    "Commons Supporter": [false, true],
+    "Commons Premium": [false, true],
+  });
+  pass("22. a DEEP Premium member opens Supporter and Premium content");
+
+  // ---- 23. Plants: Supporter selects Supporter plants, not Premium ones ----
+  p = await plantsFor(asSia);
+  const ivyOut = (json(p.res).plants as (PlantOut & { accessTier: string })[]).find((x) => x.id === ivy.id)!;
+  assert.equal(ivyOut.accessTier, "SUPPORTER");
+  assert.equal(ivyOut.isLocked, false);
+  assert.equal(p.lotus?.isLocked, true);
+  assert.equal(
+    (json((await plantsFor(asNora)).res).plants as PlantOut[]).find((x) => x.id === ivy.id)?.isLocked,
+    true,
+    "locked for a non-member",
+  );
+  res = await choose(lotus.id, asSia);
+  assert.equal(res.statusCode, 403);
+  assert.equal(json(res).error.code, "premium_locked");
+  res = await choose(ivy.id, asSia);
+  assert.equal(res.statusCode, 200);
+  assert.equal(json(res).garden.selectedPlant.id, ivy.id);
+  pass("23. a Supporter member may select a Supporter plant but not a Premium one");
+
+  // ---- 24. The Growth Passport stays DEEP Premium ----
+  res = await get("/me/passport", asSia);
+  assert.equal(res.statusCode, 403);
+  assert.equal(json(res).error.code, "premium_locked");
+  assert.equal((await get("/me/passport", asSam)).statusCode, 200, "a Premium member reads it");
+  pass("24. the Growth Passport refuses a Supporter member and serves a Premium one");
+
+  // ---- 25. Admin: accessTier is the write field; membership shows the tier ----
+  res = await app.inject({
+    method: "PATCH",
+    url: `/admin/collections/${openCol.id}`,
+    headers: asAdmin,
+    payload: { accessTier: "PREMIUM" },
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(json(res).collection.accessTier, "PREMIUM", "staged value echoed");
+  assert.equal(
+    (await prisma.soundCollection.findUnique({ where: { id: openCol.id } }))!.accessTier,
+    "FREE",
+    "live row untouched until publish",
+  );
+  res = await app.inject({
+    method: "PATCH",
+    url: `/admin/collections/${openCol.id}`,
+    headers: asAdmin,
+    payload: { accessTier: "GOLD" },
+  });
+  assert.equal(res.statusCode, 400, "an unknown tier is refused");
+  res = await app.inject({ method: "POST", url: "/admin/changes/publish", headers: asAdmin, payload: { all: true } });
+  assert.equal(res.statusCode, 200);
+  const legacy = async () => {
+    const row = (await prisma.soundCollection.findUnique({ where: { id: openCol.id } }))!;
+    return [row.accessTier, row.isPremium];
+  };
+  assert.deepEqual(await legacy(), ["PREMIUM", true], "published, legacy column mirrored");
+  const publishAll = async () => {
+    const r = await app.inject({ method: "POST", url: "/admin/changes/publish", headers: asAdmin, payload: { all: true } });
+    assert.equal(r.statusCode, 200);
+  };
+  const stageCol = async (payload: Record<string, unknown>) => {
+    const r = await app.inject({ method: "PATCH", url: `/admin/collections/${openCol.id}`, headers: asAdmin, payload });
+    assert.equal(r.statusCode, 200);
+  };
+  // The pre-tier revision serving during deploy reads only isPremium: Supporter
+  // content must read as premium there, free content as free.
+  await stageCol({ accessTier: "SUPPORTER" });
+  await publishAll();
+  assert.deepEqual(await legacy(), ["SUPPORTER", true], "Supporter stays locked for the old revision");
+  await stageCol({ accessTier: "FREE" });
+  await publishAll();
+  assert.deepEqual(await legacy(), ["FREE", false]);
+  // A staged create gets the column too.
+  res = await app.inject({
+    method: "POST",
+    url: "/admin/tracks",
+    headers: asAdmin,
+    payload: { collectionId: openCol.id, title: "Legacy Mirror", durationSeconds: 60, accessTier: "SUPPORTER" },
+  });
+  assert.equal(res.statusCode, 200);
+  const newTrackId = json(res).track.id as string;
+  await publishAll();
+  const newTrack = (await prisma.soundTrack.findUnique({ where: { id: newTrackId } }))!;
+  assert.deepEqual([newTrack.accessTier, newTrack.isPremium], ["SUPPORTER", true], "created with the mirror");
+  // A draft the old revision's admin staged with the legacy key is not trusted:
+  // publishing it writes neither column out of step.
+  await prisma.contentDraft.create({
+    data: {
+      entity: "SOUND_COLLECTION",
+      entityId: openCol.id,
+      op: "UPDATE",
+      patch: { isPremium: true },
+      baseVersion: (await prisma.soundCollection.findUnique({ where: { id: openCol.id } }))!.updatedAt,
+      label: "legacy",
+      authorId: (await prisma.user.findFirstOrThrow({ where: { role: "ADMIN" } })).id,
+    },
+  });
+  await publishAll();
+  assert.deepEqual(await legacy(), ["FREE", false], "a legacy isPremium patch never writes the column");
+  const supMembership = json(await get(`/admin/users/${sia.user.id}/membership`, asAdmin)).membership;
+  assert.equal(supMembership.tier, "SUPPORTER");
+  assert.equal(supMembership.active, false);
+  assert.equal(supMembership.subscription.tier, "SUPPORTER");
+  assert.equal(supMembership.subscription.entitlementId, "deep_supporter");
+  pass("25. admin stages + publishes accessTier (legacy isPremium mirrored), refuses unknown tiers, shows the member's tier");
+
+  console.log("\nAll DEEP Supporter / DEEP Premium content-lock checks passed.");
   await app.close();
   await prisma.$disconnect();
 }
