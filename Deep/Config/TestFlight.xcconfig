@@ -10,11 +10,12 @@
 
 APP_DISPLAY_NAME = DEEP Lab
 DEEP_BUILD_FLAVOR = lab
-// Its own TestFlight train: App Store Connect closes a version's train once that
-// version is approved (1.0.0 is live), and a lab build must never land on the train
-// a store release is submitted from. Store releases carry on from 1.0.x.
-MARKETING_VERSION = 1.1.0
+// Its own TestFlight train, one minor version ahead of the store: App Store Connect
+// closes a version's train once that version is approved, and a lab build must never
+// land on the train a store release is submitted from. Store 1.1.0 → lab 1.2.0; bump
+// this again whenever a store release reaches it.
+MARKETING_VERSION = 1.2.0
 // `<epoch>.1`, stamped by `scripts/archive-app-store.sh --testflight`. Always ahead of
 // the store builds' plain epoch numbers, and the ".1" marks it as a lab build.
-CURRENT_PROJECT_VERSION = 1795466664.1
+CURRENT_PROJECT_VERSION = 1796435294.1
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = PROD TESTFLIGHT EXPERIMENTS $(DEEP_MUSE_CONDITION)

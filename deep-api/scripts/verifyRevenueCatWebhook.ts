@@ -431,7 +431,7 @@ async function main() {
   assert.equal(res.statusCode, 200);
   const listed = json(res).users.find((u: { id: string }) => u.id === aliceId);
   assert.ok(listed);
-  assert.deepEqual(Object.keys(listed).sort(), ["createdAt", "displayName", "email", "id", "role"]);
+  assert.deepEqual(Object.keys(listed).sort(), ["createdAt", "displayName", "email", "id", "role", "suspendedAt"]);
   pass("13. GET /admin/users still works and carries no subscription state");
 
   console.log("\nAll RevenueCat end-to-end checks passed.");
