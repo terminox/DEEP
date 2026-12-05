@@ -35,22 +35,24 @@ struct Plant: Identifiable, Equatable, Codable {
   /// The growth ladder in evolution order; thresholds strictly increasing
   /// from 0. Validated server-side; the derivation tolerates anything.
   var stages: [PlantStage]
-  /// A DEEP Premium plant.
-  var isPremium = false
+  /// Which membership opens the plant.
+  var accessTier: AccessTier = .free
   /// The server's verdict for this member; `nil` when it never said (an older
   /// server, or a plant cached before the field existed). See `PremiumGate`.
   var isLocked: Bool? = nil
 
   private enum CodingKeys: String, CodingKey {
-    case id, name, tagline, imageURL, palette, stages, isPremium, isLocked
+    case id, name, tagline, imageURL, palette, stages, accessTier, isLocked
   }
 }
 
 extension Plant {
-  /// Hand-written so the garden blob persisted before premium existed still
-  /// decodes: a synthesized decoder would demand `isPremium` and fail the
-  /// whole blob, dropping the member's garden on the first launch after an
-  /// update. New fields are read with defaults; everything else as before.
+  /// Hand-written so the garden blob persisted before memberships existed
+  /// still decodes: a synthesized decoder would demand `accessTier` and fail
+  /// the whole blob, dropping the member's garden on the first launch after an
+  /// update. New fields are read with defaults — a blob from the DEEP Premium
+  /// era carries `isPremium`, which meant exactly that — and everything else
+  /// as before.
   init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     id = try container.decode(String.self, forKey: .id)
@@ -59,7 +61,8 @@ extension Plant {
     imageURL = try container.decodeIfPresent(URL.self, forKey: .imageURL)
     palette = try container.decodeIfPresent(ArtworkPalette.self, forKey: .palette) ?? .mist
     stages = try container.decode([PlantStage].self, forKey: .stages)
-    isPremium = try container.decodeIfPresent(Bool.self, forKey: .isPremium) ?? false
+    accessTier = try container.decodeIfPresent(AccessTier.self, forKey: .accessTier)
+      ?? AccessTier(wire: nil, isPremium: try decoder.legacyIsPremium())
     isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked)
   }
 }
@@ -129,7 +132,7 @@ extension Plant {
       PlantStage(id: "moonflower-stage-1", name: "Opening Moonflower", threshold: 300),
       PlantStage(id: "moonflower-stage-2", name: "Moonflower in Bloom", threshold: 800),
     ],
-    isPremium: true
+    accessTier: .premium
   )
 
   /// The mock catalog — the four seeded slugs minus premium, matching what

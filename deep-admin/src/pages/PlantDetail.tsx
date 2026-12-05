@@ -10,7 +10,14 @@ import {
   updatePlant,
   uploadPlantImage,
 } from '../api/endpoints'
-import { PALETTES, type Palette, type PlantDetail } from '../api/types'
+import {
+  ACCESS_TIER_LABELS,
+  PALETTES,
+  type AccessTier,
+  type Palette,
+  type PlantDetail,
+} from '../api/types'
+import { AccessBadge, AccessTierField } from '../components/AccessTier'
 import { apiErrorMessage } from '../api/errors'
 import { moveItem } from '../lib/reorder'
 import { PaletteSwatch } from '../components/PaletteSwatch'
@@ -40,7 +47,7 @@ function PlantDetailPage() {
     name: string
     tagline: string
     palette: Palette
-    isPremium: boolean
+    accessTier: AccessTier
     isDefault: boolean
     isActive: boolean
   }
@@ -56,7 +63,7 @@ function PlantDetailPage() {
       name: data.name,
       tagline: data.tagline,
       palette: data.palette,
-      isPremium: data.isPremium,
+      accessTier: data.accessTier,
       isDefault: data.isDefault,
       isActive: data.isActive,
     })
@@ -148,7 +155,7 @@ function PlantDetailPage() {
 
   const noActiveDefaults =
     allPlants.data !== undefined &&
-    !allPlants.data.some((p) => p.isActive && p.isDefault && !p.isPremium)
+    !allPlants.data.some((p) => p.isActive && p.isDefault && p.accessTier === 'FREE')
 
   return (
     <div>
@@ -169,7 +176,7 @@ function PlantDetailPage() {
             </div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <PaletteSwatch palette={data.palette} />
-              {data.isPremium && <span className="badge badge-premium">Premium</span>}
+              <AccessBadge tier={data.accessTier} />
               {data.isDefault && <span className="badge">Default</span>}
               <span className="badge">{data.isActive ? 'Visible' : 'Hidden'}</span>
               <PendingBadge pending={data.pending} />
@@ -178,12 +185,16 @@ function PlantDetailPage() {
 
           <PendingBar entityKey={`PLANT:${data.id}`} />
 
-          {data.isDefault && data.isPremium && (
+          {data.isDefault && data.accessTier !== 'FREE' && (
             <div className="warning-banner">
-              This plant is Default but also Premium. Premium plants never appear in onboarding,
-              and are never given to someone as their starter plant (the starter must be free).
-              Everyone still sees it in the garden picker, where only DEEP Premium members can
-              choose it.
+              This plant is Default but also {ACCESS_TIER_LABELS[data.accessTier]}. Plants that
+              need a membership never appear in onboarding, and are never given to someone as
+              their starter plant (the starter must be free). Everyone still sees it in the
+              garden picker, where only{' '}
+              {data.accessTier === 'SUPPORTER'
+                ? 'DEEP Supporter and DEEP Premium members'
+                : 'DEEP Premium members'}{' '}
+              can choose it.
             </div>
           )}
           {noActiveDefaults && (
@@ -233,16 +244,11 @@ function PlantDetailPage() {
                     required
                   />
                 </div>
+                <AccessTierField
+                  value={edit.accessTier}
+                  onChange={(accessTier) => setEdit({ ...edit, accessTier })}
+                />
                 <div className="form-row">
-                  <div className="field checkbox-field">
-                    <input
-                      id="editPlantPremium"
-                      type="checkbox"
-                      checked={edit.isPremium}
-                      onChange={(e) => setEdit({ ...edit, isPremium: e.target.checked })}
-                    />
-                    <label htmlFor="editPlantPremium">Premium</label>
-                  </div>
                   <div className="field checkbox-field">
                     <input
                       id="editPlantDefault"

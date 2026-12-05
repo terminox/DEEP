@@ -36,10 +36,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.appbeyond.freelance.deep.R
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.LocalPremiumAccess
 import io.appbeyond.freelance.deep.feature.premium.model.PremiumGate
 import io.appbeyond.freelance.deep.feature.premium.store.FakePremiumAccess
-import io.appbeyond.freelance.deep.feature.premium.rememberHasPremium
+import io.appbeyond.freelance.deep.feature.premium.rememberMemberTier
 import io.appbeyond.freelance.deep.feature.deepsound.PlayerIcons
 import io.appbeyond.freelance.deep.feature.deepsound.SoundIcons
 import io.appbeyond.freelance.deep.feature.deepsound.components.SoundActionButton
@@ -151,11 +152,11 @@ fun PlaylistScreen(
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
   onExploreDeepSound: (() -> Unit)? = null,
-  onOpenPaywall: () -> Unit = {},
+  onOpenPaywall: (AccessTier) -> Unit = {},
 ) {
   val state by playlistStore.state.collectAsStateWithLifecycle()
   val playback by player.playback.collectAsStateWithLifecycle()
-  val hasPremium = rememberHasPremium()
+  val member = rememberMemberTier()
   val scope = rememberCoroutineScope()
   val bottomInset = Dp.rhythm + LocalMiniPlayerClearance.current
   val listState = rememberLazyListState()
@@ -206,7 +207,7 @@ fun PlaylistScreen(
             } else {
               savedSounds(
                 entries = shown.entries,
-                hasPremium = hasPremium,
+                member = member,
                 playback = playback,
                 onPlay = { queue, index -> player.playFrom(queue, index) },
                 onPlayAll = { queue, shuffled ->
@@ -275,14 +276,14 @@ private fun PlaylistHeader(onOpenSettings: () -> Unit) {
  */
 private fun LazyListScope.savedSounds(
   entries: List<SoundQueueEntry>,
-  hasPremium: Boolean,
+  member: AccessTier,
   playback: SoundPlayback,
   onPlay: (queue: List<SoundQueueEntry>, index: Int) -> Unit,
   onPlayAll: (queue: List<SoundQueueEntry>, shuffled: Boolean) -> Unit,
   onRemove: (SoundQueueEntry) -> Unit,
-  onLocked: () -> Unit,
+  onLocked: (AccessTier) -> Unit,
 ) {
-  val playable = PremiumGate.playable(entries, hasPremium)
+  val playable = PremiumGate.playable(entries, member)
 
   item(key = "actions") {
     Row(
@@ -295,14 +296,14 @@ private fun LazyListScope.savedSounds(
         title = stringResource(R.string.deepsound_play),
         icon = PlayerIcons.Play,
         // From the first sound this listener may hear, in order.
-        onClick = { if (playable.isNotEmpty()) onPlayAll(playable, false) else onLocked() },
+        onClick = { if (playable.isNotEmpty()) onPlayAll(playable, false) else onLocked(PremiumGate.paywallTier(entries, member)) },
         modifier = Modifier.weight(1f),
       )
       SoundActionButton(
         title = stringResource(R.string.deepsound_shuffle),
         icon = SoundIcons.Shuffle,
         // From a random sound that can play, the rest dealt after it.
-        onClick = { if (playable.isNotEmpty()) onPlayAll(playable, true) else onLocked() },
+        onClick = { if (playable.isNotEmpty()) onPlayAll(playable, true) else onLocked(PremiumGate.paywallTier(entries, member)) },
         modifier = Modifier.weight(1f),
       )
     }
@@ -312,9 +313,9 @@ private fun LazyListScope.savedSounds(
     PlaylistTrackRow(
       entry = entry,
       isCurrent = playback.isCurrent(entry.track, entry.collection),
-      isLocked = PremiumGate.isLocked(entry.track, entry.collection, hasPremium),
+      isLocked = PremiumGate.isLocked(entry.track, entry.collection, member),
       onPlay = {
-        if (PremiumGate.canStart(entry.track, entry.collection, hasPremium)) {
+        if (PremiumGate.canStart(entry.track, entry.collection, member)) {
           // Matched on the track and its origin: a queue entry carries no
           // playlist id, and the same sound is saved at most once.
           val index = playable.indexOfFirst {
@@ -323,7 +324,7 @@ private fun LazyListScope.savedSounds(
           onPlay(playable, index.coerceAtLeast(0))
         } else {
           // Locked, or its audio withheld: the same door a collection opens.
-          onLocked()
+          onLocked(PremiumGate.paywallTier(entry.track, entry.collection))
         }
       },
       onRemove = { onRemove(entry) },
@@ -430,7 +431,7 @@ private fun PlaylistSavedPreview() {
 @Composable
 private fun PlaylistLockedPreview() {
   DeepTheme {
-    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(hasPremium = false)) {
+    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess()) {
       PlaylistScreen(
         playlistStore = remember { MockPlaylistStore.withPremium },
         player = remember { MockSoundPlayer.idle() },

@@ -14,12 +14,14 @@ import {
 import {
   PALETTES,
   TRACK_KINDS,
+  type AccessTier,
   type CollectionDetail,
   type Palette,
   type TrackKind,
 } from '../api/types'
 import { apiErrorMessage } from '../api/errors'
 import { moveItem } from '../lib/reorder'
+import { AccessBadge, AccessTierField } from '../components/AccessTier'
 import { PaletteSwatch } from '../components/PaletteSwatch'
 import { PendingBar } from '../components/PendingBar'
 import { PendingBadge } from '../components/PendingBadge'
@@ -44,7 +46,7 @@ function CollectionDetailPage() {
   const [title, setTitle] = useState('')
   const [duration, setDuration] = useState('60')
   const [kind, setKind] = useState<TrackKind>('INSTRUMENTAL')
-  const [isPremium, setIsPremium] = useState(false)
+  const [accessTier, setAccessTier] = useState<AccessTier>('FREE')
   const [pendingAudio, setPendingAudio] = useState<File | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -55,7 +57,7 @@ function CollectionDetailPage() {
     subtitle: string
     palette: Palette
     imageUrl: string
-    isPremium: boolean
+    accessTier: AccessTier
   }
   const [edit, setEdit] = useState<EditState | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
@@ -68,7 +70,7 @@ function CollectionDetailPage() {
         subtitle: data.subtitle,
         palette: data.palette,
         imageUrl: data.imageUrl ?? '',
-        isPremium: data.isPremium,
+        accessTier: data.accessTier,
       })
     }
   }, [data, edit])
@@ -84,7 +86,7 @@ function CollectionDetailPage() {
         subtitle: edit.subtitle,
         palette: edit.palette,
         imageUrl: edit.imageUrl.trim() ? edit.imageUrl.trim() : null,
-        isPremium: edit.isPremium,
+        accessTier: edit.accessTier,
       })
     },
     onSuccess: () => {
@@ -103,7 +105,7 @@ function CollectionDetailPage() {
         title,
         durationSeconds: Number(duration),
         kind,
-        isPremium,
+        accessTier,
       })
       // The row exists from here on, so a failed audio attach must not surface
       // as a failed create — retrying the whole mutation would add a second,
@@ -122,7 +124,7 @@ function CollectionDetailPage() {
       setTitle('')
       setDuration('60')
       setKind('INSTRUMENTAL')
-      setIsPremium(false)
+      setAccessTier('FREE')
       setPendingAudio(null)
       setFormError(
         audioError
@@ -175,7 +177,7 @@ function CollectionDetailPage() {
             </div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <PaletteSwatch palette={data.palette} />
-              {data.isPremium && <span className="badge badge-premium">Premium</span>}
+              <AccessBadge tier={data.accessTier} />
               {!data.isActive && <span className="badge">Hidden</span>}
               <PendingBadge pending={data.pending} />
             </div>
@@ -255,15 +257,10 @@ function CollectionDetailPage() {
                     placeholder: 'https://…',
                   }}
                 />
-                <div className="field checkbox-field">
-                  <input
-                    id="editColPremium"
-                    type="checkbox"
-                    checked={edit.isPremium}
-                    onChange={(e) => setEdit({ ...edit, isPremium: e.target.checked })}
-                  />
-                  <label htmlFor="editColPremium">Premium</label>
-                </div>
+                <AccessTierField
+                  value={edit.accessTier}
+                  onChange={(accessTier) => setEdit({ ...edit, accessTier })}
+                />
                 <div className="form-actions">
                   <button className="btn" type="submit" disabled={saveCollection.isPending}>
                     Save collection
@@ -304,15 +301,7 @@ function CollectionDetailPage() {
                     ))}
                   </select>
                 </div>
-                <div className="field checkbox-field" style={{ alignSelf: 'end' }}>
-                  <input
-                    id="trackPremium"
-                    type="checkbox"
-                    checked={isPremium}
-                    onChange={(e) => setIsPremium(e.target.checked)}
-                  />
-                  <label htmlFor="trackPremium">Premium</label>
-                </div>
+                <AccessTierField value={accessTier} onChange={setAccessTier} />
               </div>
               <MediaDropzone
                 label="Audio"

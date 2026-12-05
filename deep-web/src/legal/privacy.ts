@@ -5,7 +5,7 @@ import { site, type Localized } from './document.ts'
 export const privacy: Localized = {
   en: {
     title: 'Privacy Policy',
-    updated: 'Last updated: 14 November 2026',
+    updated: 'Last updated: 5 December 2026',
     intro: `DEEP is a meditation and calm app run by ${site.operator}. This policy explains what we collect, why, who handles it for us, and the choices you have. It follows Thailand's Personal Data Protection Act (PDPA).`,
     sections: [
       {
@@ -19,7 +19,7 @@ export const privacy: Localized = {
           'Your country, taken from your device region, and your approximate location at city level or wider, which may be worked out from your IP address to show where people are pausing around the world. We never use GPS or ask for your precise location.',
           'A random presence ID when you join a Global Pause without an account.',
           'Sign-in records: IP address and device type, kept with your session for security.',
-          'Your membership status, if you subscribe to DEEP Premium. Payment details stay with Apple or Google. We never see your card.',
+          'Your membership status, if you subscribe to DEEP Premium or DEEP Supporter. Payment details stay with Apple or Google. We never see your card.',
         ],
       },
       {
@@ -45,7 +45,7 @@ export const privacy: Localized = {
         paragraphs: ['We share data only with providers that run DEEP on our behalf:'],
         bullets: [
           'Google Cloud hosts our servers and database in Singapore.',
-          'RevenueCat manages DEEP Premium subscriptions, using your DEEP account ID (never your email) and purchase records.',
+          'RevenueCat manages DEEP Premium and DEEP Supporter subscriptions, using your DEEP account ID (never your email) and purchase records.',
           'Apple and Google process payments and deliver the apps.',
           'Vercel hosts our website.',
           'Unsplash supplies some images, so your device requests them directly, and Unsplash receives your IP address when it does.',
@@ -92,7 +92,7 @@ export const privacy: Localized = {
   },
   th: {
     title: 'นโยบายความเป็นส่วนตัว',
-    updated: 'ปรับปรุงล่าสุด: 14 พฤศจิกายน 2569',
+    updated: 'ปรับปรุงล่าสุด: 5 ธันวาคม 2569',
     intro: `DEEP คือแอปการทำสมาธิและความสงบ ดำเนินการโดย ${site.operator} นโยบายนี้อธิบายว่าเราเก็บข้อมูลอะไร เพื่ออะไร ใครดูแลข้อมูลให้เรา และคุณมีทางเลือกอะไรบ้าง โดยเป็นไปตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล (PDPA)`,
     sections: [
       {
@@ -106,7 +106,7 @@ export const privacy: Localized = {
           'ประเทศของคุณจากการตั้งค่าภูมิภาคในอุปกรณ์ และตำแหน่งโดยประมาณระดับเมืองหรือกว้างกว่านั้น ซึ่งอาจคำนวณจากหมายเลข IP เพื่อแสดงว่าผู้คนทั่วโลกกำลังหยุดพักอยู่ที่ไหน เราไม่ใช้ GPS และไม่ขอตำแหน่งที่แม่นยำของคุณ',
           'รหัสสุ่มเมื่อคุณเข้าร่วม Global Pause โดยไม่มีบัญชี',
           'บันทึกการเข้าสู่ระบบ: หมายเลข IP และประเภทอุปกรณ์ เก็บไว้กับเซสชันเพื่อความปลอดภัย',
-          'สถานะสมาชิก หากคุณสมัคร DEEP Premium ข้อมูลการชำระเงินอยู่กับ Apple หรือ Google เราไม่เห็นข้อมูลบัตรของคุณ',
+          'สถานะสมาชิก หากคุณสมัคร DEEP Premium หรือ DEEP Supporter ข้อมูลการชำระเงินอยู่กับ Apple หรือ Google เราไม่เห็นข้อมูลบัตรของคุณ',
         ],
       },
       {
@@ -132,7 +132,7 @@ export const privacy: Localized = {
         paragraphs: ['เราแบ่งปันข้อมูลเฉพาะกับผู้ให้บริการที่ช่วยให้ DEEP ทำงานได้เท่านั้น:'],
         bullets: [
           'Google Cloud ดูแลเซิร์ฟเวอร์และฐานข้อมูลของเราในสิงคโปร์',
-          'RevenueCat จัดการการสมัครสมาชิก DEEP Premium โดยใช้รหัสบัญชี DEEP ของคุณ (ไม่ใช่อีเมล) และบันทึกการซื้อ',
+          'RevenueCat จัดการการสมัครสมาชิก DEEP Premium และ DEEP Supporter โดยใช้รหัสบัญชี DEEP ของคุณ (ไม่ใช่อีเมล) และบันทึกการซื้อ',
           'Apple และ Google ดำเนินการชำระเงินและส่งมอบแอป',
           'Vercel ดูแลเว็บไซต์ของเรา',
           'Unsplash ให้บริการรูปภาพบางส่วน อุปกรณ์ของคุณจึงขอรูปภาพจาก Unsplash โดยตรง และ Unsplash จะได้รับหมายเลข IP ของคุณเมื่อมีการขอรูปภาพ',

@@ -378,7 +378,7 @@ extension Plant {
       imageURL: dto.imageUrl.flatMap(URL.init(string:)),
       palette: dto.palette.flatMap(ArtworkPalette.init(rawValue:)) ?? .mist,
       stages: (dto.stages ?? stages ?? []).map(PlantStage.init(dto:)),
-      isPremium: dto.isPremium ?? false,
+      accessTier: AccessTier(wire: dto.accessTier, isPremium: dto.isPremium),
       isLocked: dto.isLocked
     )
   }

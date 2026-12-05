@@ -7,8 +7,8 @@ import RevenueCat
 /// RevenueCat owns purchase truth (it is StoreKit underneath, plus receipt
 /// validation and the webhook that tells deep-api). This adapter only projects
 /// it into the SDK-free types the paywall speaks: offerings become
-/// `SubscriptionPlan`s, the `deep_premium` entitlement becomes
-/// `SubscriptionState`.
+/// `SubscriptionPlan`s, the `deep_premium` and `deep_supporter` entitlements
+/// become `SubscriptionState`.
 ///
 /// **Identity is the DEEP user id, never the email.** The account store hands
 /// it over through `identify(userID:)` on sign-up, login and launch, and clears
@@ -35,6 +35,8 @@ final class RevenueCatSubscriptionStore: SubscriptionStore {
   private(set) var plans: [SubscriptionPlan] = []
   /// Where the active entitlement is managed, from the latest customer info.
   private(set) var management: SubscriptionManagement = .appStore
+  /// Who bills the active entitlement, from the latest customer info.
+  private(set) var billing: MembershipBilling = .appStore
 
   /// The SDK's packages, keyed by `SubscriptionPlan.id`, so a plan can be
   /// mapped back to the thing we actually purchase.
@@ -106,8 +108,8 @@ final class RevenueCatSubscriptionStore: SubscriptionStore {
       var loaded: [SubscriptionPlan] = []
       var byID: [String: Package] = [:]
       for package in available {
-        guard let period = Self.period(of: package) else { continue }
-        let plan = await Self.plan(from: package.storeProduct, period: period)
+        guard let kind = Self.planKind(productID: package.storeProduct.productIdentifier) else { continue }
+        let plan = await Self.plan(from: package.storeProduct, period: kind.period, tier: kind.tier)
         loaded.append(plan)
         byID[plan.id] = package
       }
@@ -198,15 +200,34 @@ final class RevenueCatSubscriptionStore: SubscriptionStore {
   // MARK: - Mapping
 
   private func apply(_ info: CustomerInfo) {
-    let entitlement = info.entitlements[DeepEntitlement.id]
+    let premium = info.entitlements[DeepEntitlement.premium]
+    let supporter = info.entitlements[DeepEntitlement.supporter]
     status = Self.state(
-      isActive: entitlement?.isActive ?? false,
-      productID: entitlement?.productIdentifier
+      premium: premium.map { EntitlementReading(isActive: $0.isActive, productID: $0.productIdentifier) },
+      supporter: supporter.map { EntitlementReading(isActive: $0.isActive, productID: $0.productIdentifier) }
     )
+    // Managed wherever the membership in force was bought.
+    let inForce = premium?.isActive == true ? premium : supporter?.isActive == true ? supporter : premium
     management = Self.management(
-      isAppStore: entitlement.map { $0.store == .appStore || $0.store == .macAppStore } ?? true,
+      isAppStore: inForce.map { $0.store == .appStore || $0.store == .macAppStore } ?? true,
       managementURL: info.managementURL
     )
+    billing = inForce.map { Self.billing(of: $0.store) } ?? .appStore
+  }
+
+  /// RevenueCat's store, narrowed to who bills it.
+  private static func billing(of store: Store) -> MembershipBilling {
+    switch store {
+    case .appStore, .macAppStore, .testStore: return .appStore
+    case .promotional: return .granted
+    default: return .elsewhere
+    }
+  }
+
+  /// One entitlement as the customer info reports it, narrowed to plain values.
+  struct EntitlementReading: Equatable {
+    var isActive: Bool
+    var productID: String?
   }
 
   /// An App Store purchase is managed in Apple's sheet; anything else at the
@@ -217,33 +238,55 @@ final class RevenueCatSubscriptionStore: SubscriptionStore {
     return .appStore
   }
 
-  /// The entitlement's active flag, narrowed to our state. Internal so the
-  /// rule is reachable from the tests without the SDK.
-  nonisolated static func state(isActive: Bool, productID: String?) -> SubscriptionState {
-    guard isActive, let productID else { return .none }
-    return .subscribed(productID: productID)
+  /// The two entitlements, narrowed to our state: DEEP Premium whenever
+  /// `deep_premium` is active, else DEEP Supporter when `deep_supporter` is
+  /// (every product carries it). Internal so the rule is reachable from the
+  /// tests without the SDK.
+  nonisolated static func state(premium: EntitlementReading?, supporter: EntitlementReading?) -> SubscriptionState {
+    if let premium, premium.isActive, let productID = premium.productID {
+      return .subscribed(productID: productID, tier: .premium)
+    }
+    if let supporter, supporter.isActive, let productID = supporter.productID {
+      return .subscribed(productID: productID, tier: .supporter)
+    }
+    return .none
   }
 
-  /// Yearly first, whatever order the offering lists its packages in — the
-  /// paywall preselects the first plan.
-  static func canonicalOrder(_ plans: [SubscriptionPlan]) -> [SubscriptionPlan] {
-    plans.filter { $0.period == .yearly } + plans.filter { $0.period == .monthly }
-  }
-
-  private static func period(of package: Package) -> SubscriptionPlan.Period? {
-    switch package.packageType {
-    case .annual: return .yearly
-    case .monthly: return .monthly
+  /// Which plan a package is, known by its product id — a custom package
+  /// like `supporter` has no package type to go on, and a package type alone
+  /// can't say which membership an unfamiliar product grants. Anything else
+  /// is not ours to sell. Internal so the rule is reachable from the tests
+  /// without the SDK.
+  nonisolated static func planKind(productID: String) -> (period: SubscriptionPlan.Period, tier: MembershipTier)? {
+    switch DeepProduct.baseID(productID) {
+    case DeepProduct.yearly: return (.yearly, .premium)
+    case DeepProduct.monthly: return (.monthly, .premium)
+    case DeepProduct.supporterMonthly: return (.monthly, .supporter)
     default: return nil
     }
   }
 
-  private static func plan(from product: StoreProduct, period: SubscriptionPlan.Period) async -> SubscriptionPlan {
+  /// DEEP Premium yearly, DEEP Premium monthly, then DEEP Supporter, whatever
+  /// order the offering lists its packages in — the paywall preselects the
+  /// yearly plan and reads top to bottom from the fullest membership.
+  static func canonicalOrder(_ plans: [SubscriptionPlan]) -> [SubscriptionPlan] {
+    let premium = plans.filter { $0.tier == .premium }
+    return premium.filter { $0.period == .yearly }
+      + premium.filter { $0.period == .monthly }
+      + plans.filter { $0.tier == .supporter }
+  }
+
+  private static func plan(
+    from product: StoreProduct,
+    period: SubscriptionPlan.Period,
+    tier: MembershipTier
+  ) async -> SubscriptionPlan {
     let currency = Self.currency(of: product)
     let trial = await trial(for: product)
     return SubscriptionPlan(
       id: product.productIdentifier,
       period: period,
+      tier: tier,
       displayPrice: product.localizedPriceString,
       price: product.price,
       currency: currency,

@@ -59,10 +59,12 @@ data class PauseSectionDto(
  * [subtitle] is nullable here although the column is not, because the translated
  * projection may resolve to nothing for a language that has no override.
  *
- * [isLocked] is the server's DEEP Premium verdict for this caller (deep-api
- * #65): a premium collection seen by a non-member. Both it and [isPremium]
- * go through `PremiumGate`, where the verdict can only add a lock — so absent
- * (an older server) and `false` mean the same, and a plain default suffices.
+ * [accessTier] is `FREE`, `SUPPORTER` or `PREMIUM`; an older server sends only
+ * [isPremium], and the mapping falls back to it (`AccessTier.ofContent`).
+ * [isLocked] is the server's verdict for this caller (deep-api #65): a
+ * collection whose tier their membership doesn't reach. Both go through
+ * `PremiumGate`, where the verdict can only add a lock — so absent (an older
+ * server) and `false` mean the same, and a plain default suffices.
  */
 @Serializable
 data class CollectionDto(
@@ -73,6 +75,7 @@ data class CollectionDto(
   val palette: String,
   val imageUrl: String? = null,
   val isPremium: Boolean = false,
+  val accessTier: String? = null,
   val isLocked: Boolean = false,
   val displayOrder: Int = 0,
   val trackCount: Int? = null,
@@ -89,8 +92,9 @@ data class CollectionDto(
  * [audioUrl] is null when the row has no audio uploaded yet, which the admin
  * allows — a track that cannot be played is a real state, not a decoding error.
  * It is also null on a locked track: [isLocked] is the server's effective
- * DEEP Premium answer (a premium track, or any track of a premium collection,
- * for a non-member), and the URL is what it withholds. Missing means unlocked.
+ * answer (a track, or any track of a collection, whose tier the caller's
+ * membership doesn't reach), and the URL is what it withholds. Missing means
+ * unlocked. [accessTier] falls back to [isPremium] as on [CollectionDto].
  */
 @Serializable
 data class TrackDto(
@@ -100,6 +104,7 @@ data class TrackDto(
   val kind: String,
   val audioUrl: String? = null,
   val isPremium: Boolean = false,
+  val accessTier: String? = null,
   val isLocked: Boolean = false,
   val displayOrder: Int = 0,
   val lyricsLanguages: List<String> = emptyList(),

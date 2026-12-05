@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// `kind` distinguishes instrumental soundscapes from spoken-word guided
 /// meditations. `audioURL` is the streaming source (served by the backend);
-/// `isPremium` marks the track as DEEP Premium, and `isLocked` is the server's
+/// `accessTier` says which membership opens it, and `isLocked` is the server's
 /// own verdict for the listener who asked (see `PremiumGate`). Ids are
 /// server-assigned strings (a stable default is generated for fixtures/bridges).
 struct SoundTrack: Identifiable, Hashable, Codable {
@@ -19,12 +19,14 @@ struct SoundTrack: Identifiable, Hashable, Codable {
   var kind: Kind = .instrumental
   /// Streaming audio source. `nil` for fixture/preview content (no real audio).
   var audioURL: URL? = nil
-  var isPremium: Bool = false
+  /// Which membership opens the track on its own. Its collection can ask for
+  /// more (`PremiumGate.tier(of:in:)`).
+  var accessTier: AccessTier = .free
   /// Whether the server withheld this track from the listener who fetched it.
   /// `nil` when the answer never came — an older server, or content cached
   /// before the field existed — and `PremiumGate` falls back to the client rule.
-  /// Optional on purpose: the synthesized decoder reads optionals with
-  /// `decodeIfPresent`, so playlists cached without it still decode.
+  /// Optional on purpose: it is read with `decodeIfPresent`, so playlists
+  /// cached without it still decode.
   var isLocked: Bool? = nil
 
   init(
@@ -33,7 +35,7 @@ struct SoundTrack: Identifiable, Hashable, Codable {
     duration: TimeInterval,
     kind: Kind = .instrumental,
     audioURL: URL? = nil,
-    isPremium: Bool = false,
+    accessTier: AccessTier = .free,
     isLocked: Bool? = nil
   ) {
     self.id = id
@@ -41,8 +43,26 @@ struct SoundTrack: Identifiable, Hashable, Codable {
     self.duration = duration
     self.kind = kind
     self.audioURL = audioURL
-    self.isPremium = isPremium
+    self.accessTier = accessTier
     self.isLocked = isLocked
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case id, title, duration, kind, audioURL, accessTier, isLocked
+  }
+
+  /// Read by hand so a playlist cached by an earlier build — which wrote
+  /// `isPremium` and no tier — still decodes, as the DEEP Premium it meant.
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    id = try container.decode(String.self, forKey: .id)
+    title = try container.decode(String.self, forKey: .title)
+    duration = try container.decode(TimeInterval.self, forKey: .duration)
+    kind = try container.decodeIfPresent(Kind.self, forKey: .kind) ?? .instrumental
+    audioURL = try container.decodeIfPresent(URL.self, forKey: .audioURL)
+    accessTier = try container.decodeIfPresent(AccessTier.self, forKey: .accessTier)
+      ?? AccessTier(wire: nil, isPremium: try decoder.legacyIsPremium())
+    isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked)
   }
 }
 
@@ -71,7 +91,8 @@ struct SoundCollection: Identifiable, Hashable, Codable {
   let imageURL: URL?
   /// Owning category id (from the backend). Empty for bridged/fixture content.
   var categoryId: String = ""
-  var isPremium: Bool = false
+  /// Which membership opens the collection — and so every track in it.
+  var accessTier: AccessTier = .free
   /// The server's verdict for the listener who fetched it; `nil` when it never
   /// said. Optional for the same cache-compatibility reason as the track's.
   var isLocked: Bool? = nil
@@ -84,7 +105,7 @@ struct SoundCollection: Identifiable, Hashable, Codable {
     palette: ArtworkPalette,
     imageURL: URL?,
     categoryId: String = "",
-    isPremium: Bool = false,
+    accessTier: AccessTier = .free,
     isLocked: Bool? = nil,
     tracks: [SoundTrack]
   ) {
@@ -94,9 +115,29 @@ struct SoundCollection: Identifiable, Hashable, Codable {
     self.palette = palette
     self.imageURL = imageURL
     self.categoryId = categoryId
-    self.isPremium = isPremium
+    self.accessTier = accessTier
     self.isLocked = isLocked
     self.tracks = tracks
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case id, title, subtitle, palette, imageURL, categoryId, accessTier, isLocked, tracks
+  }
+
+  /// Read by hand for the same reason as `SoundTrack`'s: a cached blob from an
+  /// earlier build carries `isPremium` instead of a tier.
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    id = try container.decode(String.self, forKey: .id)
+    title = try container.decode(String.self, forKey: .title)
+    subtitle = try container.decode(String.self, forKey: .subtitle)
+    palette = try container.decode(ArtworkPalette.self, forKey: .palette)
+    imageURL = try container.decodeIfPresent(URL.self, forKey: .imageURL)
+    categoryId = try container.decodeIfPresent(String.self, forKey: .categoryId) ?? ""
+    accessTier = try container.decodeIfPresent(AccessTier.self, forKey: .accessTier)
+      ?? AccessTier(wire: nil, isPremium: try decoder.legacyIsPremium())
+    isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked)
+    tracks = try container.decode([SoundTrack].self, forKey: .tracks)
   }
 
   var trackCount: Int { tracks.count }

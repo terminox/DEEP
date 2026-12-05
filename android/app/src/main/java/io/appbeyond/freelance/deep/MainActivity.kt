@@ -219,15 +219,16 @@ class MainActivity : ComponentActivity() {
               onOpenCollection = actions.openCollection,
               // Through the gate, like a collection's own Play: only what this
               // listener may hear is queued, and nothing to hear opens the
-              // DEEP Premium invitation on Home's stack instead.
+              // membership invitation on Home's stack instead.
               onPlayCollection = { collection ->
-                val queue = PremiumGate.playable(collection, dependencies.premiumAccess.hasPremium.value)
+                val member = dependencies.premiumAccess.tier.value
+                val queue = PremiumGate.playable(collection, member)
                 if (collection.tracks.isEmpty()) {
                   // Nothing in it at all: nothing to play, nothing to sell.
                 } else if (queue.isNotEmpty()) {
                   dependencies.soundPlayer.playFrom(queue, 0)
                 } else {
-                  actions.openPaywall(PaywallSource.LockedSound)
+                  actions.openPaywall(PaywallSource.LockedSound(PremiumGate.paywallTier(collection.queue(), member)))
                 }
               },
               onOpenCollectionList = actions.openCollectionList,

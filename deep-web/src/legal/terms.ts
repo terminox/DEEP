@@ -5,7 +5,7 @@ import { site, type Localized } from './document.ts'
 export const terms: Localized = {
   en: {
     title: 'Terms of Service',
-    updated: 'Last updated: 14 November 2026',
+    updated: 'Last updated: 5 December 2026',
     intro: `These terms are an agreement between you and ${site.operator}, who runs DEEP. By creating an account or using DEEP, you accept them.`,
     sections: [
       {
@@ -34,9 +34,9 @@ export const terms: Localized = {
         ],
       },
       {
-        heading: 'DEEP Premium',
+        heading: 'DEEP Premium and DEEP Supporter',
         bullets: [
-          'DEEP Premium is an optional subscription, where available on your platform. Price and billing period are shown before you confirm.',
+          'DEEP Premium and DEEP Supporter are optional subscriptions, where available on your platform. DEEP Supporter unlocks the content marked for Supporters; DEEP Premium unlocks that and everything else. Price and billing period are shown before you confirm.',
           'A subscription renews automatically until you cancel. You are charged through your Apple or Google account within 24 hours before each period ends.',
           'A free trial, if offered, turns into a paid subscription when it ends unless you cancel at least 24 hours before.',
           'Cancel at any time in your Apple or Google account settings. You keep access until the paid period ends. Deleting your DEEP account does not cancel a subscription.',
@@ -83,7 +83,7 @@ export const terms: Localized = {
   },
   th: {
     title: 'ข้อกำหนดการใช้งาน',
-    updated: 'ปรับปรุงล่าสุด: 14 พฤศจิกายน 2569',
+    updated: 'ปรับปรุงล่าสุด: 5 ธันวาคม 2569',
     intro: `ข้อกำหนดนี้เป็นข้อตกลงระหว่างคุณกับ ${site.operator} ผู้ดำเนินการ DEEP เมื่อคุณสร้างบัญชีหรือใช้ DEEP ถือว่าคุณยอมรับข้อกำหนดนี้`,
     sections: [
       {
@@ -112,9 +112,9 @@ export const terms: Localized = {
         ],
       },
       {
-        heading: 'DEEP Premium',
+        heading: 'DEEP Premium and DEEP Supporter',
         bullets: [
-          'DEEP Premium เป็นการสมัครสมาชิกที่เลือกได้ เมื่อเปิดให้บริการบนแพลตฟอร์มของคุณ ราคาและรอบการเรียกเก็บเงินจะแสดงก่อนที่คุณจะยืนยัน',
+          'DEEP Premium และ DEEP Supporter เป็นการสมัครสมาชิกที่เลือกได้ เมื่อเปิดให้บริการบนแพลตฟอร์มของคุณ DEEP Supporter ปลดล็อกเนื้อหาสำหรับ Supporter ส่วน DEEP Premium ปลดล็อกเนื้อหานั้นและทุกอย่างที่เหลือ ราคาและรอบการเรียกเก็บเงินจะแสดงก่อนที่คุณจะยืนยัน',
           'การสมัครสมาชิกจะต่ออายุอัตโนมัติจนกว่าคุณจะยกเลิก โดยเรียกเก็บผ่านบัญชี Apple หรือ Google ของคุณภายใน 24 ชั่วโมงก่อนสิ้นสุดแต่ละรอบ',
           'ช่วงทดลองใช้ฟรี หากมี จะเปลี่ยนเป็นการสมัครแบบชำระเงินเมื่อสิ้นสุด เว้นแต่คุณจะยกเลิกอย่างน้อย 24 ชั่วโมงก่อนหน้า',
           'ยกเลิกได้ทุกเมื่อในการตั้งค่าบัญชี Apple หรือ Google ของคุณ คุณยังใช้งานได้จนสิ้นสุดรอบที่ชำระแล้ว การลบบัญชี DEEP ไม่ได้ยกเลิกการสมัครสมาชิก',

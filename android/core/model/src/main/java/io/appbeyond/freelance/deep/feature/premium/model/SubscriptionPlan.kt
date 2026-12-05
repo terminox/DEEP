@@ -4,7 +4,8 @@ import java.math.BigDecimal
 import java.util.Locale
 
 /**
- * A purchasable DEEP Premium plan, projected from a RevenueCat `Package` so
+ * A purchasable plan (DEEP Premium yearly or monthly, or DEEP Supporter),
+ * projected from a RevenueCat `Package` so
  * nothing above the store ever depends on the SDK.
  *
  * Ported from Deep/Deep/Features/Premium/Models/SubscriptionPlan.swift. It
@@ -16,6 +17,8 @@ import java.util.Locale
  *
  * @property id the store product id, e.g. `deep.pro.yearly` (Test Store) or
  *   `deep.pro.yearly:yearly` (Play).
+ * @property tier what the plan unlocks: [AccessTier.Premium] for the two
+ *   DEEP Premium plans, [AccessTier.Supporter] for DEEP Supporter.
  * @property displayPrice the price as the store formats it, e.g. "$91.98".
  * @property priceMicros the same price in millionths of [currencyCode], the
  *   way Play reports it — exact, so no float ever rounds a cent away.
@@ -29,6 +32,7 @@ import java.util.Locale
 data class SubscriptionPlan(
   val id: String,
   val period: Period,
+  val tier: AccessTier,
   val displayPrice: String,
   val priceMicros: Long,
   val currencyCode: String,
@@ -46,9 +50,14 @@ data class SubscriptionPlan(
   companion object {
     private const val MICROS_SCALE = 6
 
-    /** Yearly first, whatever order the offering lists them in — the paywall preselects the first. */
+    /**
+     * Premium yearly, Premium monthly, then Supporter, whatever order the
+     * offering lists them in. The paywall preselects the yearly plan.
+     */
     fun canonicalOrder(plans: List<SubscriptionPlan>): List<SubscriptionPlan> =
-      plans.filter { it.period == Period.Yearly } + plans.filter { it.period == Period.Monthly }
+      plans.sortedWith(
+        compareByDescending<SubscriptionPlan> { it.tier }.thenBy { if (it.period == Period.Yearly) 0 else 1 },
+      )
   }
 }
 

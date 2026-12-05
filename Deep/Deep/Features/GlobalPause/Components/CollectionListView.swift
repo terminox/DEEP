@@ -34,7 +34,8 @@ struct CollectionListView: View {
         SoundArtwork(palette: collection.palette, imageURL: collection.imageURL, cornerRadius: 16)
           .frame(width: 72, height: 72)
           .premiumLockBadge(
-            PremiumGate.isLocked(collection, hasPremium: premiumAccess.hasPremium),
+            PremiumGate.isLocked(collection, member: premiumAccess.tier),
+            tier: collection.accessTier,
             diameter: 22,
             inset: 5
           )

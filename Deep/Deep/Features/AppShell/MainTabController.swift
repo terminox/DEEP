@@ -332,7 +332,7 @@ final class MainTabController: UITabBarController {
     // inside a tab's tree, pauses playback on entry, and records its
     // completion — without these it would reach the environment's throwaway
     // defaults and credit nobody. `premiumAccess` rides along for the same
-    // reason: every lock (`PremiumGate`) reads its `hasPremium`, and on the
+    // reason: every lock (`PremiumGate`) reads its `tier`, and on the
     // environment default — the hermetic preview store — a paying member would
     // be shown locks everywhere. `subscriptionStore` travels with it so the
     // paywall a lock opens onto offers the real plans, and `legalLinks` so that

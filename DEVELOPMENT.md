@@ -231,9 +231,16 @@ curl -sS -X POST localhost:8080/dev/premium -H 'content-type: application/json' 
   -d '{"email":"qa-session@deep.test","active":true,"expiresInSeconds":120}'  # watch it lapse
 curl -sS -X POST localhost:8080/dev/premium -H 'content-type: application/json' \
   -d '{"email":"qa-session@deep.test","active":false}'
+curl -sS -X POST localhost:8080/dev/premium -H 'content-type: application/json' \
+  -d '{"email":"qa-session@deep.test","active":true,"tier":"SUPPORTER"}'  # DEEP Supporter
 ```
 
-`userId` works in place of `email`. The app sees the change on its next `/me`.
+`userId` works in place of `email`. `tier` is `PREMIUM` (the default) or `SUPPORTER`. The app sees
+the change on its next `/me`.
+
+Content carries a tier of its own (`accessTier`: `FREE`, `SUPPORTER` or `PREMIUM`, set in the admin).
+A Supporter member opens Supporter content; a Premium member opens both. The seed marks the
+"Hearthglow" collection Supporter and "Starfall" Premium, so both kinds of lock show locally.
 
 ### Exercise the webhook locally with a fixture
 
@@ -297,11 +304,23 @@ To drive the purchase mechanic without any store, launch a debug build with
 the in-memory store (Android's `-DeepMockSubscriptions`):
 
 ```bash
-adb shell am start -n io.appbeyond.freelance.deep.dev/io.appbeyond.freelance.deep.MainActivity \
-  --ez deep.mockSubscriptions true
+adb shell am start -n space.deeppeace.app.dev/io.appbeyond.freelance.deep.MainActivity \
+  --ez deep.mockSubscriptions true --es deep.mockSubscriptions.variant supporter
 ```
 
-It only takes on a cold start (`adb shell am force-stop io.appbeyond.freelance.deep.dev`
+The variant picks the member: `free` (the default), `supporter` (DEEP Supporter), `subscribed`
+(DEEP Premium), `supporterElsewhere` (DEEP Supporter billed by the App Store, so the app offers
+no upgrade), plus purchase and restore failures (`purchaseFails`, `restoresSupporter`, …; the
+full list is on `MockSubscriptionStore.variant`). On iOS, a Dev build launched with
+`-DeepMockSubscriptions` starts free, and `-DeepMockSubscriptions supporter` or
+`-DeepMockSubscriptions premium` starts as a member. `-DeepMockSubscriptions supporter-play` is a
+DEEP Supporter billed by Google Play: the app hides the upgrade and says to upgrade in that store.
+
+```bash
+xcrun simctl launch <udid> space.deeppeace.app.dev -DeepMockSubscriptions supporter
+```
+
+It only takes on a cold start (`adb shell am force-stop space.deeppeace.app.dev`
 first), and a release build ignores it. `POST /dev/premium` above flips the
 server's half either way; the app hears it on its next foreground.
 

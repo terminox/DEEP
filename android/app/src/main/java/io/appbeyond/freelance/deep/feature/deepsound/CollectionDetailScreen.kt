@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.appbeyond.freelance.deep.feature.premium.components.soundLockLabel
 import io.appbeyond.freelance.deep.R
 import io.appbeyond.freelance.deep.feature.deepsound.components.SoundActionButton
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundCollection
@@ -64,13 +65,14 @@ import io.appbeyond.freelance.deep.feature.deepsound.store.MockSoundLibrary
 import io.appbeyond.freelance.deep.feature.deepsound.store.SoundLibrary
 import io.appbeyond.freelance.deep.feature.playlist.store.MockPlaylistStore
 import io.appbeyond.freelance.deep.feature.playlist.store.PlaylistStore
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.LocalPremiumAccess
 import io.appbeyond.freelance.deep.feature.premium.model.KeptContent
 import io.appbeyond.freelance.deep.feature.premium.components.PremiumLockBadge
 import io.appbeyond.freelance.deep.feature.premium.components.PremiumLockSize
 import io.appbeyond.freelance.deep.feature.premium.model.PremiumGate
 import io.appbeyond.freelance.deep.feature.premium.rememberContentEpoch
-import io.appbeyond.freelance.deep.feature.premium.rememberHasPremium
+import io.appbeyond.freelance.deep.feature.premium.rememberMemberTier
 import io.appbeyond.freelance.deep.feature.premium.store.FakePremiumAccess
 import io.appbeyond.freelance.deep.feature.profile.HeaderIconButton
 import io.appbeyond.freelance.deep.shared.components.ArtworkImage
@@ -141,7 +143,7 @@ private const val TABULAR_FIGURES = "tnum"
  * shell's `BackHandler`; [onBack] is only the chevron.
  *
  * **DEEP Premium locks.** Every lock is `PremiumGate`'s, read against the
- * one premium answer ([rememberHasPremium]): a locked track wears
+ * one membership tier ([rememberMemberTier]): a locked track wears
  * [PremiumLockBadge] before its length, and Play, Shuffle and a tapped row
  * queue only what [PremiumGate.playable] lets through — never a locked sound,
  * never one whose audio the server withheld. Tapping a locked row — or one
@@ -179,12 +181,12 @@ fun CollectionDetailScreen(
   playlistStore: PlaylistStore,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
-  onOpenPaywall: () -> Unit = {},
+  onOpenPaywall: (AccessTier) -> Unit = {},
 ) {
   val playback by player.playback.collectAsStateWithLifecycle()
   val playlist by playlistStore.state.collectAsStateWithLifecycle()
   val scope = rememberCoroutineScope()
-  val hasPremium = rememberHasPremium()
+  val member = rememberMemberTier()
 
   val epoch = rememberContentEpoch()
   // The epoch the copy this screen opened with is taken to be fetched under:
@@ -207,7 +209,7 @@ fun CollectionDetailScreen(
   }
   // What this screen shows and plays: the freshest copy there is.
   val current = freshest?.value ?: collection
-  val playable = remember(current, hasPremium) { PremiumGate.playable(current, hasPremium) }
+  val playable = remember(current, member) { PremiumGate.playable(current, member) }
 
   // Keyed on the store's state so every save or removal re-reads the marks.
   val savedIds = remember(playlist, current) {
@@ -257,7 +259,7 @@ fun CollectionDetailScreen(
                 when {
                   current.tracks.isEmpty() -> Unit
                   playable.isNotEmpty() -> player.play(playable, startIndex = 0, shuffled = false)
-                  else -> onOpenPaywall()
+                  else -> onOpenPaywall(PremiumGate.paywallTier(current.queue(), member))
                 }
               },
               modifier = Modifier.weight(1f),
@@ -271,7 +273,7 @@ fun CollectionDetailScreen(
                 when {
                   current.tracks.isEmpty() -> Unit
                   playable.isNotEmpty() -> player.play(playable, startIndex = null, shuffled = true)
-                  else -> onOpenPaywall()
+                  else -> onOpenPaywall(PremiumGate.paywallTier(current.queue(), member))
                 }
               },
               modifier = Modifier.weight(1f),
@@ -286,16 +288,17 @@ fun CollectionDetailScreen(
             number = index + 1,
             track = track,
             isCurrent = playback.isCurrent(track, current),
-            isLocked = PremiumGate.isLocked(track, current, hasPremium),
+            isLocked = PremiumGate.isLocked(track, current, member),
+            lockTier = PremiumGate.tier(track, current),
             isSaved = track.id in savedIds,
             onPlay = {
               // A locked sound — or one whose audio the server withheld — never
               // starts: it opens the invitation instead. From here, keeping
               // the listener's Shuffle.
-              if (PremiumGate.canStart(track, current, hasPremium)) {
+              if (PremiumGate.canStart(track, current, member)) {
                 player.playFrom(playable, playable.indexOfFirst { it.track.id == track.id }.coerceAtLeast(0))
               } else {
-                onOpenPaywall()
+                onOpenPaywall(PremiumGate.paywallTier(track, current))
               }
             },
             onToggleSaved = { scope.launch { playlistStore.toggle(track, current) } },
@@ -433,6 +436,7 @@ private fun TrackRow(
   onToggleSaved: () -> Unit,
   modifier: Modifier = Modifier,
   isLocked: Boolean = false,
+  lockTier: AccessTier = AccessTier.Premium,
 ) {
   var menuOpen by remember { mutableStateOf(false) }
   val haptics = LocalHapticFeedback.current
@@ -472,7 +476,7 @@ private fun TrackRow(
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f),
       )
-      PremiumLockBadge(visible = isLocked, size = PremiumLockSize.Row)
+      PremiumLockBadge(visible = isLocked, size = PremiumLockSize.Row, label = soundLockLabel(lockTier))
       Text(
         text = SoundTime.clock(track.durationSeconds.toDouble()),
         style = DeepType.caption.copy(fontFeatureSettings = TABULAR_FIGURES),
@@ -532,7 +536,7 @@ private fun CollectionDetailPreview() {
 @Composable
 private fun CollectionDetailLockedPreview() {
   DeepTheme {
-    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(hasPremium = false)) {
+    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess()) {
       CollectionDetailScreen(
         collection = SoundFixtures.premiumSample,
         library = remember { MockSoundLibrary.loaded },
@@ -548,7 +552,7 @@ private fun CollectionDetailLockedPreview() {
 @Composable
 private fun CollectionDetailMemberPreview() {
   DeepTheme {
-    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(hasPremium = true)) {
+    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(AccessTier.Premium)) {
       CollectionDetailScreen(
         collection = SoundFixtures.premiumSample,
         library = remember { MockSoundLibrary.loaded },

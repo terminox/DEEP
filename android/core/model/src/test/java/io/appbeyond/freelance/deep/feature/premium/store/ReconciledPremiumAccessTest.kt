@@ -1,5 +1,6 @@
 package io.appbeyond.freelance.deep.feature.premium.store
 
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.model.DeepProduct
 import io.appbeyond.freelance.deep.feature.premium.model.ServerEntitlement
 import io.appbeyond.freelance.deep.feature.premium.model.SubscriptionState
@@ -80,9 +81,9 @@ class ReconciledPremiumAccessTest {
   @Test
   @DisplayName("Server no, store yes: unlocked")
   fun serverNoStoreYes() = runTest {
-    val access = access(store = SubscriptionState.Subscribed(DeepProduct.YEARLY))
+    val access = access(store = SubscriptionState.Subscribed(DeepProduct.YEARLY, AccessTier.Premium))
     access.adopt(ServerEntitlement.lapsed)
-    assertTrue(access.hasPremium.value)
+    assertEquals(AccessTier.Premium, access.tier.value)
   }
 
   @Test
@@ -90,7 +91,7 @@ class ReconciledPremiumAccessTest {
   fun serverYesStoreNo() = runTest {
     val access = access()
     access.adopt(ServerEntitlement.member)
-    assertTrue(access.hasPremium.value)
+    assertEquals(AccessTier.Premium, access.tier.value)
   }
 
   @Test
@@ -98,7 +99,7 @@ class ReconciledPremiumAccessTest {
   fun bothNo() = runTest {
     val access = access()
     access.adopt(ServerEntitlement.lapsed)
-    assertFalse(access.hasPremium.value)
+    assertEquals(AccessTier.Free, access.tier.value)
   }
 
   @Test
@@ -106,7 +107,7 @@ class ReconciledPremiumAccessTest {
   fun bothUnknown() = runTest {
     val access = access(store = SubscriptionState.Unknown)
     assertNull(access.server.value)
-    assertFalse(access.hasPremium.value)
+    assertEquals(AccessTier.Free, access.tier.value)
   }
 
   @Test
@@ -119,17 +120,17 @@ class ReconciledPremiumAccessTest {
 
     val relaunched = access(store = SubscriptionState.Unknown, blob = blob)
     relaunched.restore()
-    assertEquals(true, relaunched.server.value)
-    assertTrue(relaunched.hasPremium.value)
+    assertEquals(AccessTier.Premium, relaunched.server.value)
+    assertEquals(AccessTier.Premium, relaunched.tier.value)
   }
 
   @Test
   @DisplayName("An older server that sends no entitlement changes nothing")
   fun olderServerSilent() = runTest {
-    val access = access(store = SubscriptionState.Subscribed(DeepProduct.MONTHLY))
+    val access = access(store = SubscriptionState.Subscribed(DeepProduct.MONTHLY, AccessTier.Premium))
     access.adopt(null)
     assertNull(access.server.value)
-    assertTrue(access.hasPremium.value)
+    assertEquals(AccessTier.Premium, access.tier.value)
     assertEquals(0, access.flipCount)
   }
 
@@ -139,10 +140,10 @@ class ReconciledPremiumAccessTest {
   @DisplayName("Server unreachable: the store's yes stands")
   fun offlineFallsBackToStore() = runTest {
     val fetcher = ScriptedFetcher(answers = listOf(Result.failure(ScriptedFetcher.Unreachable())))
-    val access = access(store = SubscriptionState.Subscribed(DeepProduct.YEARLY), fetcher = fetcher)
+    val access = access(store = SubscriptionState.Subscribed(DeepProduct.YEARLY, AccessTier.Premium), fetcher = fetcher)
     access.refresh()
     assertEquals(1, fetcher.currentCalls)
-    assertTrue(access.hasPremium.value)
+    assertEquals(AccessTier.Premium, access.tier.value)
   }
 
   @Test
@@ -154,7 +155,7 @@ class ReconciledPremiumAccessTest {
     val fetcher = ScriptedFetcher(answers = listOf(Result.failure(ScriptedFetcher.Unreachable())))
     val access = access(fetcher = fetcher, blob = blob)
     access.refresh()
-    assertTrue(access.hasPremium.value)
+    assertEquals(AccessTier.Premium, access.tier.value)
   }
 
   @Test
@@ -169,7 +170,7 @@ class ReconciledPremiumAccessTest {
     val fresh = access(fetcher = fetcher)
     fresh.refreshIfUnanswered()
     assertEquals(1, fetcher.currentCalls)
-    assertTrue(fresh.hasPremium.value)
+    assertEquals(AccessTier.Premium, fresh.tier.value)
   }
 
   // MARK: - Identity
@@ -183,7 +184,7 @@ class ReconciledPremiumAccessTest {
     access.adopt(ServerEntitlement.member)
     access.identify(null)
     assertNull(access.server.value)
-    assertFalse(access.hasPremium.value)
+    assertEquals(AccessTier.Free, access.tier.value)
 
     val relaunched = access(blob = blob)
     relaunched.restore()
@@ -201,7 +202,7 @@ class ReconciledPremiumAccessTest {
     val next = access(blob = blob)
     next.identify("u2")
     assertNull(next.server.value)
-    assertFalse(next.hasPremium.value)
+    assertEquals(AccessTier.Free, next.tier.value)
   }
 
   @Test
@@ -214,7 +215,7 @@ class ReconciledPremiumAccessTest {
 
     val relaunched = access(blob = blob)
     relaunched.identify("u1")
-    assertTrue(relaunched.hasPremium.value)
+    assertEquals(AccessTier.Premium, relaunched.tier.value)
   }
 
   @Test
@@ -231,7 +232,7 @@ class ReconciledPremiumAccessTest {
     late.await()
     access.identify("u2")
     assertNull(access.server.value)
-    assertFalse(access.hasPremium.value)
+    assertEquals(AccessTier.Free, access.tier.value)
   }
 
   @Test
@@ -250,16 +251,16 @@ class ReconciledPremiumAccessTest {
   @DisplayName("A purchase unlocks at once, then the window expires on its own")
   fun graceWindowOpensAndExpires() = runTest {
     val access = access()
-    access.didPurchase()
-    assertTrue(access.hasPremium.value)
+    access.didPurchase(AccessTier.Premium)
+    assertEquals(AccessTier.Premium, access.tier.value)
 
     advanceTimeBy(ReconciledPremiumAccess.GRACE_WINDOW_MILLIS - 1)
     runCurrent()
-    assertTrue(access.hasPremium.value)
+    assertEquals(AccessTier.Premium, access.tier.value)
 
     advanceTimeBy(2)
     runCurrent()
-    assertFalse(access.hasPremium.value)
+    assertEquals(AccessTier.Free, access.tier.value)
   }
 
   @Test
@@ -275,7 +276,7 @@ class ReconciledPremiumAccessTest {
     val access = access(fetcher = fetcher)
     access.confirmPurchase()
     assertEquals(1, fetcher.refreshCalls)
-    assertEquals(true, access.server.value)
+    assertEquals(AccessTier.Premium, access.server.value)
     // It stopped asking the moment the server agreed: two rungs.
     assertEquals(2, fetcher.currentCalls)
   }
@@ -288,7 +289,7 @@ class ReconciledPremiumAccessTest {
     access.confirmPurchase()
     assertEquals(1, fetcher.refreshCalls)
     assertEquals(ReconciledPremiumAccess.CONFIRMATION_DELAYS_MILLIS.size, fetcher.currentCalls)
-    assertEquals(false, access.server.value)
+    assertEquals(AccessTier.Free, access.server.value)
   }
 
   @Test
@@ -296,10 +297,10 @@ class ReconciledPremiumAccessTest {
   fun newPurchaseCancelsOldLadder() = runTest {
     val fetcher = ScriptedFetcher(answers = listOf(Result.success(ServerEntitlement.lapsed)))
     val access = access(fetcher = fetcher)
-    access.didPurchase()
+    access.didPurchase(AccessTier.Premium)
     runCurrent()
     advanceTimeBy(1_500)
-    access.didPurchase()
+    access.didPurchase(AccessTier.Premium)
     advanceTimeBy(10 * 60_000)
     runCurrent()
     // One full ladder (7 rungs) plus the first's one rung before it was replaced.
@@ -313,13 +314,13 @@ class ReconciledPremiumAccessTest {
     val fetcher = ScriptedFetcher(answers = listOf(Result.success(ServerEntitlement.lapsed)))
     val access = access(fetcher = fetcher)
     access.identify("u1")
-    access.didPurchase()
+    access.didPurchase(AccessTier.Premium)
     runCurrent()
     access.identify(null)
     advanceTimeBy(10 * 60_000)
     runCurrent()
     assertEquals(0, fetcher.currentCalls)
-    assertFalse(access.hasPremium.value)
+    assertEquals(AccessTier.Free, access.tier.value)
   }
 
   // MARK: - Flip counter and content epoch
@@ -348,7 +349,7 @@ class ReconciledPremiumAccessTest {
     val access = access()
     access.adopt(ServerEntitlement.lapsed)
     val start = access.contentEpoch.value
-    access.didPurchase()
+    access.didPurchase(AccessTier.Premium)
     assertEquals(1, access.flipCount)
     assertEquals(start + 1, access.contentEpoch.value)
 
@@ -366,7 +367,7 @@ class ReconciledPremiumAccessTest {
   @DisplayName("The server's first answer, arriving under a grace window, still re-fetches")
   fun firstAnswerUnderGraceMovesEpoch() = runTest {
     val access = access()
-    access.didPurchase()
+    access.didPurchase(AccessTier.Premium)
     val before = access.contentEpoch.value
     access.adopt(ServerEntitlement.member)
     assertEquals(before + 1, access.contentEpoch.value)
@@ -375,8 +376,8 @@ class ReconciledPremiumAccessTest {
   @Test
   @DisplayName("A grace window over an already-premium member is no flip")
   fun graceOverMemberNoFlip() = runTest {
-    val access = access(store = SubscriptionState.Subscribed(DeepProduct.YEARLY))
-    access.didPurchase()
+    val access = access(store = SubscriptionState.Subscribed(DeepProduct.YEARLY, AccessTier.Premium))
+    access.didPurchase(AccessTier.Premium)
     assertEquals(0, access.flipCount)
   }
 
@@ -385,21 +386,111 @@ class ReconciledPremiumAccessTest {
   fun storeObservationFlips() = runTest {
     val store = MutableStateFlow<SubscriptionState>(SubscriptionState.None)
     val access = access(storeFlow = store)
-    store.value = SubscriptionState.Subscribed(DeepProduct.YEARLY)
+    store.value = SubscriptionState.Subscribed(DeepProduct.YEARLY, AccessTier.Premium)
     runCurrent()
-    assertTrue(access.hasPremium.value)
+    assertEquals(AccessTier.Premium, access.tier.value)
     assertEquals(1, access.flipCount)
   }
 
   // MARK: - Persistence
 
   @Test
-  @DisplayName("The remembered answer is written as {owner, active}")
+  @DisplayName("The remembered answer is written as {owner, active, tier}, active staying Premium-only")
   fun blobShape() = runTest {
     val blob = InMemoryBlobStore()
     val access = access(blob = blob)
     access.identify("u1")
     access.adopt(ServerEntitlement.member)
-    assertEquals("""{"owner":"u1","active":true}""", blob.value)
+    assertEquals("""{"owner":"u1","active":true,"tier":"PREMIUM"}""", blob.value)
+    access.adopt(ServerEntitlement.supporter)
+    assertEquals("""{"owner":"u1","active":false,"tier":"SUPPORTER"}""", blob.value)
+  }
+
+  @Test
+  @DisplayName("A blob written before tiers existed restores its active answer as DEEP Premium")
+  fun legacyBlobRestoresAsPremium() = runTest {
+    val blob = InMemoryBlobStore("""{"owner":"u1","active":true}""")
+    val access = access(blob = blob)
+    access.restore()
+    assertEquals(AccessTier.Premium, access.server.value)
+    assertEquals(AccessTier.Premium, access.tier.value)
+    val lapsed = access(blob = InMemoryBlobStore("""{"owner":"u1","active":false}"""))
+    lapsed.restore()
+    assertEquals(AccessTier.Free, lapsed.server.value)
+  }
+
+  @Test
+  @DisplayName("A remembered Supporter answer carries a relaunch as Supporter")
+  fun supporterBlobRoundTrips() = runTest {
+    val blob = InMemoryBlobStore()
+    val first = access(blob = blob)
+    first.identify("u1")
+    first.adopt(ServerEntitlement.supporter)
+    val relaunched = access(blob = blob)
+    relaunched.restore()
+    assertEquals(AccessTier.Supporter, relaunched.tier.value)
+  }
+
+  // MARK: - Tiers
+
+  @Test
+  @DisplayName("The tier is the highest any witness grants")
+  fun highestTierWins() {
+    val premiumStore = SubscriptionState.Subscribed(DeepProduct.YEARLY, AccessTier.Premium)
+    val supporterStore = SubscriptionState.Subscribed(DeepProduct.SUPPORTER_MONTHLY, AccessTier.Supporter)
+    fun resolve(server: AccessTier?, store: SubscriptionState, grace: AccessTier? = null) =
+      ReconciledPremiumAccess.resolve(server, store, grace)
+    assertEquals(AccessTier.Free, resolve(null, SubscriptionState.Unknown))
+    assertEquals(AccessTier.Supporter, resolve(AccessTier.Supporter, SubscriptionState.None))
+    assertEquals(AccessTier.Supporter, resolve(null, supporterStore))
+    assertEquals(AccessTier.Premium, resolve(AccessTier.Supporter, premiumStore))
+    assertEquals(AccessTier.Premium, resolve(AccessTier.Premium, supporterStore))
+    assertEquals(AccessTier.Supporter, resolve(AccessTier.Free, SubscriptionState.None, grace = AccessTier.Supporter))
+    assertEquals(AccessTier.Premium, resolve(AccessTier.Supporter, supporterStore, grace = AccessTier.Premium))
+  }
+
+  @Test
+  @DisplayName("Supporter to Premium is a change of tier: it counts, and content kept on every tab goes stale")
+  fun upgradeMovesContentEpoch() = runTest {
+    val store = MutableStateFlow<SubscriptionState>(SubscriptionState.Subscribed(DeepProduct.SUPPORTER_MONTHLY, AccessTier.Supporter))
+    val access = access(storeFlow = store)
+    assertEquals(AccessTier.Supporter, access.tier.value)
+    val before = access.contentEpoch.value
+    val flips = access.flipCount
+
+    store.value = SubscriptionState.Subscribed(DeepProduct.YEARLY, AccessTier.Premium)
+    runCurrent()
+
+    assertEquals(AccessTier.Premium, access.tier.value)
+    assertEquals(flips + 1, access.flipCount)
+    assertEquals(before + 1, access.contentEpoch.value)
+  }
+
+  @Test
+  @DisplayName("A downgrade from Premium to Supporter also moves the epoch")
+  fun downgradeMovesContentEpoch() = runTest {
+    val access = access()
+    access.adopt(ServerEntitlement.member)
+    val before = access.contentEpoch.value
+    access.adopt(ServerEntitlement.supporter)
+    assertEquals(AccessTier.Supporter, access.tier.value)
+    assertEquals(before + 1, access.contentEpoch.value)
+  }
+
+  @Test
+  @DisplayName("A Supporter purchase unlocks Supporter at once, and its ladder stops when the server grants Supporter")
+  fun supporterPurchaseLadder() = runTest {
+    val fetcher = ScriptedFetcher(
+      answers = listOf(Result.success(ServerEntitlement.supporter)),
+      refreshAnswer = Result.success(ServerEntitlement.lapsed),
+    )
+    val access = access(fetcher = fetcher)
+    access.didPurchase(AccessTier.Supporter)
+    assertEquals(AccessTier.Supporter, access.tier.value)
+    runCurrent()
+    advanceTimeBy(10 * 60_000)
+    runCurrent()
+    assertEquals(AccessTier.Supporter, access.server.value)
+    assertEquals(1, fetcher.currentCalls)
   }
 }

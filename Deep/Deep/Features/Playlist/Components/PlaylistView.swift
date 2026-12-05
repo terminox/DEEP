@@ -139,13 +139,13 @@ struct PlaylistView: View {
   }
 
   private func isLocked(_ entry: PlaylistEntry) -> Bool {
-    PremiumGate.isLocked(entry.track, in: entry.collection, hasPremium: premiumAccess.hasPremium)
+    PremiumGate.isLocked(entry.track, in: entry.collection, member: premiumAccess.tier)
   }
 
   /// The saved sounds this listener can play, in order. Play, Shuffle and a
   /// tapped row all queue these, so a run never carries on into a locked one.
   private var playable: [SoundQueueEntry] {
-    PremiumGate.playable(entries.map(\.queueEntry), hasPremium: premiumAccess.hasPremium)
+    PremiumGate.playable(entries.map(\.queueEntry), member: premiumAccess.tier)
   }
 
   /// Starts the whole playlist from one sound, so what follows is the rest of
@@ -156,8 +156,8 @@ struct PlaylistView: View {
   private func attemptPlay(at index: Int) {
     guard entries.indices.contains(index) else { return }
     let entry = entries[index]
-    if !PremiumGate.canStart(entry.track, in: entry.collection, hasPremium: premiumAccess.hasPremium) {
-      openPaywall(.lockedSound)
+    if !PremiumGate.canStart(entry.track, in: entry.collection, member: premiumAccess.tier) {
+      openPaywall(.lockedSound(PremiumGate.tier(of: entry.track, in: entry.collection)))
     } else {
       let queue = playable
       // Matched on the track and its origin: a queue entry carries no
@@ -175,7 +175,9 @@ struct PlaylistView: View {
     guard !entries.isEmpty else { return }
     let queue = playable
     if queue.isEmpty {
-      openPaywall(.lockedSound)
+      openPaywall(.lockedSound(
+        PremiumGate.requiredTier(toPlay: entries.map(\.queueEntry), member: premiumAccess.tier)
+      ))
     } else {
       player.play(queue, at: shuffled ? nil : 0, shuffled: shuffled)
     }

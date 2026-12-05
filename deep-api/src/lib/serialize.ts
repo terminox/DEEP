@@ -39,20 +39,21 @@ export function serializeUser(u: User) {
 // ---- DEEP Sound ----
 //
 // Every content serializer takes a REQUIRED `access` (see lib/premiumContent):
-// whether this response is the unlocked view. Locked content keeps every field
+// the highest content tier this response may open. Locked content keeps every field
 // the lock UI renders and loses only `audioUrl` (null). `isLocked` is the
 // effective answer, so the client never re-derives collection-to-track
-// inheritance; `isPremium` stays for the badge.
+// inheritance. `accessTier` is the item's own tier, for the badge; `isPremium`
+// (= accessTier != FREE) stays for store builds that predate tiers.
 
 /**
- * `collection` is the track's parent, needed because a premium collection
+ * `collection` is the track's parent, needed because a collection's tier
  * locks its free tracks. Pass null only where the parent is not at hand (an
  * admin write); a locked view then fails closed.
  */
 export function serializeTrack(
   t: SoundTrack & { lyrics?: { languageCode: string }[] },
   access: ContentAccess,
-  collection: Pick<SoundCollection, "isPremium"> | null,
+  collection: Pick<SoundCollection, "accessTier"> | null,
 ) {
   const isLocked = isTrackLocked(t, collection, access);
   return {
@@ -63,7 +64,8 @@ export function serializeTrack(
     // Withheld rather than swapped for a placeholder: the file under /media is
     // public to anyone holding the URL, so the URL is the thing we keep back.
     audioUrl: isLocked ? null : mediaUrl(t.audioPath),
-    isPremium: t.isPremium,
+    isPremium: t.accessTier !== "FREE",
+    accessTier: t.accessTier,
     isLocked,
     displayOrder: t.displayOrder,
     lyricsLanguages: (t.lyrics ?? []).map((l) => l.languageCode),
@@ -84,7 +86,8 @@ export function serializeCollection(
     subtitle: translate("SOUND_COLLECTION", c.id, "subtitle", c.subtitle),
     palette: c.palette,
     imageUrl: mediaUrl(c.imageUrl),
-    isPremium: c.isPremium,
+    isPremium: c.accessTier !== "FREE",
+    accessTier: c.accessTier,
     isLocked: isCollectionLocked(c, access),
     displayOrder: c.displayOrder,
     trackCount: c._count?.tracks ?? c.tracks?.length,
@@ -134,8 +137,8 @@ type PlaylistItemWithTrack = PlaylistItem & {
   };
 };
 
-// Anyone may keep a premium track (the catalogue is visible), but a kept row
-// withholds its URL from a non-member exactly as the shelf does.
+// Anyone may keep a locked track (the catalogue is visible), but a kept row
+// withholds its URL from a caller below its tier exactly as the shelf does.
 export function serializePlaylistItem(i: PlaylistItemWithTrack, access: ContentAccess) {
   return {
     id: i.id,
@@ -207,7 +210,8 @@ export function serializePlant(p: Plant, isLocked: boolean) {
     imageUrl: mediaUrl(p.imageUrl),
     palette: p.palette,
     displayOrder: p.displayOrder,
-    isPremium: p.isPremium,
+    isPremium: p.accessTier !== "FREE",
+    accessTier: p.accessTier,
     isLocked,
     isDefault: p.isDefault,
     isActive: p.isActive,

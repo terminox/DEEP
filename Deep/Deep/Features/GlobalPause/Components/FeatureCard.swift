@@ -41,7 +41,8 @@ struct FeatureCard: View {
           .clipShape(RoundedRectangle(cornerRadius: .card, style: .continuous))
         )
         .premiumLockBadge(
-          PremiumGate.isLocked(collection, hasPremium: premiumAccess.hasPremium),
+          PremiumGate.isLocked(collection, member: premiumAccess.tier),
+          tier: collection.accessTier,
           inset: 12
         )
 
@@ -83,9 +84,11 @@ struct FeatureCard: View {
     Button {
       // Through the gate, like a collection's own Play: only what this
       // listener may hear is queued, and nothing to hear opens the invitation.
-      let queue = PremiumGate.playable(collection, hasPremium: premiumAccess.hasPremium)
+      let queue = PremiumGate.playable(collection, member: premiumAccess.tier)
       if queue.isEmpty {
-        openPaywall(.lockedSound)
+        openPaywall(.lockedSound(
+          PremiumGate.requiredTier(toPlay: collection, member: premiumAccess.tier)
+        ))
       } else {
         player.play(queue, at: 0)
       }

@@ -24,7 +24,12 @@ struct PlaylistTrackRow: View {
           cornerRadius: 14
         )
         .frame(width: 56, height: 56)
-        .premiumLockBadge(isLocked, diameter: 20, inset: 4)
+        .premiumLockBadge(
+          isLocked,
+          tier: PremiumGate.tier(of: entry.track, in: entry.collection),
+          diameter: 20,
+          inset: 4
+        )
 
         VStack(alignment: .leading, spacing: 3) {
           Text(entry.track.title)

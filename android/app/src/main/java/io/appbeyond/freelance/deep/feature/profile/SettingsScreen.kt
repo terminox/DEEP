@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.appbeyond.freelance.deep.feature.premium.store.MockSubscriptionStore
+import io.appbeyond.freelance.deep.feature.premium.model.PremiumUpgrade
 import io.appbeyond.freelance.deep.BuildConfig
 import io.appbeyond.freelance.deep.config.AppConfig
 import io.appbeyond.freelance.deep.R
@@ -53,6 +55,7 @@ import io.appbeyond.freelance.deep.feature.onboarding.store.AccountStore
 import io.appbeyond.freelance.deep.feature.onboarding.store.MockAccountStore
 import io.appbeyond.freelance.deep.feature.onboarding.store.MockOnboardingProgressStore
 import io.appbeyond.freelance.deep.feature.onboarding.store.OnboardingProgressStore
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.LocalPremiumAccess
 import io.appbeyond.freelance.deep.feature.premium.LocalSubscriptionStore
 import io.appbeyond.freelance.deep.feature.premium.model.DeepProduct
@@ -146,10 +149,13 @@ private enum class RestorePhase { Idle, Working, Restored, Failed }
  * Deliberate gaps against iOS, each a product decision rather than an
  * omission:
  * - **Upgrade to DEEP Premium** shows only when [onUpgrade] is handed in
- *   (the shell pushes the paywall with it), and only once the store has
- *   answered "none" and nothing else says premium — an unknown store would
- *   put "Upgrade" over a chip still reading "Checking…", and offer a paying
- *   member what they already have.
+ *   (the shell pushes the paywall with it), only once the store has
+ *   answered, and only below DEEP Premium: the free plan, or a DEEP
+ *   Supporter member, whose paywall then offers the Premium plans. An
+ *   unknown store would put "Upgrade" over a chip still reading "Checking…".
+ *   Never for a Supporter another store bills
+ *   ([PremiumUpgrade.isBilledElsewhere]): Play can't replace that
+ *   subscription, so they upgrade where they subscribed and keep Manage.
  * - **Both exits reset onboarding and every account store** (practice journal,
  *   listen queue, garden, heart ledger, continuity day, and the daily reminder —
  *   [resetAccountState]); the playlist and the player are cleared by
@@ -205,8 +211,12 @@ fun SettingsScreen(
   val premiumAccess = LocalPremiumAccess.current
   val storeStatus by subscriptionStore.status.collectAsStateWithLifecycle()
   val storeManagement by subscriptionStore.management.collectAsStateWithLifecycle()
-  val hasPremium by premiumAccess.hasPremium.collectAsStateWithLifecycle()
+  val member by premiumAccess.tier.collectAsStateWithLifecycle()
   val serverEntitlement by premiumAccess.entitlement.collectAsStateWithLifecycle()
+  val storeSupporter by subscriptionStore.activeSupporter.collectAsStateWithLifecycle()
+  // DEEP Premium can't be sold over a Supporter subscription another store
+  // bills; that member upgrades there, and keeps Manage here.
+  val isBilledElsewhere = PremiumUpgrade.isBilledElsewhere(member, storeSupporter, serverEntitlement)
   val uriHandler = LocalUriHandler.current
   val packageName = LocalContext.current.packageName
   var restorePhase by remember { mutableStateOf(RestorePhase.Idle) }
@@ -298,7 +308,8 @@ fun SettingsScreen(
           subscriptionStore.restore()
           // Confirmed with the server the way a purchase is, so the audio it
           // withholds is released without waiting for the next foreground.
-          if (subscriptionStore.status.value.isSubscribed) premiumAccess.didPurchase()
+          val restored = subscriptionStore.status.value
+          if (restored.isSubscribed) premiumAccess.didPurchase(restored.tier)
         }
         restorePhase = RestorePhase.Restored
       } catch (cancelled: CancellationException) {
@@ -333,7 +344,7 @@ fun SettingsScreen(
           .padding(top = Dp.rhythm, bottom = SCROLL_BOTTOM_INSET + LocalMiniPlayerClearance.current),
         verticalArrangement = Arrangement.spacedBy(Dp.rhythm),
       ) {
-        IdentityHeader(account, plan = PlanLabel.of(storeStatus, hasPremium))
+        IdentityHeader(account, plan = PlanLabel.of(storeStatus, member))
 
         SettingsSection(title = stringResource(R.string.settings_section_preferences)) {
           SettingsRow(
@@ -357,16 +368,21 @@ fun SettingsScreen(
         }
 
         MembershipSection(
-          // Only once the store has said there is nothing — Unknown would put
-          // "Upgrade" above a chip still reading "Checking…", and offer a
-          // paying member what they already have.
+          // Only once the store has answered — Unknown would put "Upgrade"
+          // above a chip still reading "Checking…" — and only while there is
+          // a higher tier to offer here: the free plan, or DEEP Supporter
+          // billed by Play or granted, never a member who already holds DEEP
+          // Premium.
           // And only in a build with a store to buy from: without one the
           // invitation could only say Google Play can't be reached (decided
           // with the onboarding step — OnboardingNavigator.afterSignUp).
           onUpgrade = onUpgrade.takeIf {
-            subscriptionStore.isAvailable && storeStatus == SubscriptionState.None && !hasPremium
+            subscriptionStore.isAvailable &&
+              storeStatus != SubscriptionState.Unknown &&
+              member != AccessTier.Premium &&
+              !isBilledElsewhere
           },
-          onManage = if (hasPremium && management != null) ::manageSubscription else null,
+          onManage = if (member != AccessTier.Free && management != null) ::manageSubscription else null,
           restorePhase = restorePhase,
           onRestore = ::restorePurchases,
         )
@@ -649,6 +665,7 @@ private fun PlanChip(plan: PlanLabel, modifier: Modifier = Modifier) {
       PlanLabel.PremiumYearly -> R.string.settings_plan_premium_yearly
       PlanLabel.PremiumMonthly -> R.string.settings_plan_premium_monthly
       PlanLabel.Premium -> R.string.settings_plan_premium
+      PlanLabel.Supporter -> R.string.settings_plan_supporter
       PlanLabel.Free -> R.string.settings_free_plan
       PlanLabel.Checking -> R.string.settings_plan_checking
     },
@@ -699,8 +716,8 @@ private fun SettingsScreenPreview() {
 private fun SettingsScreenMemberPreview() {
   DeepTheme {
     CompositionLocalProvider(
-      LocalPremiumAccess provides FakePremiumAccess(hasPremium = true),
-      LocalSubscriptionStore provides PreviewSubscriptionStore(SubscriptionState.Subscribed(DeepProduct.YEARLY)),
+      LocalPremiumAccess provides FakePremiumAccess(AccessTier.Premium),
+      LocalSubscriptionStore provides PreviewSubscriptionStore(SubscriptionState.Subscribed(DeepProduct.YEARLY, AccessTier.Premium)),
     ) {
       Box(Modifier.fillMaxSize().background(Color.moonCream)) {
         SettingsScreen(
@@ -713,6 +730,60 @@ private fun SettingsScreenMemberPreview() {
           onOpenLanguage = {},
           onOpenReminder = {},
           onBack = {},
+        )
+      }
+    }
+  }
+}
+
+@Preview(showBackground = true, name = "Settings — DEEP Supporter member, with the upgrade")
+@Composable
+private fun SettingsScreenSupporterPreview() {
+  DeepTheme {
+    CompositionLocalProvider(
+      LocalPremiumAccess provides FakePremiumAccess(AccessTier.Supporter),
+      LocalSubscriptionStore provides PreviewSubscriptionStore(
+        SubscriptionState.Subscribed(DeepProduct.SUPPORTER_MONTHLY, AccessTier.Supporter),
+      ),
+    ) {
+      Box(Modifier.fillMaxSize().background(Color.moonCream)) {
+        SettingsScreen(
+          accountStore = MockAccountStore.emailUser,
+          onboardingStore = MockOnboardingProgressStore.fresh,
+          language = AppLanguage.English,
+          reminder = DailyReminder.initial,
+          flushBeforeLogOut = { true },
+          resetAccountState = {},
+          onOpenLanguage = {},
+          onOpenReminder = {},
+          onBack = {},
+          onUpgrade = {},
+        )
+      }
+    }
+  }
+}
+
+@Preview(showBackground = true, name = "Settings — DEEP Supporter billed by the App Store: Manage, no upgrade")
+@Composable
+private fun SettingsScreenSupporterElsewherePreview() {
+  DeepTheme {
+    CompositionLocalProvider(
+      LocalPremiumAccess provides FakePremiumAccess(AccessTier.Supporter),
+      LocalSubscriptionStore provides remember { MockSubscriptionStore.supporterElsewhere },
+    ) {
+      Box(Modifier.fillMaxSize().background(Color.moonCream)) {
+        SettingsScreen(
+          accountStore = MockAccountStore.emailUser,
+          onboardingStore = MockOnboardingProgressStore.fresh,
+          language = AppLanguage.English,
+          reminder = DailyReminder.initial,
+          flushBeforeLogOut = { true },
+          resetAccountState = {},
+          onOpenLanguage = {},
+          onOpenReminder = {},
+          onBack = {},
+          onUpgrade = {},
         )
       }
     }

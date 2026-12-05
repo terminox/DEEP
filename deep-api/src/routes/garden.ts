@@ -44,7 +44,7 @@ async function gardenPayload(
     // the moment their membership lapsed. Premium plants are chosen, never
     // assigned.
     const fallback = await prisma.plant.findFirst({
-      where: { isActive: true, isDefault: true, isPremium: false },
+      where: { isActive: true, isDefault: true, accessTier: "FREE" },
       orderBy: { displayOrder: "asc" },
       select: { id: true },
     });
@@ -140,7 +140,7 @@ export async function gardenRoutes(app: FastifyInstance) {
     // handling changes. Let through a member, or anyone already holding
     // progress on this plant (grandfathered: switching away and back after a
     // lapse must keep working).
-    if (plant.isPremium) {
+    if (plant.accessTier !== "FREE") {
       const [access, progress] = await Promise.all([
         requestContentAccess(req),
         prisma.userPlantProgress.findUnique({

@@ -5,7 +5,7 @@ import { site, type Localized } from './document.ts'
 export const deleteAccount: Localized = {
   en: {
     title: 'Delete your DEEP account',
-    updated: 'Last updated: 14 November 2026',
+    updated: 'Last updated: 5 December 2026',
     intro: 'You can delete your DEEP account and its data at any time, with or without the app.',
     sections: [
       {
@@ -38,7 +38,7 @@ export const deleteAccount: Localized = {
         ],
       },
       {
-        heading: 'If you subscribe to DEEP Premium',
+        heading: 'If you subscribe to DEEP Premium or DEEP Supporter',
         paragraphs: [
           'Deleting your account does not cancel a subscription. Cancel it first in your Apple or Google account settings, or you may still be charged.',
         ],
@@ -47,7 +47,7 @@ export const deleteAccount: Localized = {
   },
   th: {
     title: 'ลบบัญชี DEEP ของคุณ',
-    updated: 'ปรับปรุงล่าสุด: 14 พฤศจิกายน 2569',
+    updated: 'ปรับปรุงล่าสุด: 5 ธันวาคม 2569',
     intro: 'คุณลบบัญชี DEEP และข้อมูลได้ทุกเมื่อ ไม่ว่าจะมีแอปอยู่หรือไม่',
     sections: [
       {
@@ -76,7 +76,7 @@ export const deleteAccount: Localized = {
         ],
       },
       {
-        heading: 'หากคุณสมัคร DEEP Premium',
+        heading: 'หากคุณสมัคร DEEP Premium หรือ DEEP Supporter',
         paragraphs: ['การลบบัญชีไม่ได้ยกเลิกการสมัครสมาชิก โปรดยกเลิกในการตั้งค่าบัญชี Apple หรือ Google ก่อน มิฉะนั้นอาจยังถูกเรียกเก็บเงิน'],
       },
     ],

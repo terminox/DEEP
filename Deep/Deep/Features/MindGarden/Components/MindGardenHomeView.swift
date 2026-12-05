@@ -122,7 +122,7 @@ struct MindGardenHomeView: View {
   }
 
   private var isPassportLocked: Bool {
-    PremiumGate.isGrowthPassportLocked(hasPremium: premiumAccess.hasPremium)
+    PremiumGate.isGrowthPassportLocked(member: premiumAccess.tier)
   }
 
   /// Mirrors the growth card's geometry — salutation lines, the halo's circle

@@ -10,7 +10,8 @@ import {
   updateCollection,
   uploadMedia,
 } from '../api/endpoints'
-import { PALETTES, type Collection, type Palette } from '../api/types'
+import { PALETTES, type AccessTier, type Collection, type Palette } from '../api/types'
+import { AccessBadge, AccessTierField } from '../components/AccessTier'
 import { apiErrorMessage } from '../api/errors'
 import { moveItem } from '../lib/reorder'
 import { PaletteSwatch } from '../components/PaletteSwatch'
@@ -23,7 +24,7 @@ type FormState = {
   subtitle: string
   palette: Palette
   imageUrl: string
-  isPremium: boolean
+  accessTier: AccessTier
 }
 
 const emptyForm = (categoryId: string): FormState => ({
@@ -32,7 +33,7 @@ const emptyForm = (categoryId: string): FormState => ({
   subtitle: '',
   palette: 'tide',
   imageUrl: '',
-  isPremium: false,
+  accessTier: 'FREE',
 })
 
 function CollectionsPage() {
@@ -87,7 +88,7 @@ function CollectionsPage() {
       subtitle: c.subtitle,
       palette: c.palette,
       imageUrl: c.imageUrl ?? '',
-      isPremium: c.isPremium,
+      accessTier: c.accessTier,
     })
   }
 
@@ -100,7 +101,7 @@ function CollectionsPage() {
         subtitle: form.subtitle,
         palette: form.palette,
         imageUrl: form.imageUrl.trim() ? form.imageUrl.trim() : undefined,
-        isPremium: form.isPremium,
+        accessTier: form.accessTier,
       }
       if (editingId) {
         await updateCollection(editingId, payload)
@@ -220,15 +221,10 @@ function CollectionsPage() {
                 placeholder: 'https://…',
               }}
             />
-            <div className="field checkbox-field">
-              <input
-                id="isPremium"
-                type="checkbox"
-                checked={form.isPremium}
-                onChange={(e) => setForm({ ...form, isPremium: e.target.checked })}
-              />
-              <label htmlFor="isPremium">Premium</label>
-            </div>
+            <AccessTierField
+              value={form.accessTier}
+              onChange={(accessTier) => setForm({ ...form, accessTier })}
+            />
             <div className="form-actions">
               <button className="btn" type="submit" disabled={save.isPending}>
                 {editingId ? 'Save changes' : 'Create collection'}
@@ -274,7 +270,7 @@ function CollectionsPage() {
                 <th>Category</th>
                 <th>Palette</th>
                 <th>Tracks</th>
-                <th>Premium</th>
+                <th>Access</th>
                 <th style={{ width: 300 }}>Actions</th>
               </tr>
             </thead>
@@ -295,10 +291,10 @@ function CollectionsPage() {
                   </td>
                   <td className="muted">{c.trackCount}</td>
                   <td>
-                    {c.isPremium ? (
-                      <span className="badge badge-premium">Premium</span>
-                    ) : (
+                    {c.accessTier === 'FREE' ? (
                       <span className="muted">Free</span>
+                    ) : (
+                      <AccessBadge tier={c.accessTier} />
                     )}
                   </td>
                   <td>

@@ -66,7 +66,7 @@ async function resolveCreditPlant(
   if (user?.selectedPlantId) return user.selectedPlantId;
 
   const fallback = await tx.plant.findFirst({
-    where: { isActive: true, isDefault: true, isPremium: false },
+    where: { isActive: true, isDefault: true, accessTier: "FREE" },
     orderBy: { displayOrder: "asc" },
     select: { id: true },
   });

@@ -7,7 +7,6 @@ import com.revenuecat.purchases.CustomerInfo
 import com.revenuecat.purchases.DangerousSettings
 import com.revenuecat.purchases.LogLevel
 import com.revenuecat.purchases.Package
-import com.revenuecat.purchases.PackageType
 import com.revenuecat.purchases.PurchaseParams
 import com.revenuecat.purchases.Purchases
 import com.revenuecat.purchases.PurchasesConfiguration
@@ -22,8 +21,13 @@ import com.revenuecat.purchases.awaitPurchase
 import com.revenuecat.purchases.awaitRestore
 import com.revenuecat.purchases.interfaces.UpdatedCustomerInfoListener
 import com.revenuecat.purchases.models.Period
+import com.revenuecat.purchases.models.StoreReplacementMode
 import com.revenuecat.purchases.models.StoreProduct
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
+import io.appbeyond.freelance.deep.feature.premium.model.ActiveEntitlement
 import io.appbeyond.freelance.deep.feature.premium.model.DeepEntitlement
+import io.appbeyond.freelance.deep.feature.premium.model.DeepProduct
+import io.appbeyond.freelance.deep.feature.premium.model.PlanReplacement
 import io.appbeyond.freelance.deep.feature.premium.model.PurchaseOutcome
 import io.appbeyond.freelance.deep.feature.premium.model.SubscriptionManagement
 import io.appbeyond.freelance.deep.feature.premium.model.SubscriptionPlan
@@ -49,9 +53,12 @@ import kotlinx.coroutines.withContext
  * RevenueCat owns purchase truth (Play Billing underneath, plus receipt
  * validation and the webhook that tells deep-api). This adapter only projects
  * it into the SDK-free types above it: the current offering's packages become
- * [SubscriptionPlan]s (annual → yearly, monthly → monthly, anything else
- * left out), the `deep_premium` entitlement becomes [SubscriptionState], and
- * where it is managed becomes [SubscriptionManagement].
+ * [SubscriptionPlan]s (identified by product id: the two DEEP Premium plans
+ * and the `supporter` custom package's DEEP Supporter; a Premium product with
+ * an unfamiliar id falls back to its annual/monthly package type; anything
+ * else is left out), the entitlements become [SubscriptionState]
+ * (`deep_premium` beats `deep_supporter`, which every product carries), and
+ * where the membership behind them is managed becomes [SubscriptionManagement].
  *
  * **Identity is the DEEP user id, never the email.** The account store hands
  * it over through [identify] on sign-up, login, launch, sign-out and
@@ -114,6 +121,16 @@ class RevenueCatSubscriptionStore(
 
   /** The SDK's packages by [SubscriptionPlan.id], so a plan maps back to what is bought. */
   @Volatile private var packages: Map<String, Package> = emptyMap()
+
+  /**
+   * The active `deep_premium` and `deep_supporter` entitlements, as last
+   * applied for the expected member; null when inactive (or signed out). A
+   * Premium purchase reads them to replace a Supporter subscription on Play
+   * rather than run beside it ([PlanReplacement]).
+   */
+  @Volatile private var activePremium: ActiveEntitlement? = null
+  private val _activeSupporter = MutableStateFlow<ActiveEntitlement?>(null)
+  override val activeSupporter: StateFlow<ActiveEntitlement?> = _activeSupporter.asStateFlow()
 
   /** The DEEP user id RevenueCat should speak for, as last reported. Null means signed out. */
   @Volatile private var expectedUserId: String? = null
@@ -195,8 +212,18 @@ class RevenueCatSubscriptionStore(
     val pkg = packages[plan.id] ?: return PurchaseOutcome.Cancelled
     return withContext(Dispatchers.Main.immediate) {
       ensureIdentified(purchases)
+      // Play has no subscription groups: Premium bought over a Supporter
+      // subscription from Play must replace it, or both bill. Prorated, so
+      // the upgrade is immediate and the unused Supporter time is credited.
+      val replaced = PlanReplacement.replacedPlaySubscription(plan, activePremium, _activeSupporter.value)
+      val params = PurchaseParams.Builder(activity, pkg).apply {
+        if (replaced != null) {
+          oldProductId(replaced)
+          replacementMode(StoreReplacementMode.CHARGE_PRORATED_PRICE)
+        }
+      }.build()
       try {
-        val result = purchases.awaitPurchase(PurchaseParams.Builder(activity, pkg).build())
+        val result = purchases.awaitPurchase(params)
         apply(result.customerInfo)
         PurchaseOutcome.Purchased
       } catch (refused: PurchasesTransactionException) {
@@ -271,10 +298,24 @@ class RevenueCatSubscriptionStore(
       Log.i(TAG, "Ignored customer info for an identity this store isn't expecting.")
       return
     }
-    val entitlement = info.entitlements[DeepEntitlement.ID]
+    // The highest tier active names the membership: DEEP Premium carries
+    // both entitlements, DEEP Supporter only its own.
+    val premium = info.entitlements[DeepEntitlement.PREMIUM]?.takeIf { it.isActive }
+    val supporter = info.entitlements[DeepEntitlement.SUPPORTER]?.takeIf { it.isActive }
     setStatus(
-      if (entitlement?.isActive == true) SubscriptionState.Subscribed(entitlement.productIdentifier) else SubscriptionState.None,
+      when {
+        premium != null -> SubscriptionState.Subscribed(premium.productIdentifier, AccessTier.Premium)
+        supporter != null -> SubscriptionState.Subscribed(supporter.productIdentifier, AccessTier.Supporter)
+        else -> SubscriptionState.None
+      },
     )
+    activePremium = premium?.let { ActiveEntitlement(it.productIdentifier, it.store.name) }
+    _activeSupporter.value = supporter?.let { ActiveEntitlement(it.productIdentifier, it.store.name) }
+    // Managed where the active membership was bought; with none active, the
+    // last Premium one RevenueCat remembers, else the last Supporter one.
+    val entitlement = premium ?: supporter
+      ?: info.entitlements[DeepEntitlement.PREMIUM]
+      ?: info.entitlements[DeepEntitlement.SUPPORTER]
     _management.value = if (entitlement == null) {
       SubscriptionManagement.GooglePlay(null)
     } else {
@@ -287,6 +328,12 @@ class RevenueCatSubscriptionStore(
   }
 
   private fun setStatus(next: SubscriptionState) {
+    // No membership means nothing to replace — and a sign-out must never
+    // leave the last member's subscription for the next to replace.
+    if (next !is SubscriptionState.Subscribed) {
+      activePremium = null
+      _activeSupporter.value = null
+    }
     _status.value = next
     scope.launch {
       withContext(NonCancellable) {
@@ -309,17 +356,22 @@ class RevenueCatSubscriptionStore(
   private companion object {
     const val TAG = "RevenueCatSubscription"
 
-    /** A package as a plan, or null for a package type DEEP doesn't sell. */
+    /**
+     * A package as a plan, or null for one DEEP doesn't sell. The product id
+     * (before Play's ':') names the plan's tier and period. A product it
+     * doesn't know is dropped, whatever its package type, so nothing an
+     * offering carries is ever sold as DEEP Premium by accident.
+     */
     fun plan(pkg: Package): SubscriptionPlan? {
-      val period = when (pkg.packageType) {
-        PackageType.ANNUAL -> SubscriptionPlan.Period.Yearly
-        PackageType.MONTHLY -> SubscriptionPlan.Period.Monthly
-        else -> return null
-      }
       val product = pkg.product
+      // Only DEEP's own products: a package whose product isn't one (even a
+      // $rc_monthly or $rc_annual one) is dropped rather than sold as Premium.
+      val tier = DeepProduct.tierOf(product.id) ?: return null
+      val period = DeepProduct.planOf(product.id) ?: return null
       return SubscriptionPlan(
         id = product.id,
         period = period,
+        tier = tier,
         displayPrice = product.price.formatted,
         priceMicros = product.price.amountMicros,
         currencyCode = product.price.currencyCode,

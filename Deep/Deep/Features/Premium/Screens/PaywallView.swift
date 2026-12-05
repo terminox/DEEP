@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The one paywall. Every door opens onto this screen; only the headline and
-/// the subhead know which door it was.
+/// The one paywall. Every door opens onto this screen; the subhead knows which
+/// door it was, and the plans on offer are the ones that open what that door
+/// asked for — a step up from whatever the member already has.
 ///
 /// It is a screen, not a sheet or a cover — a place you go, pushed onto the
 /// stack from Settings and stood up as a step in the first run. One arrangement
@@ -37,17 +38,23 @@ struct PaywallView: View {
   /// Whether `loadPlans()` has returned at least once. Without it, "still
   /// loading" and "the store has nothing for us" look identical.
   @State private var hasAttemptedLoad = false
+  /// What the purchase behind the welcome beat bought. Held apart from the
+  /// selection, which re-resolves the moment the new membership narrows the
+  /// plans on offer.
+  @State private var welcomedTier: MembershipTier
 
-  /// `purchase` is injectable so a preview can open the screen already in a
-  /// state that a tap would otherwise have to produce.
+  /// `purchase` (and what it bought) is injectable so a preview can open the
+  /// screen already in a state that a tap would otherwise have to produce.
   init(
     source: PaywallSource,
     onFinish: @escaping () -> Void,
-    purchase: PurchasePhase = .idle
+    purchase: PurchasePhase = .idle,
+    welcomedTier: MembershipTier = .premium
   ) {
     self.source = source
     self.onFinish = onFinish
     _purchase = State(initialValue: purchase)
+    _welcomedTier = State(initialValue: welcomedTier)
   }
 
   // MARK: - Stage
@@ -57,36 +64,80 @@ struct PaywallView: View {
   private enum Stage: Equatable {
     case loading
     case unreachable
+    /// The store answered, but nothing it sells is a step up from here.
+    case nothingOnOffer
     case ready
     case member
     case welcoming
   }
 
   private var stage: Stage {
-    // Order matters: a completed purchase flips `isSubscribed`, which would
-    // otherwise swap the screen to the already-a-member acknowledgement instead
-    // of letting the welcome beat play.
+    // Order matters: a completed purchase raises the member's tier, which would
+    // otherwise swap the screen to the already-a-member acknowledgement (or
+    // narrow the plans) instead of letting the welcome beat play.
     if purchase == .welcoming { return .welcoming }
-    if subscriptionStore.isSubscribed { return .member }
-    if !subscriptionStore.plans.isEmpty { return .ready }
+    if upgradeIsElsewhere { return .member }
+    if PaywallOffer.isAlreadyOpen(
+      required: source.requiredTier,
+      member: memberTier,
+      namesAnItem: source.namesAnItem
+    ) { return .member }
+    if !offeredPlans.isEmpty { return .ready }
+    // Plans arrived, just none worth offering: not the store being away.
+    if !subscriptionStore.plans.isEmpty { return .nothingOnOffer }
     return hasAttemptedLoad ? .unreachable : .loading
+  }
+
+  /// A DEEP Supporter member billed by another store: the App Store can't
+  /// replace that subscription, so selling DEEP Premium here would bill twice.
+  private var upgradeIsElsewhere: Bool {
+    PaywallOffer.upgradeIsElsewhere(
+      member: memberTier,
+      storeState: subscriptionStore.status,
+      storeBilling: subscriptionStore.billing,
+      server: premiumAccess.entitlement
+    )
+  }
+
+  /// What this member already has: the store's word or the shared answer,
+  /// whichever reaches higher — so a membership the store can't see (granted
+  /// by the server) is never sold again.
+  private var memberTier: AccessTier {
+    max(AccessTier(subscriptionStore.status.tier), premiumAccess.tier)
+  }
+
+  /// Only the plans that open what this door asked for, and that are a step
+  /// up from the member's own.
+  private var offeredPlans: [SubscriptionPlan] {
+    PaywallOffer.plans(subscriptionStore.plans, required: source.requiredTier, member: memberTier)
   }
 
   /// Yearly is the preselection, without needing to be written into state: an
   /// untouched selection simply resolves to it.
   private var selectedPlan: SubscriptionPlan? {
     if let selectedPlanID,
-       let chosen = subscriptionStore.plans.first(where: { $0.id == selectedPlanID }) {
+       let chosen = offeredPlans.first(where: { $0.id == selectedPlanID }) {
       return chosen
     }
-    return subscriptionStore.plans.first(where: { $0.period == .yearly })
-      ?? subscriptionStore.plans.first
+    return offeredPlans.first(where: { $0.period == .yearly })
+      ?? offeredPlans.first
   }
 
   private var trialDays: Int? { selectedPlan?.freeTrialDays }
 
   /// Stages whose content is a few lines rather than a screenful.
   private var isShortStage: Bool { stage == .welcoming || stage == .member }
+
+  /// What DEEP Premium includes, said wherever it is true: while selling, and
+  /// in the DEEP Premium welcome. Not to a member, and not in the DEEP
+  /// Supporter welcome — Supporter doesn't open every sound.
+  private var showsBenefits: Bool {
+    switch stage {
+    case .member: return false
+    case .welcoming: return welcomedTier == .premium
+    default: return true
+    }
+  }
 
   private var isPurchasing: Bool {
     if case .purchasing = purchase { return true }
@@ -116,7 +167,7 @@ struct PaywallView: View {
     ScrollView {
       VStack(spacing: .rhythm) {
         hero
-        if stage != .member {
+        if showsBenefits {
           benefits
         }
         planBand
@@ -184,6 +235,14 @@ struct PaywallView: View {
         .foregroundStyle(.driftGrey)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
+
+      if stage == .member, upgradeIsElsewhere {
+        Text("To upgrade, use the store where you subscribed.")
+          .font(DeepType.caption)
+          .foregroundStyle(.driftGrey)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+      }
     }
     .frame(maxWidth: .infinity)
   }
@@ -192,7 +251,8 @@ struct PaywallView: View {
   /// no longer selling anything say something else.
   private var headline: LocalizedStringKey {
     switch stage {
-    case .welcoming: return "Welcome to DEEP Premium"
+    case .welcoming:
+      return welcomedTier == .supporter ? "Welcome to DEEP Supporter" : "Welcome to DEEP Premium"
     case .member: return "You're already with us"
     default: return "DEEP Premium"
     }
@@ -200,10 +260,19 @@ struct PaywallView: View {
 
   private var subhead: LocalizedStringKey {
     switch stage {
-    case .welcoming: return "Everything is open now."
+    case .welcoming:
+      // DEEP Supporter doesn't open everything, so its welcome says only
+      // what is true.
+      return welcomedTier == .supporter
+        ? "Your DEEP Supporter membership is active."
+        : "Everything is open now."
     case .member: return memberSubhead
+    // A DEEP Supporter member is here for the step up; what they already
+    // have is the thing to acknowledge.
+    case .ready where memberTier == .supporter:
+      return restore == .restored ? "Restored. Welcome back." : "Your DEEP Supporter membership is active."
     // The onboarding line names seven days, so it only claims a trial of exactly that.
-    default: return source.subhead(offersTrial: subscriptionStore.plans.contains { $0.freeTrialDays == 7 })
+    default: return source.subhead(offersTrial: offeredPlans.contains { $0.freeTrialDays == 7 })
     }
   }
 
@@ -211,10 +280,11 @@ struct PaywallView: View {
     // A restore that just landed here is what the member was waiting to be
     // told; the plan line takes over once the acknowledgement has been read.
     if restore == .restored { return "Restored. Welcome back." }
-    guard case .subscribed(let productID) = subscriptionStore.status else {
+    if memberTier == .supporter { return "Your DEEP Supporter membership is active." }
+    guard case .subscribed(let productID, .premium) = subscriptionStore.status else {
       return "Your DEEP Premium membership is active."
     }
-    switch productID {
+    switch DeepProduct.baseID(productID) {
     case DeepProduct.yearly: return "Your yearly DEEP Premium membership is active."
     case DeepProduct.monthly: return "Your monthly DEEP Premium membership is active."
     default: return "Your DEEP Premium membership is active."
@@ -223,8 +293,9 @@ struct PaywallView: View {
 
   // MARK: - Benefits
 
-  /// Constant across every door — what the membership includes doesn't depend
-  /// on where you were standing when you asked.
+  /// Constant across every door — what DEEP Premium includes doesn't depend
+  /// on where you were standing when you asked. When DEEP Supporter is on
+  /// offer too, its row says what it opens.
   private var benefits: some View {
     // Two lines, because two is what the app actually unlocks today: premium
     // sounds and premium plants. A third would have to be invented.
@@ -250,7 +321,7 @@ struct PaywallView: View {
     case .ready:
       planList
         .allowsHitTesting(!isPurchasing)
-    case .member, .welcoming:
+    case .nothingOnOffer, .member, .welcoming:
       EmptyView()
     }
   }
@@ -265,10 +336,10 @@ struct PaywallView: View {
           .foregroundStyle(.driftGrey)
       }
 
-      ForEach(subscriptionStore.plans) { plan in
+      ForEach(offeredPlans) { plan in
         PaywallPlanRow(
           plan: plan,
-          savings: plan.period == .yearly ? savings : nil,
+          savings: plan.period == .yearly && plan.tier == .premium ? savings : nil,
           // When the plans don't offer the same trial, the claim belongs to
           // the row that owns it — a banner over a plan with no trial is an
           // offer the store will not honour.
@@ -280,24 +351,24 @@ struct PaywallView: View {
     }
   }
 
-  /// The trial every plan offers, or `nil` when they differ — including when
-  /// only one of them has one, which is what the bundled StoreKit config
-  /// actually describes today.
+  /// The trial every plan on offer gives, or `nil` when they differ —
+  /// including when only one of them has one, which is what the bundled
+  /// StoreKit config actually describes today.
   private var sharedTrialDays: Int? {
-    let trials = subscriptionStore.plans.map(\.freeTrialDays)
+    let trials = offeredPlans.map(\.freeTrialDays)
     guard let first = trials.first, trials.allSatisfy({ $0 == first }) else { return nil }
     return first
   }
 
   private var savings: Double? {
-    PaywallPricing.yearlySavings(in: subscriptionStore.plans)
+    PaywallPricing.yearlySavings(in: offeredPlans)
   }
 
   /// Mirrors the real rows' geometry, so nothing jumps when the plans land.
   private var planSkeleton: some View {
     VStack(alignment: .leading, spacing: 14) {
       SkeletonTextLine(width: 96)
-      ForEach(0..<2, id: \.self) { _ in
+      ForEach(0..<PaywallOffer.expectedRowCount(required: source.requiredTier, member: memberTier), id: \.self) { _ in
         SkeletonBlock(cornerRadius: .card)
           .frame(height: 84)
       }
@@ -366,23 +437,33 @@ struct PaywallView: View {
         .foregroundStyle(.driftGrey)
         .frame(maxWidth: .infinity)
         .frame(minHeight: 56)
-    case .unreachable:
+    case .unreachable, .nothingOnOffer:
       EmptyView()
     case .ready:
+      // One title whichever plan is selected: the act doesn't change, and the
+      // trial is stated on its row and in the terms.
       RewardContinueButton(
-        ctaTitle,
+        "Subscribe",
         isBusy: isPurchasing,
-        accessibilityHint: trialDays == nil
-          ? "Subscribes to DEEP Premium"
-          : "Starts your free trial of DEEP Premium",
+        accessibilityHint: subscribeHint,
         action: buy
       )
     case .welcoming:
-      Text("Everything is open.")
-        .font(DeepType.body.weight(.medium))
-        .foregroundStyle(.deepPlum)
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: 56)
+      if welcomedTier == .supporter {
+        // The act's ground, held: "Everything is open" would be untrue.
+        // A fixed height: a colour takes all the height it is offered, and
+        // a bar that tall squeezes the centred welcome up off the screen.
+        Color.clear
+          .frame(maxWidth: .infinity)
+          .frame(height: 56)
+          .accessibilityHidden(true)
+      } else {
+        Text("Everything is open.")
+          .font(DeepType.body.weight(.medium))
+          .foregroundStyle(.deepPlum)
+          .frame(maxWidth: .infinity)
+          .frame(minHeight: 56)
+      }
     case .member:
       Button(action: onFinish) {
         Text("Done")
@@ -396,9 +477,11 @@ struct PaywallView: View {
     }
   }
 
-  private var ctaTitle: LocalizedStringKey {
-    guard let days = trialDays else { return "Subscribe" }
-    return "Start your \(days) days free"
+  private var subscribeHint: LocalizedStringKey {
+    if selectedPlan?.tier == .supporter { return "Subscribes to DEEP Supporter" }
+    return trialDays == nil
+      ? "Subscribes to DEEP Premium"
+      : "Starts your free trial of DEEP Premium"
   }
 
   private var declineControl: some View {
@@ -440,7 +523,11 @@ struct PaywallView: View {
         case .purchased:
           // Unlock now, on the store's word, and have the server confirm it
           // behind the welcome — content re-fetches when it does.
-          premiumAccess.didPurchase()
+          // What the store now reports is the truth of what was bought;
+          // the plan is the fallback while it catches up.
+          let bought = subscriptionStore.status.tier ?? plan.tier
+          welcomedTier = bought
+          premiumAccess.didPurchase(bought)
           withAnimation(.bloom) { purchase = .welcoming }
           // A beat to read the welcome, then out. No confetti.
           try? await Task.sleep(for: .seconds(1.8))
@@ -484,7 +571,7 @@ struct PaywallView: View {
       restore = subscriptionStore.isSubscribed ? .restored : .nothingFound
       // The server has to hear about it too, or the audio it withholds stays
       // withheld: confirm a restored membership the way a purchase is.
-      if subscriptionStore.isSubscribed { premiumAccess.didPurchase() }
+      if let tier = subscriptionStore.status.tier { premiumAccess.didPurchase(tier) }
       try? await Task.sleep(for: .seconds(2.5))
       if restore == .restored || restore == .nothingFound { restore = .idle }
     }
@@ -548,6 +635,36 @@ private struct CentredWhenShort: ViewModifier {
     .environment(\.legalLinks, .placeholder)
 }
 
+#Preview("Paywall — DEEP Supporter member, offered DEEP Premium") {
+  PaywallView(source: .settings) {}
+    .environment(\.subscriptionStore, MockSubscriptionStore.supporter)
+    .environment(\.legalLinks, .placeholder)
+}
+
+#Preview("Paywall — from a DEEP Supporter sound") {
+  PaywallView(source: .lockedSound(.supporter)) {}
+    .environment(\.subscriptionStore, MockSubscriptionStore.mixedTrials)
+    .environment(\.legalLinks, .placeholder)
+}
+
+#Preview("Paywall — DEEP Supporter welcome beat") {
+  PaywallView(source: .lockedSound(.supporter), onFinish: {}, purchase: .welcoming, welcomedTier: .supporter)
+    .environment(\.subscriptionStore, MockSubscriptionStore.supporter)
+    .environment(\.legalLinks, .placeholder)
+}
+
+#Preview("Paywall — DEEP Supporter member at a Supporter sound") {
+  PaywallView(source: .lockedSound(.supporter)) {}
+    .environment(\.subscriptionStore, MockSubscriptionStore.supporter)
+    .environment(\.legalLinks, .placeholder)
+}
+
+#Preview("Paywall — DEEP Supporter billed by Google Play") {
+  PaywallView(source: .settings) {}
+    .environment(\.subscriptionStore, MockSubscriptionStore.supporterOnPlay)
+    .environment(\.legalLinks, .placeholder)
+}
+
 #Preview("Paywall — already a member") {
   PaywallView(source: .settings) {}
     .environment(\.subscriptionStore, MockSubscriptionStore.subscribed)
@@ -560,8 +677,8 @@ private struct CentredWhenShort: ViewModifier {
     .environment(\.legalLinks, .placeholder)
 }
 
-#Preview("Paywall — from a locked sound") {
-  PaywallView(source: .lockedSound) {}
+#Preview("Paywall — from a DEEP Premium sound") {
+  PaywallView(source: .lockedSound(.premium)) {}
     .environment(\.subscriptionStore, MockSubscriptionStore.free)
     .environment(\.legalLinks, .placeholder)
 }

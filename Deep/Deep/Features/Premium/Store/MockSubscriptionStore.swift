@@ -31,6 +31,7 @@ final class MockSubscriptionStore: SubscriptionStore {
 
   private(set) var status: SubscriptionState
   private(set) var plans: [SubscriptionPlan]
+  let billing: MembershipBilling
 
   /// What a successful load produces. Held separately from `plans` so a
   /// fixture that starts empty still ends up with the plans it was given.
@@ -42,9 +43,11 @@ final class MockSubscriptionStore: SubscriptionStore {
     status: SubscriptionState = .none,
     plans: [SubscriptionPlan] = MockSubscriptionStore.samplePlans,
     loading: Loading = .succeeds,
-    purchasing: Purchasing = .succeeds
+    purchasing: Purchasing = .succeeds,
+    billing: MembershipBilling = .appStore
   ) {
     self.status = status
+    self.billing = billing
     self.catalogue = plans
     self.plans = loading == .succeeds ? plans : []
     self.loading = loading
@@ -68,7 +71,7 @@ final class MockSubscriptionStore: SubscriptionStore {
   func purchase(_ plan: SubscriptionPlan) async throws -> PurchaseOutcome {
     switch purchasing {
     case .succeeds:
-      status = .subscribed(productID: plan.id)
+      status = .subscribed(productID: plan.id, tier: plan.tier)
       return .purchased
     case .cancels:
       return .cancelled
@@ -88,17 +91,28 @@ final class MockSubscriptionStore: SubscriptionStore {
     locale: Locale(identifier: "en_US")
   )
 
+  /// DEEP Supporter as every fixture sells it: monthly, no trial.
+  nonisolated static let supporterPlan = plan(
+    id: DeepProduct.supporterMonthly,
+    period: .monthly,
+    tier: .supporter,
+    price: "2.99",
+    trialDays: nil
+  )
+
   nonisolated static let samplePlans: [SubscriptionPlan] = [
     plan(id: DeepProduct.yearly, period: .yearly, price: "59.99", trialDays: 7),
     plan(id: DeepProduct.monthly, period: .monthly, price: "9.99", trialDays: 7),
+    supporterPlan,
   ]
 
   /// What the bundled `Deep.storekit` actually describes today: a free trial on
-  /// the year, none on the month. The paywall must then put the claim on the
-  /// row that owns it rather than over both.
+  /// the year, none on the month or on DEEP Supporter. The paywall must then
+  /// put the claim on the row that owns it rather than over all of them.
   nonisolated static let mixedTrialPlans: [SubscriptionPlan] = [
     plan(id: DeepProduct.yearly, period: .yearly, price: "59.99", trialDays: 7),
-    plan(id: DeepProduct.monthly, period: .monthly, price: "9.99", trialDays: nil),
+    plan(id: DeepProduct.monthly, period: .monthly, price: "7.99", trialDays: nil),
+    supporterPlan,
   ]
 
   /// Builds a fixture through the same recipe the real store uses, so the mock
@@ -106,6 +120,7 @@ final class MockSubscriptionStore: SubscriptionStore {
   private nonisolated static func plan(
     id: String,
     period: SubscriptionPlan.Period,
+    tier: MembershipTier = .premium,
     price: String,
     trialDays: Int?
   ) -> SubscriptionPlan {
@@ -116,6 +131,7 @@ final class MockSubscriptionStore: SubscriptionStore {
     return SubscriptionPlan(
       id: id,
       period: period,
+      tier: tier,
       displayPrice: displayPrice,
       price: amount,
       currency: currency,
@@ -135,7 +151,45 @@ extension MockSubscriptionStore {
   static var free: MockSubscriptionStore { MockSubscriptionStore(status: .none) }
 
   static var subscribed: MockSubscriptionStore {
-    MockSubscriptionStore(status: .subscribed(productID: DeepProduct.yearly))
+    MockSubscriptionStore(status: .subscribed(productID: DeepProduct.yearly, tier: .premium))
+  }
+
+  /// A DEEP Supporter member: Supporter content open, DEEP Premium on offer.
+  static var supporter: MockSubscriptionStore {
+    MockSubscriptionStore(
+      status: .subscribed(productID: DeepProduct.supporterMonthly, tier: .supporter),
+      plans: MockSubscriptionStore.mixedTrialPlans
+    )
+  }
+
+  /// A DEEP Supporter member billed by Google Play: the App Store can't sell
+  /// them the step up.
+  static var supporterOnPlay: MockSubscriptionStore {
+    MockSubscriptionStore(
+      status: .subscribed(productID: "deep.supporter.monthly:monthly", tier: .supporter),
+      plans: MockSubscriptionStore.mixedTrialPlans,
+      billing: .elsewhere
+    )
+  }
+
+  /// The store the `-DeepMockSubscriptions` launch argument swaps in. The word
+  /// after it picks who the member is — `supporter`, `supporter-play` (billed
+  /// by Google Play) or `premium` — and anything else (or nothing) starts on
+  /// the free plan, with the plans the bundled StoreKit config describes.
+  static func launchVariant(arguments: [String]) -> MockSubscriptionStore {
+    guard let flag = arguments.firstIndex(of: "-DeepMockSubscriptions"),
+          arguments.indices.contains(flag + 1)
+    else { return .mixedTrials }
+    switch arguments[flag + 1] {
+    case "supporter": return .supporter
+    case "supporter-play": return .supporterOnPlay
+    case "premium":
+      return MockSubscriptionStore(
+        status: .subscribed(productID: DeepProduct.yearly, tier: .premium),
+        plans: MockSubscriptionStore.mixedTrialPlans
+      )
+    default: return .mixedTrials
+    }
   }
 
   /// Only one plan carries a trial, as the real StoreKit config has it.

@@ -303,7 +303,7 @@ class AppDependencies(context: Context) {
     // The listener's Repeat choice: the phone's, like the language, so it
     // outlives a log out — iOS keeps it in `UserDefaults`.
     settings = DataStoreBlobStore(context.applicationContext, "deep.sound"),
-    hasPremium = { premiumAccess.hasPremium.value },
+    memberTier = { premiumAccess.tier.value },
   )
 
   private val soundService: SoundService = retrofit.create(SoundService::class.java)

@@ -1,5 +1,6 @@
 package io.appbeyond.freelance.deep.feature.deepsound
 
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundCollection
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTrack
 import io.appbeyond.freelance.deep.feature.deepsound.model.TrackKind
@@ -58,11 +59,11 @@ object SoundFixtures {
     palette = "tide",
     imageUrl = null,
     categoryId = "fixture-sleep",
-    isPremium = true,
+    accessTier = AccessTier.Premium,
     tracks = listOf(
-      track("fixture-low-water", "Low Water", minutes = 8, seconds = 12, isPremium = true),
-      track("fixture-silver-swell", "Silver Swell", minutes = 7, seconds = 40, isPremium = true),
-      track("fixture-night-shore", "Night Shore", minutes = 9, seconds = 5, isPremium = true),
+      track("fixture-low-water", "Low Water", minutes = 8, seconds = 12, accessTier = AccessTier.Premium),
+      track("fixture-silver-swell", "Silver Swell", minutes = 7, seconds = 40, accessTier = AccessTier.Premium),
+      track("fixture-night-shore", "Night Shore", minutes = 9, seconds = 5, accessTier = AccessTier.Premium),
     ),
   )
 
@@ -72,6 +73,6 @@ object SoundFixtures {
     minutes: Int,
     seconds: Int,
     kind: TrackKind = TrackKind.Instrumental,
-    isPremium: Boolean = false,
-  ) = SoundTrack(id = id, title = title, durationSeconds = minutes * 60 + seconds, kind = kind, isPremium = isPremium)
+    accessTier: AccessTier = AccessTier.Free,
+  ) = SoundTrack(id = id, title = title, durationSeconds = minutes * 60 + seconds, kind = kind, accessTier = accessTier)
 }

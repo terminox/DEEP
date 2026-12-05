@@ -11,11 +11,25 @@ enum SoundLibrary {
     subtitle: "Slow water under a quiet moon",
     palette: .tide,
     imageURL: URL(string: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=600&q=80"),
-    isPremium: true,
+    accessTier: .premium,
     tracks: [
-      SoundTrack(title: "Low Water", duration: 8 * 60 + 12, isPremium: true),
-      SoundTrack(title: "Silver Swell", duration: 7 * 60 + 40, isPremium: true),
-      SoundTrack(title: "Night Shore", duration: 9 * 60 + 5, isPremium: true),
+      SoundTrack(title: "Low Water", duration: 8 * 60 + 12, accessTier: .premium),
+      SoundTrack(title: "Silver Swell", duration: 7 * 60 + 40, accessTier: .premium),
+      SoundTrack(title: "Night Shore", duration: 9 * 60 + 5, accessTier: .premium),
+    ]
+  )
+
+  /// A DEEP Supporter collection, for previews and tests: open to DEEP
+  /// Supporter and DEEP Premium alike. Not on any shelf either.
+  static let supporterSample = SoundCollection(
+    title: "Ember Hours",
+    subtitle: "A low fire, late in the evening",
+    palette: .ember,
+    imageURL: nil,
+    accessTier: .supporter,
+    tracks: [
+      SoundTrack(title: "Banked Coals", duration: 6 * 60 + 30),
+      SoundTrack(title: "Long Glow", duration: 8 * 60 + 2),
     ]
   )
 

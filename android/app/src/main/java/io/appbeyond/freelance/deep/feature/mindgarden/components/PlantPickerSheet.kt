@@ -69,11 +69,13 @@ import io.appbeyond.freelance.deep.feature.mindgarden.store.GardenStore.PlantCat
 import io.appbeyond.freelance.deep.feature.mindgarden.store.PlantSwitchFailure
 import io.appbeyond.freelance.deep.feature.onboarding.components.FilledCheckMark
 import io.appbeyond.freelance.deep.feature.onboarding.components.HollowMark
+import io.appbeyond.freelance.deep.feature.premium.components.plantLockLabel
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.components.PremiumLockCorner
 import io.appbeyond.freelance.deep.feature.premium.components.PremiumLockSize
 import io.appbeyond.freelance.deep.feature.premium.model.PaywallSource
 import io.appbeyond.freelance.deep.feature.premium.model.PremiumGate
-import io.appbeyond.freelance.deep.feature.premium.rememberHasPremium
+import io.appbeyond.freelance.deep.feature.premium.rememberMemberTier
 import io.appbeyond.freelance.deep.shared.components.AtmosphereBackground
 import io.appbeyond.freelance.deep.shared.components.PlantGrowthHalo
 import io.appbeyond.freelance.deep.shared.components.SkeletonBlock
@@ -209,8 +211,8 @@ fun PlantPickerSheet(
   val scope = rememberCoroutineScope()
   val haptics = LocalHapticFeedback.current
   val state by garden.state.collectAsStateWithLifecycle()
-  val hasPremium = rememberHasPremium()
-  fun isLocked(plant: Plant) = PremiumGate.isLocked(plant, growingId = state.plant?.id, hasPremium = hasPremium)
+  val member = rememberMemberTier()
+  fun isLocked(plant: Plant) = PremiumGate.isLocked(plant, growingId = state.plant?.id, member = member)
 
   // The plant the bar would grow. Null until something is tapped — which reads
   // as the plant already growing, so the sheet opens marked correctly even when
@@ -237,7 +239,7 @@ fun PlantPickerSheet(
       // A locked plant is shown, never staged: asked for, so the invitation
       // is earned.
       if (isLocked(plant)) {
-        onOpenPaywall(PaywallSource.LockedPlant)
+        onOpenPaywall(PaywallSource.LockedPlant(PremiumGate.paywallTier(plant)))
         return@PlantPickerBody
       }
       if (plant.id != stagedId) {
@@ -249,7 +251,7 @@ fun PlantPickerSheet(
       // Never staged, so never here — and refused regardless, so no path
       // sends a locked plant to the server.
       if (isLocked(plant)) {
-        onOpenPaywall(PaywallSource.LockedPlant)
+        onOpenPaywall(PaywallSource.LockedPlant(PremiumGate.paywallTier(plant)))
         return@PlantPickerBody
       }
       isConfirming = true
@@ -262,7 +264,9 @@ fun PlantPickerSheet(
         if (settled.switchFailure != null || settled.plant?.id != plant.id) {
           isConfirming = false
           draftId = settled.plant?.id
-          if (settled.switchFailure == PlantSwitchFailure.PremiumLocked) onOpenPaywall(PaywallSource.LockedPlant)
+          if (settled.switchFailure == PlantSwitchFailure.PremiumLocked) {
+            onOpenPaywall(PaywallSource.LockedPlant(PremiumGate.paywallTier(plant)))
+          }
           return@launch
         }
         delay(CONFIRMATION_HOLD_MILLIS)
@@ -414,7 +418,7 @@ private fun PlantChoiceRow(
     label = "plant-row-border",
   )
   val summary = stringResource(R.string.picker_row_summary, plant.name, earned.stage.name, earned.sunlight)
-  val premium = stringResource(R.string.premium_part_of)
+  val premium = plantLockLabel(plant.accessTier)
   val shape = RoundedCornerShape(Dp.card)
 
   Row(
@@ -450,6 +454,7 @@ private fun PlantChoiceRow(
         size = PremiumLockSize.Row,
         alignment = Alignment.BottomEnd,
         inset = 0.dp,
+        label = premium,
       )
     }
 
@@ -739,8 +744,8 @@ private fun previewState(
 )
 
 /** The gate as the sheet applies it, for the stateless body's previews. */
-private fun previewLock(hasPremium: Boolean, growing: Plant = Plant.oakFixture): (Plant) -> Boolean =
-  { PremiumGate.isLocked(it, growingId = growing.id, hasPremium = hasPremium) }
+private fun previewLock(member: AccessTier, growing: Plant = Plant.oakFixture): (Plant) -> Boolean =
+  { PremiumGate.isLocked(it, growingId = growing.id, member = member) }
 
 @Composable
 private fun PickerPreviewSurface(content: @Composable () -> Unit) {
@@ -759,7 +764,7 @@ private fun PlantPickerKeepPreview() {
       state = previewState(PlantCatalog.Loaded(Plant.fixtures)),
       stagedId = "oak",
       isConfirming = false,
-      isLocked = previewLock(hasPremium = false),
+      isLocked = previewLock(member = AccessTier.Free),
       onStage = {}, onConfirm = {}, onKeep = {}, onRetry = {},
     )
   }
@@ -773,7 +778,7 @@ private fun PlantPickerGrowPreview() {
       state = previewState(PlantCatalog.Loaded(Plant.fixtures)),
       stagedId = "sakura",
       isConfirming = false,
-      isLocked = previewLock(hasPremium = false),
+      isLocked = previewLock(member = AccessTier.Free),
       onStage = {}, onConfirm = {}, onKeep = {}, onRetry = {},
     )
   }
@@ -787,7 +792,7 @@ private fun PlantPickerLockedPreview() {
       state = previewState(PlantCatalog.Loaded(Plant.fixturesWithPremium)),
       stagedId = "oak",
       isConfirming = false,
-      isLocked = previewLock(hasPremium = false),
+      isLocked = previewLock(member = AccessTier.Free),
       onStage = {}, onConfirm = {}, onKeep = {}, onRetry = {},
     )
   }
@@ -801,7 +806,7 @@ private fun PlantPickerMemberPreview() {
       state = previewState(PlantCatalog.Loaded(Plant.fixturesWithPremium)),
       stagedId = "moonflower",
       isConfirming = false,
-      isLocked = previewLock(hasPremium = true),
+      isLocked = previewLock(member = AccessTier.Premium),
       onStage = {}, onConfirm = {}, onKeep = {}, onRetry = {},
     )
   }
@@ -816,7 +821,7 @@ private fun PlantPickerLapsedPreview() {
       state = previewState(PlantCatalog.Loaded(Plant.fixturesWithPremium), plant = Plant.moonflowerFixture),
       stagedId = "moonflower",
       isConfirming = false,
-      isLocked = previewLock(hasPremium = false, growing = Plant.moonflowerFixture),
+      isLocked = previewLock(member = AccessTier.Free, growing = Plant.moonflowerFixture),
       onStage = {}, onConfirm = {}, onKeep = {}, onRetry = {},
     )
   }
@@ -830,7 +835,7 @@ private fun PlantPickerPremiumRefusedPreview() {
       state = previewState(PlantCatalog.Loaded(Plant.fixturesWithPremium), switchFailure = PlantSwitchFailure.PremiumLocked),
       stagedId = "oak",
       isConfirming = false,
-      isLocked = previewLock(hasPremium = false),
+      isLocked = previewLock(member = AccessTier.Free),
       onStage = {}, onConfirm = {}, onKeep = {}, onRetry = {},
     )
   }
@@ -844,7 +849,7 @@ private fun PlantPickerRefusedPreview() {
       state = previewState(PlantCatalog.Loaded(Plant.fixtures), switchFailure = PlantSwitchFailure.Unreachable),
       stagedId = "oak",
       isConfirming = false,
-      isLocked = previewLock(hasPremium = false),
+      isLocked = previewLock(member = AccessTier.Free),
       onStage = {}, onConfirm = {}, onKeep = {}, onRetry = {},
     )
   }
@@ -858,7 +863,7 @@ private fun PlantPickerLoadingPreview() {
       state = previewState(PlantCatalog.Loading),
       stagedId = "oak",
       isConfirming = false,
-      isLocked = previewLock(hasPremium = false),
+      isLocked = previewLock(member = AccessTier.Free),
       onStage = {}, onConfirm = {}, onKeep = {}, onRetry = {},
     )
   }
@@ -872,7 +877,7 @@ private fun PlantPickerFailedPreview() {
       state = previewState(PlantCatalog.Failed),
       stagedId = "oak",
       isConfirming = false,
-      isLocked = previewLock(hasPremium = false),
+      isLocked = previewLock(member = AccessTier.Free),
       onStage = {}, onConfirm = {}, onKeep = {}, onRetry = {},
     )
   }
@@ -886,7 +891,7 @@ private fun PlantPickerLargeTypePreview() {
       state = previewState(PlantCatalog.Loaded(Plant.fixtures)),
       stagedId = "sakura",
       isConfirming = true,
-      isLocked = previewLock(hasPremium = false),
+      isLocked = previewLock(member = AccessTier.Free),
       onStage = {}, onConfirm = {}, onKeep = {}, onRetry = {},
     )
   }

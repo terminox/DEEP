@@ -32,10 +32,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import io.appbeyond.freelance.deep.R
+import io.appbeyond.freelance.deep.feature.premium.components.lockLabel
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.LocalPremiumAccess
 import io.appbeyond.freelance.deep.feature.premium.components.PremiumLockCorner
 import io.appbeyond.freelance.deep.feature.premium.model.PremiumGate
-import io.appbeyond.freelance.deep.feature.premium.rememberHasPremium
+import io.appbeyond.freelance.deep.feature.premium.rememberMemberTier
 import io.appbeyond.freelance.deep.feature.premium.store.FakePremiumAccess
 import io.appbeyond.freelance.deep.feature.deepsound.SoundFixtures
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundCollection
@@ -89,8 +91,8 @@ fun CollectionTile(
   size: Dp = COLLECTION_TILE_SIZE,
 ) {
   val shape = RoundedCornerShape(Dp.tile)
-  val locked = PremiumGate.isLocked(collection, rememberHasPremium())
-  val premium = stringResource(R.string.premium_part_of)
+  val locked = PremiumGate.isLocked(collection, rememberMemberTier())
+  val premium = lockLabel(collection.accessTier)
 
   Column(
     modifier
@@ -122,7 +124,7 @@ fun CollectionTile(
           )
           .clip(shape),
       )
-      PremiumLockCorner(isLocked = locked)
+      PremiumLockCorner(isLocked = locked, tier = collection.accessTier)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -162,7 +164,7 @@ private fun CollectionTilePreview() {
 @Composable
 private fun CollectionTileLockedPreview() {
   DeepTheme {
-    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(hasPremium = false)) {
+    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess()) {
       Row(
         Modifier.background(Color.moonCream).padding(Dp.edge),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -178,7 +180,7 @@ private fun CollectionTileLockedPreview() {
 @Composable
 private fun CollectionTileMemberPreview() {
   DeepTheme {
-    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(hasPremium = true)) {
+    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(AccessTier.Premium)) {
       Row(
         Modifier.background(Color.moonCream).padding(Dp.edge),
         horizontalArrangement = Arrangement.spacedBy(16.dp),

@@ -11,39 +11,47 @@ enum class PlanLabel {
   /** "DEEP Premium, monthly". */
   PremiumMonthly,
 
-  /** "DEEP Premium" — another product, or a membership the store can't see. */
+  /** "DEEP Premium": another product, or a membership the store can't see. */
   Premium,
+
+  /** "DEEP Supporter". */
+  Supporter,
 
   /** "Free plan". */
   Free,
 
-  /** "Checking…" — the store hasn't answered and nothing else says premium. */
+  /** "Checking…": the store hasn't answered and nothing else says the member has a plan. */
   Checking,
   ;
 
   companion object {
     /**
-     * The store's own answer first, since it names the plan. A membership the
-     * store can't see — granted by the server, or carried by the server's
-     * last answer while RevenueCat checks — is still one.
+     * The store's own answer first, since it names the plan, unless the
+     * member holds a higher tier than the store can see. A membership the
+     * store can't see (granted by the server, or carried by the server's last
+     * answer while RevenueCat checks) is still one.
+     *
+     * @param member the member's resolved tier (`PremiumAccess.tier`).
      */
-    fun of(store: SubscriptionState, hasPremium: Boolean): PlanLabel = when (store) {
-      is SubscriptionState.Subscribed -> when (DeepProduct.planOf(store.productId)) {
-        SubscriptionPlan.Period.Yearly -> PremiumYearly
-        SubscriptionPlan.Period.Monthly -> PremiumMonthly
-        null -> Premium
+    fun of(store: SubscriptionState, member: AccessTier): PlanLabel = when {
+      store is SubscriptionState.Subscribed && store.tier >= member -> when {
+        store.tier == AccessTier.Supporter -> Supporter
+        else -> when (DeepProduct.planOf(store.productId)) {
+          SubscriptionPlan.Period.Yearly -> PremiumYearly
+          SubscriptionPlan.Period.Monthly -> PremiumMonthly
+          null -> Premium
+        }
       }
-      SubscriptionState.None, SubscriptionState.Unknown -> when {
-        hasPremium -> Premium
-        store == SubscriptionState.None -> Free
-        else -> Checking
-      }
+      member == AccessTier.Premium -> Premium
+      member == AccessTier.Supporter -> Supporter
+      store == SubscriptionState.Unknown -> Checking
+      else -> Free
     }
   }
 }
 
 /**
- * Where a member goes to change or cancel DEEP Premium. Ported from
+ * Where a member goes to change or cancel their DEEP membership. Ported from
  * `SubscriptionManagement` (Deep/Deep/Features/Premium/Store/SubscriptionStore.swift),
  * with Google Play standing where the App Store's own sheet stands on iOS.
  */
@@ -83,6 +91,9 @@ sealed interface SubscriptionManagement {
 
     /** A membership granted rather than bought — nothing anywhere to manage. */
     const val PROMOTIONAL = "PROMOTIONAL"
+
+    /** RevenueCat's Test Store: a development build's sandbox purchases. */
+    const val TEST_STORE = "TEST_STORE"
 
     /**
      * The rule, by where the membership came from: a Play purchase on Play's

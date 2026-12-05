@@ -11,6 +11,8 @@ const {
   isCollectionLocked,
   isPlantLocked,
   isTrackLocked,
+  maxAccessTier,
+  trackAccessTier,
 } = await import("../src/lib/premiumContent.js");
 const {
   serializeCategory,
@@ -21,11 +23,15 @@ const {
   serializeTrack,
 } = await import("../src/lib/serialize.js");
 
-const MEMBER = { unlocked: true };
-const NON_MEMBER = { unlocked: false };
+type Tier = "FREE" | "SUPPORTER" | "PREMIUM";
+const TIERS: Tier[] = ["FREE", "SUPPORTER", "PREMIUM"];
+const RANK: Record<Tier, number> = { FREE: 0, SUPPORTER: 1, PREMIUM: 2 };
+const as = (tier: Tier) => ({ tier });
+const MEMBER = as("PREMIUM");
+const NON_MEMBER = LOCKED_ACCESS;
 const T0 = new Date("2026-01-01T00:00:00.000Z");
 
-function collection(id: string, isPremium: boolean) {
+function collection(id: string, accessTier: Tier) {
   return {
     id,
     categoryId: "cat1",
@@ -33,7 +39,7 @@ function collection(id: string, isPremium: boolean) {
     subtitle: "Recorded at dawn",
     palette: "mist",
     imageUrl: `/media/uploads/images/${id}.jpg`,
-    isPremium,
+    accessTier,
     isActive: true,
     displayOrder: 0,
     createdAt: T0,
@@ -41,7 +47,7 @@ function collection(id: string, isPremium: boolean) {
   };
 }
 
-function track(id: string, collectionId: string, isPremium: boolean) {
+function track(id: string, collectionId: string, accessTier: Tier) {
   return {
     id,
     collectionId,
@@ -50,7 +56,7 @@ function track(id: string, collectionId: string, isPremium: boolean) {
     kind: "GUIDED" as const,
     audioPath: `/media/audio/${id}.mp3`,
     displayOrder: 0,
-    isPremium,
+    accessTier,
     isActive: true,
     createdAt: T0,
     updatedAt: T0,
@@ -60,58 +66,73 @@ function track(id: string, collectionId: string, isPremium: boolean) {
 
 // ---- The rule ----
 
-test("a track is locked iff it or its collection is premium and the caller is not", () => {
-  for (const trackPremium of [false, true]) {
-    for (const collectionPremium of [false, true]) {
-      const t = { isPremium: trackPremium };
-      const c = { isPremium: collectionPremium };
-      assert.equal(isTrackLocked(t, c, MEMBER), false, "a member is never locked");
+test("content opens iff the caller's tier is at or above it, for every pair", () => {
+  for (const member of TIERS) {
+    for (const content of TIERS) {
+      const label = `${member} caller, ${content} content`;
+      const locked = RANK[member] < RANK[content];
+      assert.equal(isCollectionLocked({ accessTier: content }, as(member)), locked, label);
+      assert.equal(isPlantLocked({ accessTier: content }, as(member), false), locked, label);
       assert.equal(
-        isTrackLocked(t, c, NON_MEMBER),
-        trackPremium || collectionPremium,
-        `track ${trackPremium} / collection ${collectionPremium}`,
+        isTrackLocked({ accessTier: content }, { accessTier: "FREE" }, as(member)),
+        locked,
+        label,
       );
     }
   }
 });
 
-test("a track with no parent at hand fails closed for a locked view", () => {
-  assert.equal(isTrackLocked({ isPremium: false }, null, NON_MEMBER), true);
-  assert.equal(isTrackLocked({ isPremium: false }, null, ADMIN_ACCESS), false);
+test("a track needs the higher of its own tier and its collection's", () => {
+  for (const own of TIERS) {
+    for (const parent of TIERS) {
+      const effective = RANK[own] >= RANK[parent] ? own : parent;
+      assert.equal(trackAccessTier({ accessTier: own }, { accessTier: parent }), effective);
+      for (const member of TIERS) {
+        assert.equal(
+          isTrackLocked({ accessTier: own }, { accessTier: parent }, as(member)),
+          RANK[member] < RANK[effective],
+          `${member} caller, track ${own} in collection ${parent}`,
+        );
+      }
+    }
+  }
+  assert.equal(maxAccessTier("SUPPORTER", "PREMIUM"), "PREMIUM");
+  assert.equal(maxAccessTier("SUPPORTER", "FREE"), "SUPPORTER");
 });
 
-test("a collection is locked iff it is premium and the caller is not", () => {
-  assert.equal(isCollectionLocked({ isPremium: true }, NON_MEMBER), true);
-  assert.equal(isCollectionLocked({ isPremium: true }, MEMBER), false);
-  assert.equal(isCollectionLocked({ isPremium: false }, NON_MEMBER), false);
+test("a track with no parent at hand fails closed below the top tier", () => {
+  assert.equal(isTrackLocked({ accessTier: "FREE" }, null, NON_MEMBER), true);
+  assert.equal(isTrackLocked({ accessTier: "FREE" }, null, as("SUPPORTER")), true);
+  assert.equal(isTrackLocked({ accessTier: "FREE" }, null, ADMIN_ACCESS), false);
 });
 
-test("a premium plant is locked unless the caller is a member or has grown it", () => {
-  const premium = { isPremium: true };
-  assert.equal(isPlantLocked(premium, NON_MEMBER, false), true);
-  assert.equal(isPlantLocked(premium, MEMBER, false), false);
-  assert.equal(isPlantLocked(premium, NON_MEMBER, true), false, "grandfathered");
-  assert.equal(isPlantLocked({ isPremium: false }, NON_MEMBER, false), false);
+test("a grown plant stays open to every tier (grandfathered)", () => {
+  for (const member of TIERS) {
+    for (const content of TIERS) {
+      assert.equal(isPlantLocked({ accessTier: content }, as(member), true), false);
+    }
+  }
 });
 
 test("the shared access constants cannot be flipped at runtime", () => {
   assert.throws(() => {
-    (LOCKED_ACCESS as { unlocked: boolean }).unlocked = true;
+    (LOCKED_ACCESS as { tier: Tier }).tier = "PREMIUM";
   });
-  assert.equal(LOCKED_ACCESS.unlocked, false);
-  assert.equal(ADMIN_ACCESS.unlocked, true);
+  assert.equal(LOCKED_ACCESS.tier, "FREE");
+  assert.equal(ADMIN_ACCESS.tier, "PREMIUM");
 });
 
 // ---- Serializers ----
 
 test("a locked track withholds only its audio URL", () => {
-  const free = collection("c1", false);
-  const locked = serializeTrack(track("t1", "c1", true), NON_MEMBER, free);
-  const open = serializeTrack(track("t1", "c1", true), MEMBER, free);
+  const free = collection("c1", "FREE");
+  const locked = serializeTrack(track("t1", "c1", "PREMIUM"), NON_MEMBER, free);
+  const open = serializeTrack(track("t1", "c1", "PREMIUM"), MEMBER, free);
 
   assert.equal(locked.audioUrl, null);
   assert.equal(locked.isLocked, true);
   assert.equal(locked.isPremium, true);
+  assert.equal(locked.accessTier, "PREMIUM");
   assert.equal(open.audioUrl, "https://deep.example.com/media/audio/t1.mp3");
   assert.equal(open.isLocked, false);
 
@@ -126,8 +147,8 @@ test("a locked track withholds only its audio URL", () => {
 
 test("a premium collection locks its free tracks, and keeps its artwork and count", () => {
   const c = {
-    ...collection("c1", true),
-    tracks: [track("t1", "c1", false), track("t2", "c1", false)],
+    ...collection("c1", "PREMIUM"),
+    tracks: [track("t1", "c1", "FREE"), track("t2", "c1", "FREE")],
   };
   const out = serializeCollection(c, NON_MEMBER);
 
@@ -143,8 +164,8 @@ test("a premium collection locks its free tracks, and keeps its artwork and coun
 
 test("a premium track in a free collection is locked on its own", () => {
   const c = {
-    ...collection("c1", false),
-    tracks: [track("free", "c1", false), track("paid", "c1", true)],
+    ...collection("c1", "FREE"),
+    tracks: [track("free", "c1", "FREE"), track("paid", "c1", "PREMIUM")],
   };
   const out = serializeCollection(c, NON_MEMBER);
 
@@ -159,7 +180,7 @@ test("a premium track in a free collection is locked on its own", () => {
 });
 
 test("the admin view carries every URL", () => {
-  const c = { ...collection("c1", true), tracks: [track("t1", "c1", true)] };
+  const c = { ...collection("c1", "PREMIUM"), tracks: [track("t1", "c1", "PREMIUM")] };
   const out = serializeCategory(
     {
       id: "cat1",
@@ -180,13 +201,13 @@ test("the admin view carries every URL", () => {
 });
 
 test("a kept track inherits its origin collection's lock", () => {
-  const origin = collection("c1", true);
+  const origin = collection("c1", "PREMIUM");
   const item = {
     id: "i1",
     playlistId: "p1",
     trackId: "t1",
     createdAt: T0,
-    track: { ...track("t1", "c1", false), collection: origin },
+    track: { ...track("t1", "c1", "FREE"), collection: origin },
   };
   const locked = serializePlaylistItem(item, NON_MEMBER);
   assert.equal(locked.track.isLocked, true);
@@ -206,7 +227,7 @@ const lotus = {
   imageUrl: "/media/garden/images/lotus.png",
   palette: "dusk",
   displayOrder: 0,
-  isPremium: true,
+  accessTier: "PREMIUM" as const,
   isDefault: false,
   isActive: true,
   createdAt: T0,
@@ -223,9 +244,10 @@ const seed = {
   heroVideoPath: null,
 };
 
-test("a locked plant is fully described, carrying isPremium and isLocked", () => {
+test("a locked plant is fully described, carrying isPremium, accessTier and isLocked", () => {
   const out = serializePlantWithStages({ ...lotus, stages: [seed] }, true);
   assert.equal(out.isPremium, true);
+  assert.equal(out.accessTier, "PREMIUM");
   assert.equal(out.isLocked, true);
   assert.equal(out.name, "Lotus");
   assert.equal(out.imageUrl, "https://deep.example.com/media/garden/images/lotus.png");
@@ -236,4 +258,63 @@ test("the garden's own selected plant never serializes as locked", () => {
   const garden = serializeGarden(lotus, [seed], 12, { lotus: 12 });
   assert.equal(garden.selectedPlant.isPremium, true);
   assert.equal(garden.selectedPlant.isLocked, false);
+});
+
+// ---- DEEP Supporter on the wire ----
+
+test("isPremium means 'not free' for store builds that predate tiers", () => {
+  for (const tier of TIERS) {
+    const c = serializeCollection(collection("c1", tier), NON_MEMBER);
+    assert.equal(c.isPremium, tier !== "FREE", tier);
+    assert.equal(c.accessTier, tier);
+    const t = serializeTrack(track("t1", "c1", tier), NON_MEMBER, collection("c1", "FREE"));
+    assert.equal(t.isPremium, tier !== "FREE", tier);
+    assert.equal(t.accessTier, tier);
+    const p = serializePlantWithStages({ ...lotus, accessTier: tier, stages: [seed] }, false);
+    assert.equal(p.isPremium, tier !== "FREE", tier);
+    assert.equal(p.accessTier, tier);
+  }
+});
+
+test("a Supporter caller hears Supporter tracks, never Premium ones", () => {
+  const c = {
+    ...collection("c1", "FREE"),
+    tracks: [track("free", "c1", "FREE"), track("sup", "c1", "SUPPORTER"), track("pro", "c1", "PREMIUM")],
+  };
+  const out = serializeCollection(c, as("SUPPORTER"));
+  assert.deepEqual(
+    out.tracks?.map((t) => [t.id, t.isLocked, t.audioUrl !== null]),
+    [
+      ["free", false, true],
+      ["sup", false, true],
+      ["pro", true, false],
+    ],
+  );
+  // A Supporter collection locks its free tracks for a non-member only.
+  const sc = { ...collection("c2", "SUPPORTER"), tracks: [track("t", "c2", "FREE")] };
+  assert.equal(serializeCollection(sc, NON_MEMBER).tracks?.[0]?.isLocked, true);
+  assert.equal(serializeCollection(sc, as("SUPPORTER")).tracks?.[0]?.isLocked, false);
+});
+
+// ---- Legacy isPremium column, kept one release for the pre-tier revision ----
+
+const { withLegacyPremium } = await import("../src/lib/drafts/registry.js");
+
+test("publish writes isPremium as accessTier != FREE, so the old revision never unlocks too much", () => {
+  for (const tier of TIERS) {
+    assert.deepEqual(withLegacyPremium({ title: "x", accessTier: tier }), {
+      title: "x",
+      accessTier: tier,
+      isPremium: tier !== "FREE",
+    });
+  }
+});
+
+test("a staged isPremium key is never written, and a patch without accessTier leaves the column alone", () => {
+  assert.deepEqual(withLegacyPremium({ title: "x" }), { title: "x" });
+  assert.deepEqual(withLegacyPremium({ isPremium: true }), {}, "old-admin key dropped, not trusted");
+  assert.deepEqual(withLegacyPremium({ isPremium: false, accessTier: "SUPPORTER" }), {
+    accessTier: "SUPPORTER",
+    isPremium: true,
+  });
 });

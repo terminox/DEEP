@@ -6,7 +6,7 @@
 // id, not wiped (user progress + selection FK them). Users/sessions are untouched.
 import fs from "node:fs";
 import path from "node:path";
-import { PrismaClient, type TrackKind } from "@prisma/client";
+import { PrismaClient, type AccessTier, type TrackKind } from "@prisma/client";
 import { readAudioDurationSeconds } from "../src/lib/audioDuration.js";
 
 const prisma = new PrismaClient();
@@ -29,7 +29,8 @@ interface SeedCollection {
   subtitle: string;
   palette: string;
   image: string;
-  premium?: boolean;
+  // Defaults to FREE. Locks every track inside it too.
+  accessTier?: AccessTier;
   tracks: SeedTrack[];
 }
 interface SeedCategory {
@@ -179,6 +180,8 @@ const CATEGORIES: SeedCategory[] = [
         subtitle: "Warm tones to feel held",
         palette: "ember",
         image: img("1518495973542-4542c06a5843"),
+        // A DEEP Supporter collection beside the Premium one, for local QA.
+        accessTier: "SUPPORTER",
         tracks: [
           { title: "Low Embers" },
           { title: "Candle Hour" },
@@ -190,7 +193,7 @@ const CATEGORIES: SeedCategory[] = [
         subtitle: "Night skies to drift beneath",
         palette: "tide",
         image: img("1419242902214-272b3f66ee7a"),
-        premium: true,
+        accessTier: "PREMIUM",
         tracks: [
           { title: "Falling Slow" },
           { title: "Midnight Meadow" },
@@ -244,7 +247,7 @@ const CATEGORIES: SeedCategory[] = [
         subtitle: "Quiet questions before sleep",
         palette: "tide",
         image: img("1519681393784-d120267933ba"),
-        premium: true,
+        accessTier: "PREMIUM",
         tracks: [
           { title: "What Softened Today" },
           { title: "Gratitude Hour" },
@@ -525,6 +528,9 @@ async function main() {
       data: { slug: cat.slug, title: cat.title, displayOrder: ci },
     });
     for (const [coi, col] of cat.collections.entries()) {
+      const accessTier = col.accessTier ?? "FREE";
+      // Legacy column for the pre-tier API revision during deploy; drop next release.
+      const isPremium = accessTier !== "FREE";
       const collection = await prisma.soundCollection.create({
         data: {
           categoryId: category.id,
@@ -532,7 +538,8 @@ async function main() {
           subtitle: col.subtitle,
           palette: col.palette,
           imageUrl: col.image,
-          isPremium: col.premium ?? false,
+          accessTier,
+          isPremium,
           displayOrder: coi,
         },
       });
@@ -545,7 +552,8 @@ async function main() {
             durationSeconds: real.durationSeconds,
             kind: cat.kind,
             audioPath: real.file,
-            isPremium: col.premium ?? false,
+            accessTier,
+            isPremium,
             displayOrder: ti,
           },
         });

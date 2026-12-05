@@ -607,11 +607,12 @@ function idValue(draft: ContentDraft): unknown {
 
 async function applyCreate(draft: ContentDraft, tx: Db): Promise<void> {
   const spec = specFor(draft.entity);
-  const data = {
+  const staged = {
     ...(spec.defaults ?? {}),
     ...(((draft.patch as AnyRow | null) ?? {}) as AnyRow),
     id: idValue(draft),
   };
+  const data = spec.toRow ? spec.toRow(staged) : staged;
   // Singletons are upserted: the row may already exist from a default-seeded DB.
   if (spec.singleton) {
     const { id, ...rest } = data;
@@ -625,7 +626,8 @@ async function applyCreate(draft: ContentDraft, tx: Db): Promise<void> {
 
 async function applyUpdate(draft: ContentDraft, tx: Db): Promise<void> {
   const spec = specFor(draft.entity);
-  const patch = ((draft.patch as AnyRow | null) ?? {}) as AnyRow;
+  const staged = ((draft.patch as AnyRow | null) ?? {}) as AnyRow;
+  const patch = spec.toRow ? spec.toRow(staged) : staged;
   if (Object.keys(patch).length === 0) return;
   await spec.delegate(tx).update({ where: { id: idValue(draft) }, data: patch });
 }

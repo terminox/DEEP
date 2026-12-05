@@ -8,7 +8,8 @@ import {
   reorderPlants,
   updatePlant,
 } from '../api/endpoints'
-import { PALETTES, type Palette, type Plant } from '../api/types'
+import { PALETTES, type AccessTier, type Palette, type Plant } from '../api/types'
+import { AccessBadge, AccessTierField } from '../components/AccessTier'
 import { apiErrorMessage } from '../api/errors'
 import { moveItem } from '../lib/reorder'
 import { PaletteSwatch } from '../components/PaletteSwatch'
@@ -19,7 +20,7 @@ type FormState = {
   name: string
   tagline: string
   palette: Palette
-  isPremium: boolean
+  accessTier: AccessTier
   isDefault: boolean
   isActive: boolean
 }
@@ -29,7 +30,7 @@ const emptyForm = (): FormState => ({
   name: '',
   tagline: '',
   palette: 'tide',
-  isPremium: false,
+  accessTier: 'FREE',
   isDefault: false,
   isActive: false,
 })
@@ -62,7 +63,7 @@ function PlantsPage() {
       name: p.name,
       tagline: p.tagline,
       palette: p.palette,
-      isPremium: p.isPremium,
+      accessTier: p.accessTier,
       isDefault: p.isDefault,
       isActive: p.isActive,
     })
@@ -75,7 +76,7 @@ function PlantsPage() {
           name: form.name,
           tagline: form.tagline,
           palette: form.palette,
-          isPremium: form.isPremium,
+          accessTier: form.accessTier,
           isDefault: form.isDefault,
           isActive: form.isActive,
         })
@@ -85,7 +86,7 @@ function PlantsPage() {
           name: form.name,
           tagline: form.tagline,
           palette: form.palette,
-          isPremium: form.isPremium,
+          accessTier: form.accessTier,
           isDefault: form.isDefault,
           isActive: form.isActive,
         })
@@ -182,16 +183,11 @@ function PlantsPage() {
               required
             />
           </div>
+          <AccessTierField
+            value={form.accessTier}
+            onChange={(accessTier) => setForm({ ...form, accessTier })}
+          />
           <div className="form-row">
-            <div className="field checkbox-field">
-              <input
-                id="plantPremium"
-                type="checkbox"
-                checked={form.isPremium}
-                onChange={(e) => setForm({ ...form, isPremium: e.target.checked })}
-              />
-              <label htmlFor="plantPremium">Premium</label>
-            </div>
             <div className="field checkbox-field">
               <input
                 id="plantDefault"
@@ -256,7 +252,7 @@ function PlantsPage() {
                   <td className="muted">{p.stageCount ?? 0}</td>
                   <td>
                     <div className="row-actions">
-                      {p.isPremium && <span className="badge badge-premium">Premium</span>}
+                      <AccessBadge tier={p.accessTier} />
                       {p.isDefault && <span className="badge">Default</span>}
                       <span className="badge">{p.isActive ? 'Visible' : 'Hidden'}</span>
                       <PendingBadge pending={p.pending} />

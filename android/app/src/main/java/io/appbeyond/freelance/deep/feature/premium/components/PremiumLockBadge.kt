@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.R
 import io.appbeyond.freelance.deep.feature.deepsound.SoundIcons
 import io.appbeyond.freelance.deep.shared.components.ArtworkImage
@@ -76,7 +78,10 @@ enum class PremiumLockSize(val diameter: Dp) {
  * component everywhere, so premium reads the same on a shelf tile, a home
  * card, a list row, a playlist row, inline in a collection's track list and
  * on a plant's portrait. Callers decide *whether* to show it, always through
- * `PremiumGate`. It names itself to TalkBack as "Part of DEEP Premium".
+ * `PremiumGate`. It names itself to TalkBack by the tier that opens the item
+ * ([lockLabel]): "Part of DEEP Premium", or "Part of DEEP Supporter and DEEP
+ * Premium"; a caller marking one sound or plant can pass that item's own
+ * sentence as [label].
  *
  * The glyph is DEEP Sound's solid-bodied lock, the nearest this app has to
  * iOS's semibold rounded `lock.fill`.
@@ -85,8 +90,9 @@ enum class PremiumLockSize(val diameter: Dp) {
 fun PremiumLockBadge(
   modifier: Modifier = Modifier,
   size: PremiumLockSize = PremiumLockSize.Artwork,
+  tier: AccessTier = AccessTier.Premium,
+  label: String = lockLabel(tier),
 ) {
-  val label = stringResource(R.string.premium_part_of)
   Box(
     modifier
       .size(size.diameter)
@@ -115,6 +121,8 @@ fun PremiumLockBadge(
   visible: Boolean,
   modifier: Modifier = Modifier,
   size: PremiumLockSize = PremiumLockSize.Row,
+  tier: AccessTier = AccessTier.Premium,
+  label: String = lockLabel(tier),
 ) {
   AnimatedVisibility(
     visible = visible,
@@ -123,7 +131,7 @@ fun PremiumLockBadge(
     exit = fadeOut(settle()),
     label = "premium-lock-badge",
   ) {
-    PremiumLockBadge(size = size)
+    PremiumLockBadge(size = size, label = label)
   }
 }
 
@@ -139,15 +147,53 @@ fun BoxScope.PremiumLockCorner(
   size: PremiumLockSize = PremiumLockSize.Artwork,
   alignment: Alignment = Alignment.TopEnd,
   inset: Dp = 8.dp,
+  tier: AccessTier = AccessTier.Premium,
+  label: String = lockLabel(tier),
 ) {
   PremiumLockBadge(
     visible = isLocked,
     size = size,
+    label = label,
     modifier = Modifier
       .align(alignment)
       .padding(inset),
   )
 }
+
+// MARK: - Labels
+
+/**
+ * What a locked collection, card or row says to TalkBack, and the badge's
+ * own name. DEEP Premium content keeps "Part of DEEP Premium"; content DEEP
+ * Supporter opens (and anything below it the server locked) reads "Part of
+ * DEEP Supporter and DEEP Premium", naming no kind of item.
+ *
+ * @param tier the tier that opens the item.
+ */
+@Composable
+@ReadOnlyComposable
+fun lockLabel(tier: AccessTier): String = stringResource(
+  if (tier == AccessTier.Premium) R.string.premium_part_of else R.string.premium_part_of_supporter,
+)
+
+/**
+ * [lockLabel] for one sound, in the sound's own words ("It's part of DEEP
+ * Supporter and DEEP Premium.", whose Thai says "this sound").
+ *
+ * @param tier the tier that opens it: `PremiumGate.tier` within its collection.
+ */
+@Composable
+@ReadOnlyComposable
+fun soundLockLabel(tier: AccessTier): String = stringResource(
+  if (tier == AccessTier.Premium) R.string.premium_part_of else R.string.paywall_subhead_locked_sound_supporter,
+)
+
+/** [lockLabel] for a plant, in the plant's own words. */
+@Composable
+@ReadOnlyComposable
+fun plantLockLabel(tier: AccessTier): String = stringResource(
+  if (tier == AccessTier.Premium) R.string.premium_part_of else R.string.paywall_subhead_locked_plant_supporter,
+)
 
 // MARK: - Preview
 

@@ -15,6 +15,7 @@
   <string name="settings_plan_premium_yearly">DEEP Premium, yearly</string>
   <string name="settings_plan_premium_monthly">DEEP Premium, monthly</string>
   <string name="settings_plan_premium">DEEP Premium</string>
+  <string name="settings_plan_supporter">DEEP Supporter</string>
   <string name="settings_plan_checking">Checking…</string>
   <string name="settings_section_preferences">Preferences</string>
   <string name="settings_language">Language</string>

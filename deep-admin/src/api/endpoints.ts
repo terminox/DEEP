@@ -2,6 +2,7 @@ import type { AxiosProgressEvent } from 'axios'
 import { http } from './http'
 import type { MediaKind } from '../lib/mediaKinds'
 import type {
+  AccessTier,
   AdminPeaceMessage,
   AdminUser,
   Category,
@@ -91,7 +92,7 @@ export async function setUserSuspended(
   return data.user
 }
 
-// DEEP Premium standing for one user. Loaded on demand from the Users page;
+// Membership standing for one user. Loaded on demand from the Users page;
 // the list itself never carries subscription state.
 export async function getUserMembership(userId: string): Promise<Membership> {
   const { data } = await http.get<{ membership: Membership }>(
@@ -168,7 +169,7 @@ export type CollectionInput = {
   subtitle?: string
   palette?: Palette
   imageUrl?: string | null
-  isPremium?: boolean
+  accessTier?: AccessTier
   isActive?: boolean
   displayOrder?: number
 }
@@ -179,7 +180,7 @@ export async function createCollection(body: {
   subtitle: string
   palette: Palette
   imageUrl?: string
-  isPremium?: boolean
+  accessTier?: AccessTier
   displayOrder?: number
 }): Promise<Collection> {
   const { data } = await http.post<{ collection: Collection }>(
@@ -214,7 +215,7 @@ export async function createTrack(body: {
   title: string
   durationSeconds: number
   kind?: TrackKind
-  isPremium?: boolean
+  accessTier?: AccessTier
   displayOrder?: number
 }): Promise<Track> {
   const { data } = await http.post<{ track: Track }>('/admin/tracks', body)
@@ -225,7 +226,7 @@ export type TrackInput = {
   title?: string
   durationSeconds?: number
   kind?: TrackKind
-  isPremium?: boolean
+  accessTier?: AccessTier
   isActive?: boolean
   displayOrder?: number
 }
@@ -280,7 +281,7 @@ export type PlantInput = {
   tagline?: string
   palette?: Palette
   imageUrl?: string | null
-  isPremium?: boolean
+  accessTier?: AccessTier
   isDefault?: boolean
   isActive?: boolean
   displayOrder?: number
@@ -291,7 +292,7 @@ export async function createPlant(body: {
   name: string
   tagline: string
   palette: Palette
-  isPremium?: boolean
+  accessTier?: AccessTier
   isDefault?: boolean
   isActive?: boolean
   displayOrder?: number

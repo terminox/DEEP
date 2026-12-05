@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { updateTrack, uploadTrackAudio } from '../api/endpoints'
-import type { Track, TrackKind } from '../api/types'
-import { TRACK_KINDS } from '../api/types'
+import type { AccessTier, Track, TrackKind } from '../api/types'
+import { ACCESS_TIER_LABELS, TRACK_KINDS } from '../api/types'
 import { apiErrorMessage } from '../api/errors'
+import { AccessTierField } from './AccessTier'
 import { formatDuration } from '../lib/media'
 import { LyricsEditor } from './LyricsEditor'
 import { MediaDropzone } from './MediaDropzone'
@@ -26,7 +27,7 @@ export function TrackCard({ track, index, count, onMove, onDelete, onChanged }: 
   const [title, setTitle] = useState(track.title)
   const [duration, setDuration] = useState(String(track.durationSeconds))
   const [kind, setKind] = useState<TrackKind>(track.kind)
-  const [isPremium, setIsPremium] = useState(track.isPremium)
+  const [accessTier, setAccessTier] = useState<AccessTier>(track.accessTier)
 
   // Hiding a track pulls it off the app without deleting it - and, like every
   // other content edit here, only takes effect when published.
@@ -45,7 +46,7 @@ export function TrackCard({ track, index, count, onMove, onDelete, onChanged }: 
         title,
         durationSeconds: Number(duration),
         kind,
-        isPremium,
+        accessTier,
       }),
     onSuccess: () => {
       setEditing(false)
@@ -87,14 +88,7 @@ export function TrackCard({ track, index, count, onMove, onDelete, onChanged }: 
                 ))}
               </select>
             </div>
-            <div className="field checkbox-field" style={{ alignSelf: 'end' }}>
-              <input
-                type="checkbox"
-                checked={isPremium}
-                onChange={(e) => setIsPremium(e.target.checked)}
-              />
-              <label>Premium</label>
-            </div>
+            <AccessTierField value={accessTier} onChange={setAccessTier} />
           </div>
           <div className="form-actions">
             <button className="btn" onClick={() => save.mutate()} disabled={save.isPending}>
@@ -107,7 +101,7 @@ export function TrackCard({ track, index, count, onMove, onDelete, onChanged }: 
                 setTitle(track.title)
                 setDuration(String(track.durationSeconds))
                 setKind(track.kind)
-                setIsPremium(track.isPremium)
+                setAccessTier(track.accessTier)
                 setError(null)
               }}
             >
@@ -127,7 +121,7 @@ export function TrackCard({ track, index, count, onMove, onDelete, onChanged }: 
             </div>
             <div className="subtitle-cell">
               {formatDuration(track.durationSeconds)} · {track.kind}
-              {track.isPremium && '  · Premium'}
+              {track.accessTier !== 'FREE' && `  · ${ACCESS_TIER_LABELS[track.accessTier]}`}
               {track.lyricsLanguages.length > 0 &&
                 `  · Lyrics: ${track.lyricsLanguages.join(', ')}`}
             </div>

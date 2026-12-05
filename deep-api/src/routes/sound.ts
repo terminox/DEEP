@@ -97,7 +97,7 @@ export async function soundRoutes(app: FastifyInstance) {
     // that names a plant the user is not allowed to select.
     const track = await prisma.soundTrack.findFirst({
       where: { id: trackId, ...VISIBLE_TRACK },
-      include: { collection: { select: { isPremium: true } } },
+      include: { collection: { select: { accessTier: true } } },
     });
     if (!track) throw ApiError.notFound("Track not found", "track_not_found");
     // A track locked for this caller was never given to them to play, so a

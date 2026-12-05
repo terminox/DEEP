@@ -39,7 +39,7 @@ export async function onboardingRoutes(app: FastifyInstance) {
         include: { options: true },
       }),
       prisma.plant.findMany({
-        where: { isActive: true, isDefault: true, isPremium: false },
+        where: { isActive: true, isDefault: true, accessTier: "FREE" },
         orderBy: { displayOrder: "asc" },
       }),
       // Read, never upserted: a public route should not write, and a missing
@@ -94,7 +94,7 @@ export async function onboardingRoutes(app: FastifyInstance) {
       });
       if (user && !user.selectedPlantId) {
         const plant = await prisma.plant.findFirst({
-          where: { id: body.mindTree, isActive: true, isPremium: false },
+          where: { id: body.mindTree, isActive: true, accessTier: "FREE" },
           select: { id: true },
         });
         if (plant) {

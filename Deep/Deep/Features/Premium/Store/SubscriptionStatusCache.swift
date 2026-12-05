@@ -9,7 +9,13 @@ import Foundation
 /// to read each other's cache across an app update.
 struct SubscriptionStatusCache {
   private static let key = "deep.subscription.status"
+  /// DEEP Premium. The spelling every earlier build wrote, back when it was
+  /// the only membership — so an old entry still reads as what it was.
   private static let subscribedPrefix = "subscribed:"
+  /// DEEP Supporter. A prefix of its own rather than a tier inside the old
+  /// one: an entry an older build can't parse reads as nothing remembered,
+  /// never as DEEP Premium.
+  private static let supporterPrefix = "supporter:"
 
   private let defaults: UserDefaults
 
@@ -26,7 +32,10 @@ struct SubscriptionStatusCache {
     // leaving every launch on `.unknown`.
     if raw == "none" { return SubscriptionState.none }
     if raw.hasPrefix(Self.subscribedPrefix) {
-      return .subscribed(productID: String(raw.dropFirst(Self.subscribedPrefix.count)))
+      return .subscribed(productID: String(raw.dropFirst(Self.subscribedPrefix.count)), tier: .premium)
+    }
+    if raw.hasPrefix(Self.supporterPrefix) {
+      return .subscribed(productID: String(raw.dropFirst(Self.supporterPrefix.count)), tier: .supporter)
     }
     return nil
   }
@@ -34,7 +43,8 @@ struct SubscriptionStatusCache {
   func save(_ state: SubscriptionState) {
     let raw: String
     switch state {
-    case .subscribed(let id): raw = Self.subscribedPrefix + id
+    case .subscribed(let id, .premium): raw = Self.subscribedPrefix + id
+    case .subscribed(let id, .supporter): raw = Self.supporterPrefix + id
     case .none: raw = "none"
     case .unknown: return // the transient state is not worth remembering
     }

@@ -36,9 +36,9 @@ struct SubscriptionStatusCacheTests {
     defer { defaults.removePersistentDomain(forName: name) }
     let cache = SubscriptionStatusCache(defaults: defaults)
 
-    cache.save(.subscribed(productID: DeepProduct.yearly))
+    cache.save(.subscribed(productID: DeepProduct.yearly, tier: .premium))
 
-    #expect(cache.load() == .subscribed(productID: DeepProduct.yearly))
+    #expect(cache.load() == .subscribed(productID: DeepProduct.yearly, tier: .premium))
   }
 
   @Test("A free plan round-trips as a free plan, not as nothing cached")
@@ -76,11 +76,11 @@ struct SubscriptionStatusCacheTests {
     defer { defaults.removePersistentDomain(forName: name) }
     let cache = SubscriptionStatusCache(defaults: defaults)
 
-    cache.save(.subscribed(productID: DeepProduct.monthly))
+    cache.save(.subscribed(productID: DeepProduct.monthly, tier: .premium))
     cache.save(.unknown)
 
     // A store that hasn't answered yet must not cost a member their entitlement.
-    #expect(cache.load() == .subscribed(productID: DeepProduct.monthly))
+    #expect(cache.load() == .subscribed(productID: DeepProduct.monthly, tier: .premium))
   }
 
   @Test("An unrecognisable value reads as nothing cached")
@@ -101,7 +101,7 @@ struct SubscriptionStatusCacheTests {
     defer { defaults.removePersistentDomain(forName: name) }
     let cache = SubscriptionStatusCache(defaults: defaults)
 
-    cache.save(.subscribed(productID: DeepProduct.yearly))
+    cache.save(.subscribed(productID: DeepProduct.yearly, tier: .premium))
     #expect(defaults.string(forKey: Self.key) == "subscribed:deep.pro.yearly")
 
     cache.save(SubscriptionState.none)
@@ -116,6 +116,25 @@ struct SubscriptionStatusCacheTests {
 
     // Not a case worth inventing a rule for — it decodes literally, and the
     // entitlement check downstream compares against known product ids anyway.
-    #expect(SubscriptionStatusCache(defaults: defaults).load() == .subscribed(productID: ""))
+    #expect(SubscriptionStatusCache(defaults: defaults).load() == .subscribed(productID: "", tier: .premium))
+  }
+
+  @Test("A DEEP Supporter membership round-trips under its own prefix")
+  func supporterRoundTrips() {
+    let (defaults, name) = Self.makeSuite()
+    defer { defaults.removePersistentDomain(forName: name) }
+    let cache = SubscriptionStatusCache(defaults: defaults)
+
+    cache.save(.subscribed(productID: DeepProduct.supporterMonthly, tier: .supporter))
+    #expect(defaults.string(forKey: Self.key) == "supporter:deep.supporter.monthly")
+    #expect(cache.load() == .subscribed(productID: DeepProduct.supporterMonthly, tier: .supporter))
+  }
+
+  @Test("An entry written by an earlier build reads as the DEEP Premium it was")
+  func legacyEntryIsPremium() {
+    let (defaults, name) = Self.makeSuite()
+    defer { defaults.removePersistentDomain(forName: name) }
+    defaults.set("subscribed:deep.pro.monthly", forKey: Self.key)
+    #expect(SubscriptionStatusCache(defaults: defaults).load() == .subscribed(productID: DeepProduct.monthly, tier: .premium))
   }
 }

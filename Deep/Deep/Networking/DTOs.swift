@@ -70,11 +70,15 @@ struct MeResponseDTO: Decodable {
   let entitlement: EntitlementDTO?
 }
 
-/// The server's DEEP Premium answer for the caller. Everything past `active`
+/// The server's membership answer for the caller. Everything past `active`
 /// is optional, read with defaults by `ServerEntitlement(dto:)`, so a leaner
 /// server still decodes.
 struct EntitlementDTO: Decodable {
+  /// DEEP Premium is active — what every earlier app build reads it as.
   let active: Bool
+  /// The highest active membership, SUPPORTER | PREMIUM, or null. Absent from
+  /// an older server, which only knew DEEP Premium.
+  let tier: String?
   let productId: String?
   /// ISO 8601.
   let expiresAt: String?
@@ -135,6 +139,9 @@ struct TrackDTO: Decodable {
   let durationSeconds: Int
   let kind: String // INSTRUMENTAL | GUIDED
   let audioUrl: String?
+  /// FREE | SUPPORTER | PREMIUM. Optional so an older server, which only
+  /// sends `isPremium`, still decodes.
+  let accessTier: String?
   let isPremium: Bool
   /// The server's verdict for this caller: `audioUrl` is null when true.
   /// Optional so an older server, which never sends it, still decodes.
@@ -150,6 +157,8 @@ struct CollectionDTO: Decodable {
   let subtitle: String
   let palette: String
   let imageUrl: String?
+  /// FREE | SUPPORTER | PREMIUM. Optional, as on `TrackDTO`.
+  let accessTier: String?
   let isPremium: Bool
   /// The server's verdict for this caller. Optional, as on `TrackDTO`.
   let isLocked: Bool?
@@ -410,7 +419,10 @@ struct PlantDTO: Decodable {
   let imageUrl: String?
   let palette: String?
   let stages: [PlantStageDTO]?
-  /// A DEEP Premium plant. Optional so an older server decodes.
+  /// FREE | SUPPORTER | PREMIUM. Optional so an older server decodes.
+  let accessTier: String?
+  /// Any membership needed (`accessTier` isn't FREE). Optional so an older
+  /// server decodes.
   let isPremium: Bool?
   /// The server's verdict for this caller — never true for a plant they
   /// already grow (grandfathered). Optional so an older server decodes.

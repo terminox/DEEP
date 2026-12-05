@@ -41,20 +41,20 @@ class KeptContentTest {
   @Test
   @DisplayName("Server membership arriving over a store purchase leaves earlier content stale")
   fun purchaseThenServerGrantStalesContent() = runTest {
-    // The QA path: a store purchase flips hasPremium, content is fetched
+    // The QA path: a store purchase raises the tier, content is fetched
     // under that epoch (the server still withholding), then the server
     // agrees — no flip, but the epoch moves, so that content is stale.
     val store = MutableStateFlow<SubscriptionState>(SubscriptionState.None)
     val access = ReconciledPremiumAccess(store, fetcher = null, blob = InMemoryBlobStore(), scope = backgroundScope)
     runCurrent()
     access.adopt(ServerEntitlement.lapsed)
-    store.value = SubscriptionState.Subscribed(DeepProduct.YEARLY)
+    store.value = SubscriptionState.Subscribed(DeepProduct.YEARLY, AccessTier.Premium)
     runCurrent()
     val shelves = KeptContent("u1", access.contentEpoch.value, "withheld")
 
     access.adopt(ServerEntitlement.member)
 
-    assertTrue(access.hasPremium.value)
+    assertEquals(AccessTier.Premium, access.tier.value)
     assertTrue(shelves.isStale(access.contentEpoch.value))
   }
 }

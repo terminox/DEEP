@@ -1,5 +1,6 @@
 package io.appbeyond.freelance.deep.feature.premium.store
 
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.model.ServerEntitlement
 import io.appbeyond.freelance.deep.feature.premium.model.SubscriptionState
 import io.appbeyond.freelance.deep.shared.persistence.BlobStoring
@@ -21,25 +22,27 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 /**
- * The app's one answer to "does this person have DEEP Premium?".
+ * The app's one answer to "which DEEP membership does this person hold?":
+ * none ([AccessTier.Free]), DEEP Supporter or DEEP Premium.
  *
- * Every lock decision reads [hasPremium] and hands it to
+ * Every lock decision reads [tier] and hands it to
  * [io.appbeyond.freelance.deep.feature.premium.model.PremiumGate] — no screen
  * asks the purchasing store directly. Conformers: [ReconciledPremiumAccess],
  * the live one, and [FakePremiumAccess] for previews and tests.
  */
 interface PremiumAccess {
 
-  /** The answer every lock reads. */
-  val hasPremium: StateFlow<Boolean>
+  /** The member's tier: the answer every lock reads. */
+  val tier: StateFlow<AccessTier>
 
   /**
    * Moves whenever content fetched earlier may carry stale verdicts: on every
-   * flip of [hasPremium], *and* whenever the server changes (or first gives)
-   * its own answer. The second matters right after a purchase — [hasPremium]
-   * turned true on the store's word and stays true when the server catches
-   * up, but the audio the server withheld until then only arrives with a
-   * re-fetch. Content screens key their loading on it.
+   * change of [tier] (Free to Supporter, Supporter to Premium, a lapse, a
+   * downgrade), *and* whenever the server changes (or first gives) its own
+   * answer. The second matters right after a purchase: [tier] rose on the
+   * store's word and stays there when the server catches up, but the audio
+   * the server withheld until then only arrives with a re-fetch. Content
+   * screens, and the app-wide reload of every tab's content, key on it.
    */
   val contentEpoch: StateFlow<Int>
 
@@ -47,14 +50,15 @@ interface PremiumAccess {
   val entitlement: StateFlow<ServerEntitlement?>
 
   /**
-   * A purchase — or a restore that found one — just completed: unlock now,
-   * on the store's word, and have the server confirm it behind the scenes.
+   * A purchase of [tier], or a restore that found one, just completed:
+   * unlock it now, on the store's word, and have the server confirm it
+   * behind the scenes.
    */
-  fun didPurchase()
+  fun didPurchase(tier: AccessTier)
 }
 
 /**
- * Asks the server whether this member has DEEP Premium. A seam of its own so
+ * Asks the server which DEEP membership this member holds. A seam of its own so
  * the account store never learns premium exists, and so
  * [ReconciledPremiumAccess] tests without a network. Ported from
  * `EntitlementFetching` in Deep/Deep/Features/Premium/Store/EntitlementFetching.swift.
@@ -80,14 +84,15 @@ interface EntitlementFetching {
  * post-purchase grace window. Ported from
  * Deep/Deep/Features/Premium/Store/PremiumAccess.swift.
  *
- * **The rule is the union.** Premium is granted when the server says so,
- * *or* the store says so, *or* a purchase has just completed and the server
- * hasn't caught up yet. The costs are asymmetric: a false lock on a member
- * whose webhook hasn't landed is a refund request, while a false unlock
- * costs at most a tap — the server still withholds the audio itself.
+ * **The rule is the highest.** The member holds the highest tier the server
+ * grants, the store grants, or a purchase that has just completed grants
+ * while the server hasn't caught up yet. The costs are asymmetric: a false
+ * lock on a member whose webhook hasn't landed is a refund request, while a
+ * false unlock costs at most a tap — the server still withholds the audio
+ * itself.
  *
  * The server's last answer is remembered per member (one JSON blob,
- * `{"owner":…,"active":…}`), so a launch where the store is still checking —
+ * `{"owner":…,"tier":…,"active":…}`), so a launch where the store is still checking —
  * or the server is unreachable — opens on what the server last said rather
  * than regressing to locked. A different member, or none, never inherits it.
  *
@@ -99,7 +104,7 @@ interface EntitlementFetching {
  *   if the member changed meanwhile (iOS relies on `@MainActor` ordering).
  *
  * @param storeStatus the purchasing store's answer, observed for the life of
- *   [scope] so a renewal, refund or expiry reaches [hasPremium] unasked.
+ *   [scope] so a renewal, refund or expiry reaches [tier] unasked.
  * @param fetcher the server; null leaves the server's answer to whatever
  *   [adopt] is handed (previews).
  * @param blob where the server's last answer is remembered.
@@ -117,8 +122,8 @@ class ReconciledPremiumAccess(
   private val confirmationDelaysMillis: List<Long> = CONFIRMATION_DELAYS_MILLIS,
 ) : PremiumAccess {
 
-  private val _hasPremium = MutableStateFlow(resolve(server = null, store = storeStatus.value, insideGrace = false))
-  override val hasPremium: StateFlow<Boolean> = _hasPremium.asStateFlow()
+  private val _tier = MutableStateFlow(resolve(server = null, store = storeStatus.value, grace = null))
+  override val tier: StateFlow<AccessTier> = _tier.asStateFlow()
 
   private val _contentEpoch = MutableStateFlow(0)
   override val contentEpoch: StateFlow<Int> = _contentEpoch.asStateFlow()
@@ -126,15 +131,15 @@ class ReconciledPremiumAccess(
   private val _entitlement = MutableStateFlow<ServerEntitlement?>(null)
   override val entitlement: StateFlow<ServerEntitlement?> = _entitlement.asStateFlow()
 
-  private val _server = MutableStateFlow<Boolean?>(null)
+  private val _server = MutableStateFlow<AccessTier?>(null)
 
   /**
-   * What the server last said for this member: null until it has ever
+   * The tier the server last granted this member: null until it has ever
    * answered (or after sign-out), remembered across launches otherwise.
    */
-  val server: StateFlow<Boolean?> = _server.asStateFlow()
+  val server: StateFlow<AccessTier?> = _server.asStateFlow()
 
-  /** Moves exactly once each time [hasPremium] flips. */
+  /** Moves exactly once each time [tier] changes. */
   @Volatile
   var flipCount: Int = 0
     private set
@@ -150,6 +155,9 @@ class ReconciledPremiumAccess(
 
   /** Until when (wall-clock millis) a completed purchase unlocks on its own word. */
   private var graceUntil: Long? = null
+
+  /** The tier that purchase bought. */
+  private var graceTier: AccessTier? = null
 
   /**
    * Moves whenever the member changes. An answer fetched for one member that
@@ -191,7 +199,7 @@ class ReconciledPremiumAccess(
       synchronized(lock) {
         if (stored != null && remembered == null) {
           remembered = stored
-          _server.value = stored.active
+          _server.value = stored.grantedTier
           reconcileLocked()
         }
       }
@@ -241,14 +249,14 @@ class ReconciledPremiumAccess(
       val previous = _server.value
       answeredThisSession = true
       _entitlement.value = answer
-      _server.value = answer.isActive
-      remembered = ServerAnswer(owner = remembered?.owner, active = answer.isActive)
-      val flipped = reconcileLocked()
+      _server.value = answer.tier
+      remembered = ServerAnswer.of(owner = remembered?.owner, tier = answer.tier)
+      val changed = reconcileLocked()
       // The server changed its mind — or answered for the first time —
-      // without hasPremium moving (a store or a grace window already carried
+      // without the tier moving (a store or a grace window already carried
       // it): content still needs the audio the server now releases, or no
       // longer does.
-      if (!flipped && previous != answer.isActive) _contentEpoch.value += 1
+      if (!changed && previous != answer.tier) _contentEpoch.value += 1
       true
     }
     if (adopted) persist()
@@ -266,10 +274,10 @@ class ReconciledPremiumAccess(
         forgetServerLocked()
       } else {
         val current = remembered
-        if (current != null && current.owner != userId && (current.owner != null || current.active != null)) {
+        if (current != null && current.owner != userId && (current.owner != null || current.grantedTier != null)) {
           forgetServerLocked()
         }
-        remembered = ServerAnswer(owner = userId, active = _server.value)
+        remembered = ServerAnswer.of(owner = userId, tier = _server.value)
       }
     }
     persist()
@@ -283,6 +291,7 @@ class ReconciledPremiumAccess(
     _server.value = null
     _entitlement.value = null
     graceUntil = null
+    graceTier = null
     answeredThisSession = false
     reconcileLocked()
   }
@@ -290,15 +299,16 @@ class ReconciledPremiumAccess(
   // MARK: - After a purchase
 
   /**
-   * Unlocks now, on the store's word, for [GRACE_WINDOW_MILLIS], and keeps
-   * asking the server until it agrees or the ladder runs out. The server is
+   * Unlocks [tier] now, on the store's word, for [GRACE_WINDOW_MILLIS], and
+   * keeps asking the server until it grants that tier or the ladder runs out. The server is
    * first nudged to re-check with RevenueCat rather than wait for the
    * webhook; that nudge failing (rate-limited, or not configured locally) is
    * fine — the ladder still asks. A newer purchase replaces the ladder.
    */
-  override fun didPurchase() {
+  override fun didPurchase(tier: AccessTier) {
     synchronized(lock) {
       graceUntil = now() + GRACE_WINDOW_MILLIS
+      graceTier = tier
       reconcileLocked()
       graceJob?.cancel()
       graceJob = scope.launch {
@@ -314,10 +324,10 @@ class ReconciledPremiumAccess(
   suspend fun confirmPurchase() {
     restore()
     val fetcher = fetcher ?: return
-    val generation = synchronized(lock) { identityGeneration }
+    val (generation, target) = synchronized(lock) { identityGeneration to (graceTier ?: AccessTier.Supporter) }
     adopt(answerOrNull { fetcher.refreshEntitlement() }, generation)
     for (wait in confirmationDelaysMillis) {
-      if (synchronized(lock) { _server.value == true || generation != identityGeneration }) return
+      if (synchronized(lock) { (_server.value ?: AccessTier.Free) >= target || generation != identityGeneration }) return
       delay(wait)
       adopt(answerOrNull { fetcher.currentEntitlement() }, generation)
     }
@@ -334,14 +344,14 @@ class ReconciledPremiumAccess(
 
   // MARK: - Reconciling
 
-  /** Recomputes the answer, counting a flip only when it actually flips. Returns whether it did. */
+  /** Recomputes the tier, counting a change only when it actually changes. Returns whether it did. */
   fun reconcile(): Boolean = synchronized(lock) { reconcileLocked() }
 
   private fun reconcileLocked(): Boolean {
-    val insideGrace = graceUntil?.let { now() < it } ?: false
-    val next = resolve(server = _server.value, store = storeStatus.value, insideGrace = insideGrace)
-    if (next == _hasPremium.value) return false
-    _hasPremium.value = next
+    val grace = graceTier?.takeIf { graceUntil?.let { now() < it } == true }
+    val next = resolve(server = _server.value, store = storeStatus.value, grace = grace)
+    if (next == _tier.value) return false
+    _tier.value = next
     flipCount += 1
     _contentEpoch.value += 1
     return true
@@ -360,9 +370,24 @@ class ReconciledPremiumAccess(
   private data class ServerAnswer(
     /** The DEEP user id the answer belongs to, once known. */
     val owner: String? = null,
-    /** The server's answer; null while the owner is known but unanswered. */
+    /**
+     * Whether the server granted DEEP Premium; null while the owner is known
+     * but unanswered. The only field a blob written before tiers existed
+     * carries, so it still reads; kept Premium-only, as on the wire.
+     */
     val active: Boolean? = null,
-  )
+    /** The tier the server granted; null in a blob written before tiers existed. */
+    val tier: AccessTier? = null,
+  ) {
+    /** The tier this answer grants, reading an older blob's [active] as Premium. */
+    val grantedTier: AccessTier?
+      get() = tier ?: active?.let { if (it) AccessTier.Premium else AccessTier.Free }
+
+    companion object {
+      fun of(owner: String?, tier: AccessTier?) =
+        ServerAnswer(owner = owner, active = tier?.let { it == AccessTier.Premium }, tier = tier)
+    }
+  }
 
   companion object {
     /** How long a completed purchase unlocks on its own word, while the server hears about it. */
@@ -372,43 +397,55 @@ class ReconciledPremiumAccess(
     val CONFIRMATION_DELAYS_MILLIS: List<Long> = listOf(1_000L, 2_000L, 4_000L, 8_000L, 15_000L, 30_000L, 60_000L)
 
     /**
-     * The reconciliation truth table. The store being [SubscriptionState.Unknown]
-     * — RevenueCat still checking — counts for nothing on its own; the
-     * server's remembered answer carries the launch until the store settles.
+     * The reconciliation rule: the highest tier any witness grants. The store
+     * being [SubscriptionState.Unknown] (RevenueCat still checking) counts
+     * for nothing on its own; the server's remembered answer carries the
+     * launch until the store settles.
+     *
+     * @param grace the tier a purchase bought, while its grace window is open.
      */
-    fun resolve(server: Boolean?, store: SubscriptionState, insideGrace: Boolean): Boolean =
-      server == true || insideGrace || store is SubscriptionState.Subscribed
+    fun resolve(server: AccessTier?, store: SubscriptionState, grace: AccessTier?): AccessTier =
+      AccessTier.highest(server ?: AccessTier.Free, store.tier, grace ?: AccessTier.Free)
   }
 }
 
 /**
- * [PremiumAccess] held in memory, for previews and tests: the answer is
- * whatever it was given, and [didPurchase] only counts.
+ * [PremiumAccess] held in memory, for previews and tests: the tier is
+ * whatever it was given, and [didPurchase] grants the tier bought.
  */
-class FakePremiumAccess(hasPremium: Boolean = false) : PremiumAccess {
+class FakePremiumAccess(tier: AccessTier = AccessTier.Free) : PremiumAccess {
 
-  private val _hasPremium = MutableStateFlow(hasPremium)
-  override val hasPremium: StateFlow<Boolean> = _hasPremium.asStateFlow()
+  private val _tier = MutableStateFlow(tier)
+  override val tier: StateFlow<AccessTier> = _tier.asStateFlow()
 
   private val _contentEpoch = MutableStateFlow(0)
   override val contentEpoch: StateFlow<Int> = _contentEpoch.asStateFlow()
 
-  private val _entitlement = MutableStateFlow(if (hasPremium) ServerEntitlement.member else null)
+  private val _entitlement = MutableStateFlow(entitlementFor(tier))
   override val entitlement: StateFlow<ServerEntitlement?> = _entitlement.asStateFlow()
 
   /** How many times [didPurchase] was called. */
   var purchases: Int = 0
     private set
 
-  override fun didPurchase() {
+  override fun didPurchase(tier: AccessTier) {
     purchases += 1
-    set(true)
+    set(maxOf(_tier.value, tier))
   }
 
-  /** Flips the answer, moving [contentEpoch] the way a real flip does. */
-  fun set(hasPremium: Boolean) {
-    if (_hasPremium.value == hasPremium) return
-    _hasPremium.value = hasPremium
+  /** Changes the tier, moving [contentEpoch] the way a real change does. */
+  fun set(tier: AccessTier) {
+    if (_tier.value == tier) return
+    _tier.value = tier
+    _entitlement.value = entitlementFor(tier)
     _contentEpoch.value += 1
+  }
+
+  private companion object {
+    fun entitlementFor(tier: AccessTier): ServerEntitlement? = when (tier) {
+      AccessTier.Free -> null
+      AccessTier.Supporter -> ServerEntitlement.supporter
+      AccessTier.Premium -> ServerEntitlement.member
+    }
   }
 }

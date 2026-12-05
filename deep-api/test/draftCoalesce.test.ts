@@ -83,7 +83,7 @@ test("creating over an existing draft is refused", () => {
 });
 
 test("prunePatch drops fields that already match live", () => {
-  const live = { title: "Rain", subtitle: "Soft", isPremium: false };
+  const live = { title: "Rain", subtitle: "Soft", accessTier: "FREE" };
   assert.deepEqual(prunePatch({ title: "Rain", subtitle: "Loud" }, live), {
     subtitle: "Loud",
   });

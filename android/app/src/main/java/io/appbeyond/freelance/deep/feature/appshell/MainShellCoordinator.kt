@@ -317,7 +317,7 @@ fun MainShellCoordinator(
   }
 
   /**
-   * Pushes the DEEP Premium invitation onto [tab] — the door a locked sound
+   * Pushes the membership invitation onto [tab] — the door a locked sound
    * or Settings' Upgrade row opens. A second tap landing before the first
    * push has drawn is dropped rather than stacking two invitations.
    */
@@ -481,7 +481,7 @@ fun MainShellCoordinator(
                         player = soundPlayer,
                         onOpenSettings = { push(DeepTab.You, DeepRoute.Settings) },
                         onExploreDeepSound = { selected = DeepTab.Sounds },
-                        onOpenPaywall = { openPaywall(DeepTab.You, PaywallSource.LockedSound) },
+                        onOpenPaywall = { tier -> openPaywall(DeepTab.You, PaywallSource.LockedSound(tier)) },
                       )
                     }
 
@@ -532,7 +532,7 @@ fun MainShellCoordinator(
                       player = soundPlayer,
                       playlistStore = playlistStore,
                       onBack = { pop(tab) },
-                      onOpenPaywall = { openPaywall(tab, PaywallSource.LockedSound) },
+                      onOpenPaywall = { tier -> openPaywall(tab, PaywallSource.LockedSound(tier)) },
                     )
 
                     is DeepRoute.Paywall -> PaywallScreen(
@@ -708,7 +708,7 @@ private fun DeepRoute.savedKey(): String? = when (this) {
   DeepRoute.FukuLounge -> "lounge"
   is DeepRoute.CompassionCause -> CAUSE_PREFIX + causeId
   is DeepRoute.SessionThreshold -> SESSION_PREFIX + session.id
-  is DeepRoute.Paywall -> PAYWALL_PREFIX + source.name
+  is DeepRoute.Paywall -> PAYWALL_PREFIX + PaywallSource.encode(source)
   is DeepRoute.Collection, is DeepRoute.CollectionList -> null
 }
 
@@ -720,8 +720,7 @@ private fun routeOf(key: String): DeepRoute? = when {
   key == "blocked" -> DeepRoute.BlockedMembers
   key == "lounge" -> DeepRoute.FukuLounge
   key.startsWith(CAUSE_PREFIX) -> DeepRoute.CompassionCause(key.removePrefix(CAUSE_PREFIX))
-  key.startsWith(PAYWALL_PREFIX) ->
-    PaywallSource.entries.firstOrNull { it.name == key.removePrefix(PAYWALL_PREFIX) }?.let(DeepRoute::Paywall)
+  key.startsWith(PAYWALL_PREFIX) -> PaywallSource.decode(key.removePrefix(PAYWALL_PREFIX))?.let(DeepRoute::Paywall)
   // Only the pattern survives: the threshold titles the practice from
   // resources and stretches it to the remembered length itself.
   key.startsWith(SESSION_PREFIX) -> DeepRoute.SessionThreshold(

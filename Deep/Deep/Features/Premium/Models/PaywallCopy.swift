@@ -67,10 +67,20 @@ enum PaywallCopy {
     }
   }
 
-  /// The label under a plan's name: what a year works out to per month, or the
-  /// plain billing period for a plan that is already monthly.
+  /// The label under a plan's name: what a year works out to per month, the
+  /// plain billing period for a plan that is already monthly — or, for DEEP
+  /// Supporter, what it opens, since its row has to say how it differs from
+  /// DEEP Premium.
   static func planSubline(for plan: SubscriptionPlan, locale: Locale) -> String {
     let bundle = Bundle.localized(for: locale)
+    if plan.tier == .supporter {
+      return String(
+        localized: "Supporter sounds and plants",
+        bundle: bundle,
+        locale: locale,
+        comment: "Subline on the DEEP Supporter plan row: what the membership opens."
+      )
+    }
     switch plan.period {
     case .monthly:
       // Its per-month figure is its price, which sits alongside already.

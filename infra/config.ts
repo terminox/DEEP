@@ -45,6 +45,9 @@ export const config = {
   // through TestFlight (TestFlight purchases are sandbox); set it false at
   // public launch.
   revenuecatEntitlementId: cfg.get("revenuecatEntitlementId") ?? "deep_premium",
+  // The entitlement identifier that means DEEP Supporter (on every product).
+  revenuecatSupporterEntitlementId:
+    cfg.get("revenuecatSupporterEntitlementId") ?? "deep_supporter",
   revenuecatAcceptSandbox: cfg.getBoolean("revenuecatAcceptSandbox") ?? true,
 
   // Secrets (encrypted in the stack file, materialized into Secret Manager).

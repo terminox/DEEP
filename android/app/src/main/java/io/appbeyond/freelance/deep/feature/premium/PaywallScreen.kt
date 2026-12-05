@@ -54,6 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.appbeyond.freelance.deep.feature.premium.model.PremiumUpgrade
 import io.appbeyond.freelance.deep.R
 import io.appbeyond.freelance.deep.feature.onboarding.components.CraftingChecklistRow
 import io.appbeyond.freelance.deep.feature.onboarding.components.DeepLogoMark
@@ -63,6 +64,7 @@ import io.appbeyond.freelance.deep.feature.premium.components.PaywallPlanRow
 import io.appbeyond.freelance.deep.feature.premium.components.PaywallRestorePhase
 import io.appbeyond.freelance.deep.feature.premium.components.billingLine
 import io.appbeyond.freelance.deep.feature.premium.components.rememberDeviceLocale
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.model.DeepProduct
 import io.appbeyond.freelance.deep.feature.premium.model.PaywallPlans
 import io.appbeyond.freelance.deep.feature.premium.model.PaywallPricing
@@ -121,10 +123,12 @@ private val BENEFIT_PADDING_HORIZONTAL = 18.dp
 
 private val PLAN_SPACING = 14.dp
 
-/** The skeleton mirrors the real rows' geometry, so nothing jumps when the plans land. */
+/**
+ * The skeleton mirrors the real rows' geometry, and their number
+ * ([PaywallPlans.skeletonRows]), so nothing jumps when the plans land.
+ */
 private val SKELETON_LABEL_WIDTH = 96.dp
 private val SKELETON_ROW_HEIGHT = 84.dp
-private const val SKELETON_ROWS = 2
 
 /** The unreachable note — iOS's chip (`.padding(.horizontal, 22).padding(.vertical, 12)`) and its air. */
 private val UNREACHABLE_SPACING = 14.dp
@@ -147,21 +151,26 @@ private val DECLINE_MIN_HEIGHT = 44.dp
 
 /**
  * Where a purchase has got to — iOS's `PaywallView.PurchasePhase`.
- * [Welcoming] is the beat between a successful purchase and leaving the screen.
+ * [Welcoming] is the beat between a successful purchase and leaving the
+ * screen; it remembers the tier bought, because by then the store already
+ * counts the member at that tier and the plan list has moved on.
  */
 sealed interface PurchasePhase {
   data object Idle : PurchasePhase
   data class Purchasing(val productId: String) : PurchasePhase
   data object Pending : PurchasePhase
   data object Failed : PurchasePhase
-  data object Welcoming : PurchasePhase
+  data class Welcoming(val tier: AccessTier) : PurchasePhase
 }
 
 // MARK: - Screen
 
 /**
- * The one paywall. Every door opens onto this screen; only the subhead knows
- * which door it was ([source]).
+ * The one paywall. Every door opens onto this screen; the subhead knows which
+ * door it was ([source]), and the plans shown are the ones that open what the
+ * door asks for, above the tier the member already holds
+ * ([PaywallPlans.offered]): Premium yearly, Premium monthly, then DEEP
+ * Supporter where it helps. Yearly stays preselected.
  *
  * Ported from Deep/Deep/Features/Premium/Screens/PaywallView.swift. It is a
  * screen, not a sheet or a dialog — a place you go: pushed onto a tab's stack
@@ -176,8 +185,11 @@ sealed interface PurchasePhase {
  *
  * It reads the purchasing store and the one premium answer from
  * [LocalSubscriptionStore] / [LocalPremiumAccess], and the store's sheet needs
- * this screen's activity ([LocalActivity]). Stages, in order: welcoming →
- * member → ready → unreachable → loading ([PaywallStage.of]). A purchase
+ * this screen's activity ([LocalActivity]). The member's tier is the higher of
+ * the store's ([SubscriptionState.tier]) and the resolved one
+ * ([PremiumAccess.tier][io.appbeyond.freelance.deep.feature.premium.store.PremiumAccess.tier]),
+ * as Settings reads it. Stages, in
+ * order: welcoming → member → ready → unreachable → loading ([PaywallStage.of]). A purchase
  * unlocks at once on the store's word ([PremiumAccess.didPurchase][io.appbeyond.freelance.deep.feature.premium.store.PremiumAccess.didPurchase]),
  * holds the welcome for [WELCOME_HOLD_MILLIS] with a success haptic, then
  * finishes; backing out of Play's sheet says nothing; a payment awaiting
@@ -213,6 +225,9 @@ fun PaywallScreen(
   val deviceLocale = rememberDeviceLocale()
 
   val status by store.status.collectAsStateWithLifecycle()
+  val accessTier by premiumAccess.tier.collectAsStateWithLifecycle()
+  val serverEntitlement by premiumAccess.entitlement.collectAsStateWithLifecycle()
+  val storeSupporter by store.activeSupporter.collectAsStateWithLifecycle()
   val plans by store.plans.collectAsStateWithLifecycle()
 
   var selectedPlanId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -235,13 +250,30 @@ fun PaywallScreen(
     hasAttemptedLoad = true
   }
 
+  // The store's tier or the member's resolved one, whichever is higher: a
+  // membership only the server knows (bought on an iPhone, or granted) must
+  // not be offered again, and Settings offers the upgrade on the same answer.
+  val member = maxOf(status.tier, accessTier)
+  // A Supporter another store bills can't be sold Premium here; every door
+  // acknowledges them instead, and says where to upgrade.
+  val isBilledElsewhere = PremiumUpgrade.isBilledElsewhere(member, storeSupporter, serverEntitlement)
+  val offered = PaywallPlans.offered(plans, source, member)
   val stage = PaywallStage.of(
-    isWelcoming = purchase == PurchasePhase.Welcoming,
-    isSubscribed = status.isSubscribed,
-    hasPlans = plans.isNotEmpty(),
+    isWelcoming = purchase is PurchasePhase.Welcoming,
+    isMember = PaywallPlans.isMember(source, member, isBilledElsewhere),
+    hasPlans = offered.isNotEmpty(),
     hasAttemptedLoad = hasAttemptedLoad,
   )
-  val selectedPlan = PaywallPlans.selected(plans, selectedPlanId)
+  val selectedPlan = PaywallPlans.selected(offered, selectedPlanId)
+  val welcomedTier = (purchase as? PurchasePhase.Welcoming)?.tier
+
+  // The welcome and the acknowledgement are a few centred lines: they start
+  // from the top, never at the offset the plan list was scrolled to, which
+  // would leave the headline under the status bar.
+  val scroll = rememberScrollState()
+  LaunchedEffect(stage.isShort) {
+    if (stage.isShort) scroll.animateScrollTo(0, bloom())
+  }
   val isPurchasing = purchase is PurchasePhase.Purchasing
 
   // The welcome beat, felt as well as read.
@@ -265,12 +297,12 @@ fun PaywallScreen(
           store.purchase(host, plan).also { outcome ->
             // Unlock now, on the store's word, and have the server confirm it
             // behind the welcome — content re-fetches when it does.
-            if (outcome == PurchaseOutcome.Purchased) premiumAccess.didPurchase()
+            if (outcome == PurchaseOutcome.Purchased) premiumAccess.didPurchase(plan.tier)
           }
         }
         when (outcome) {
           PurchaseOutcome.Purchased -> {
-            purchase = PurchasePhase.Welcoming
+            purchase = PurchasePhase.Welcoming(plan.tier)
             // A beat to read the welcome, then out. No confetti.
             delay(WELCOME_HOLD_MILLIS)
             onFinish()
@@ -300,11 +332,12 @@ fun PaywallScreen(
       val found = try {
         withContext(NonCancellable) {
           store.restore()
-          store.status.value.isSubscribed.also { found ->
+          val restored = store.status.value
+          restored.isSubscribed.also { found ->
             // The server has to hear about it too, or the audio it withholds
             // stays withheld: confirm a restored membership the way a
             // purchase is.
-            if (found) premiumAccess.didPurchase()
+            if (found) premiumAccess.didPurchase(restored.tier)
           }
         }
       } catch (cancelled: CancellationException) {
@@ -345,7 +378,7 @@ fun PaywallScreen(
         Column(
           Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(scroll),
         ) {
           Column(
             Modifier
@@ -366,15 +399,27 @@ fun PaywallScreen(
               stage = stage,
               source = source,
               status = status,
+              member = member,
+              isBilledElsewhere = isBilledElsewhere,
               restore = restore,
-              sharedTrialDays = PaywallPlans.sharedTrialDays(plans),
+              welcomedTier = welcomedTier,
+              // The onboarding line promises a trial of DEEP Premium, so it
+              // asks only the Premium plans; DEEP Supporter has no trial.
+              premiumTrialDays = PaywallPlans.sharedTrialDays(offered.filter { it.tier == AccessTier.Premium }),
             )
-            AnimatedVisibility(visible = stage != PaywallStage.Member, enter = fadeIn(bloom()), exit = fadeOut(bloom())) {
+            // What Premium opens: sold beside the plans and confirmed by a
+            // Premium welcome, but untrue of what a Supporter just bought.
+            AnimatedVisibility(
+              visible = stage != PaywallStage.Member && !(stage == PaywallStage.Welcoming && welcomedTier == AccessTier.Supporter),
+              enter = fadeIn(bloom()),
+              exit = fadeOut(bloom()),
+            ) {
               Benefits()
             }
             PlanBand(
               stage = stage,
-              plans = plans,
+              plans = offered,
+              skeletonRows = PaywallPlans.skeletonRows(source, member),
               selectedPlan = selectedPlan,
               isPurchasing = isPurchasing,
               onSelect = { plan ->
@@ -397,7 +442,7 @@ fun PaywallScreen(
       ActionBar(
         stage = stage,
         purchase = purchase,
-        trialDays = selectedPlan?.freeTrialDays,
+        selectedPlan = selectedPlan,
         onBuy = ::buy,
         onFinish = onFinish,
       )
@@ -417,8 +462,11 @@ private fun Hero(
   stage: PaywallStage,
   source: PaywallSource,
   status: SubscriptionState,
+  member: AccessTier,
+  isBilledElsewhere: Boolean,
   restore: PaywallRestorePhase,
-  sharedTrialDays: Int?,
+  welcomedTier: AccessTier?,
+  premiumTrialDays: Int?,
 ) {
   // The mark is drawn once at its welcoming size and scaled down from it:
   // its halo is a blurred mask cached per size, so animating the size itself
@@ -430,15 +478,25 @@ private fun Hero(
   )
   val headline = stringResource(
     when (stage) {
-      PaywallStage.Welcoming -> R.string.paywall_headline_welcome
+      PaywallStage.Welcoming ->
+        if (welcomedTier == AccessTier.Supporter) R.string.paywall_headline_welcome_supporter else R.string.paywall_headline_welcome
       PaywallStage.Member -> R.string.paywall_headline_member
       else -> R.string.paywall_headline
     },
   )
   val subhead = when {
-    stage == PaywallStage.Welcoming -> stringResource(R.string.paywall_subhead_welcome)
-    stage == PaywallStage.Member -> stringResource(memberSubhead(status, restore))
-    source == PaywallSource.Onboarding -> onboardingSubhead(sharedTrialDays)
+    // "Everything is open now" is only true of DEEP Premium; a Supporter is
+    // told their membership is active instead.
+    stage == PaywallStage.Welcoming -> stringResource(
+      if (welcomedTier == AccessTier.Supporter) R.string.paywall_member_supporter else R.string.paywall_subhead_welcome,
+    )
+    stage == PaywallStage.Member -> stringResource(memberSubhead(status, member, restore))
+    // A DEEP Supporter is here for the step up, at whichever door: what they
+    // already have is the thing to acknowledge, as on iOS.
+    stage == PaywallStage.Ready && member == AccessTier.Supporter -> stringResource(
+      if (restore == PaywallRestorePhase.Restored) R.string.paywall_restored else R.string.paywall_member_supporter,
+    )
+    source == PaywallSource.Onboarding -> onboardingSubhead(premiumTrialDays)
     else -> stringResource(source.subhead)
   }
 
@@ -484,21 +542,41 @@ private fun Hero(
         modifier = Modifier.fillMaxWidth(),
       )
     }
+    // Premium can't be sold over a subscription another store bills: the
+    // acknowledgement says where the upgrade lives.
+    AnimatedVisibility(
+      visible = stage == PaywallStage.Member && isBilledElsewhere,
+      enter = fadeIn(bloom()),
+      exit = fadeOut(bloom()),
+    ) {
+      Text(
+        text = stringResource(R.string.paywall_upgrade_other_store),
+        style = DeepType.caption,
+        color = Color.driftGrey,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+      )
+    }
   }
 }
 
-/** The door's own line — iOS's `PaywallSource.subhead`. Onboarding's depends on the plans: [onboardingSubhead]. */
+/**
+ * The door's own line — iOS's `PaywallSource.subhead`. A locked item names
+ * the plans that open it. Onboarding's depends on the plans: [onboardingSubhead].
+ */
 private val PaywallSource.subhead: Int
   get() = when (this) {
     PaywallSource.Settings -> R.string.paywall_subhead_settings
-    PaywallSource.LockedSound -> R.string.paywall_subhead_locked_sound
-    PaywallSource.LockedPlant -> R.string.paywall_subhead_locked_plant
+    is PaywallSource.LockedSound ->
+      if (requiredTier == AccessTier.Supporter) R.string.paywall_subhead_locked_sound_supporter else R.string.paywall_subhead_locked_sound
+    is PaywallSource.LockedPlant ->
+      if (requiredTier == AccessTier.Supporter) R.string.paywall_subhead_locked_plant_supporter else R.string.paywall_subhead_locked_plant
     PaywallSource.Onboarding -> R.string.paywall_subhead_onboarding
   }
 
 /**
  * The first-run invitation's line, promising only the trial this Google
- * account can actually take: the one every loaded plan shares
+ * account can actually take: the one both DEEP Premium plans share
  * ([PaywallPlans.sharedTrialDays] — Play lists only offers the account is
  * eligible for). Seven days reads exactly as iOS does; another length says
  * its own number; no shared trial — none at all, or the plans not loaded
@@ -516,13 +594,17 @@ private const val IOS_TRIAL_DAYS = 7
 
 /**
  * A restore that just landed here is what the member was waiting to be told;
- * the plan line takes over once the acknowledgement has been read. The plan
- * is read off the product id, in either shape (Play's `subscription:basePlan`).
+ * the plan line takes over once the acknowledgement has been read. The line
+ * follows the member's tier, which the store may not see (a membership only
+ * the server knows). DEEP Supporter has one plan; a Premium plan the store
+ * sees is read off the product id, in either shape (Play's `subscription:basePlan`).
  */
-private fun memberSubhead(status: SubscriptionState, restore: PaywallRestorePhase): Int {
+private fun memberSubhead(status: SubscriptionState, member: AccessTier, restore: PaywallRestorePhase): Int {
   if (restore == PaywallRestorePhase.Restored) return R.string.paywall_restored
-  val productId = (status as? SubscriptionState.Subscribed)?.productId ?: return R.string.paywall_member
-  return when (DeepProduct.planOf(productId)) {
+  if (member == AccessTier.Supporter) return R.string.paywall_member_supporter
+  val subscribed = (status as? SubscriptionState.Subscribed)?.takeIf { it.tier == AccessTier.Premium }
+    ?: return R.string.paywall_member
+  return when (DeepProduct.planOf(subscribed.productId)) {
     SubscriptionPlan.Period.Yearly -> R.string.paywall_member_yearly
     SubscriptionPlan.Period.Monthly -> R.string.paywall_member_monthly
     null -> R.string.paywall_member
@@ -556,6 +638,7 @@ private fun Benefits() {
 private fun PlanBand(
   stage: PaywallStage,
   plans: List<SubscriptionPlan>,
+  skeletonRows: Int,
   selectedPlan: SubscriptionPlan?,
   isPurchasing: Boolean,
   onSelect: (SubscriptionPlan) -> Unit,
@@ -568,7 +651,7 @@ private fun PlanBand(
     label = "paywall-plan-band",
   ) { current ->
     when (current) {
-      PaywallStage.Loading -> PlanSkeleton()
+      PaywallStage.Loading -> PlanSkeleton(skeletonRows)
       PaywallStage.Unreachable -> UnreachableNote(onRetry)
       PaywallStage.Ready -> PlanList(plans, selectedPlan, isPurchasing, onSelect)
       PaywallStage.Member, PaywallStage.Welcoming -> Box(Modifier.fillMaxWidth())
@@ -612,13 +695,13 @@ private fun PlanList(
 }
 
 @Composable
-private fun PlanSkeleton() {
+private fun PlanSkeleton(rows: Int) {
   Column(
     Modifier.fillMaxWidth().skeletonBreath(),
     verticalArrangement = Arrangement.spacedBy(PLAN_SPACING),
   ) {
     SkeletonTextLine(width = SKELETON_LABEL_WIDTH)
-    repeat(SKELETON_ROWS) {
+    repeat(rows) {
       SkeletonBlock(Modifier.fillMaxWidth().height(SKELETON_ROW_HEIGHT), cornerRadius = Dp.card)
     }
   }
@@ -658,7 +741,7 @@ private fun UnreachableNote(onRetry: () -> Unit) {
 private fun ActionBar(
   stage: PaywallStage,
   purchase: PurchasePhase,
-  trialDays: Int?,
+  selectedPlan: SubscriptionPlan?,
   onBuy: () -> Unit,
   onFinish: () -> Unit,
 ) {
@@ -680,7 +763,7 @@ private fun ActionBar(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(BAR_SPACING),
   ) {
-    PrimaryAction(stage, purchase, trialDays, onBuy, onFinish)
+    PrimaryAction(stage, purchase, selectedPlan, onBuy, onFinish)
 
     AnimatedVisibility(
       visible = noteRes != null,
@@ -715,30 +798,38 @@ private fun ActionBar(
 private fun PrimaryAction(
   stage: PaywallStage,
   purchase: PurchasePhase,
-  trialDays: Int?,
+  selectedPlan: SubscriptionPlan?,
   onBuy: () -> Unit,
   onFinish: () -> Unit,
 ) {
+  val trialDays = selectedPlan?.freeTrialDays
   when (stage) {
     // Not a dimmed button: a disabled CTA reads as something broken. A quiet
     // label holds the same ground until there is something to buy.
     PaywallStage.Loading -> QuietLabel(stringResource(R.string.paywall_one_moment), Color.driftGrey, DeepType.body)
     PaywallStage.Unreachable -> Unit
-    // The title is decided by the plans — a trial to start or not — never
-    // swapped by what the member is doing; busy shows on the button itself.
+    // One title for the whole screen, whichever plan is chosen: a trial is
+    // stated on its row and in the billing terms, never by swapping the
+    // label. Busy shows on the button itself.
     PaywallStage.Ready -> RewardContinueButton(
-      title = if (trialDays == null) {
-        stringResource(R.string.paywall_subscribe)
-      } else {
-        pluralStringResource(R.plurals.paywall_start_trial, trialDays, trialDays)
-      },
+      title = stringResource(R.string.paywall_subscribe),
       onClick = onBuy,
       isBusy = purchase is PurchasePhase.Purchasing,
       hint = stringResource(
-        if (trialDays == null) R.string.paywall_subscribe_hint else R.string.paywall_start_trial_hint,
+        when {
+          trialDays != null -> R.string.paywall_start_trial_hint
+          selectedPlan?.tier == AccessTier.Supporter -> R.string.paywall_subscribe_supporter_hint
+          else -> R.string.paywall_subscribe_hint
+        },
       ),
     )
-    PaywallStage.Welcoming -> QuietLabel(stringResource(R.string.paywall_everything_open), Color.deepPlum, DeepType.bodyMedium)
+    // Only DEEP Premium opens everything; a Supporter's welcome holds the
+    // same ground in silence, its subhead having said what opened.
+    PaywallStage.Welcoming -> QuietLabel(
+      if ((purchase as? PurchasePhase.Welcoming)?.tier == AccessTier.Supporter) "" else stringResource(R.string.paywall_everything_open),
+      Color.deepPlum,
+      DeepType.bodyMedium,
+    )
     PaywallStage.Member -> Box(
       Modifier
         .fillMaxWidth()
@@ -771,7 +862,7 @@ private fun PaywallPreview(
   DeepTheme {
     CompositionLocalProvider(
       LocalSubscriptionStore provides store,
-      LocalPremiumAccess provides remember { FakePremiumAccess(hasPremium = false) },
+      LocalPremiumAccess provides remember { FakePremiumAccess() },
     ) {
       PaywallScreen(source = source, onFinish = {}, initialPurchase = purchase)
     }
@@ -805,7 +896,13 @@ private fun PaywallFailedPreview() = PaywallPreview(remember { MockSubscriptionS
 
 @Preview(showBackground = true, name = "Paywall — welcome beat")
 @Composable
-private fun PaywallWelcomePreview() = PaywallPreview(remember { MockSubscriptionStore.free }, purchase = PurchasePhase.Welcoming)
+private fun PaywallWelcomePreview() =
+  PaywallPreview(remember { MockSubscriptionStore.free }, purchase = PurchasePhase.Welcoming(AccessTier.Premium))
+
+@Preview(showBackground = true, name = "Paywall — DEEP Supporter welcome beat")
+@Composable
+private fun PaywallSupporterWelcomePreview() =
+  PaywallPreview(remember { MockSubscriptionStore.free }, purchase = PurchasePhase.Welcoming(AccessTier.Supporter))
 
 @Preview(showBackground = true, name = "Paywall — already a member")
 @Composable
@@ -819,7 +916,30 @@ private fun PaywallOnboardingPreview() =
 @Preview(showBackground = true, name = "Paywall — from a locked sound")
 @Composable
 private fun PaywallLockedSoundPreview() =
-  PaywallPreview(remember { MockSubscriptionStore.free }, source = PaywallSource.LockedSound)
+  PaywallPreview(remember { MockSubscriptionStore.free }, source = PaywallSource.LockedSound(AccessTier.Premium))
+
+@Preview(showBackground = true, name = "Paywall — from a locked DEEP Supporter sound")
+@Composable
+private fun PaywallLockedSupporterSoundPreview() =
+  PaywallPreview(remember { MockSubscriptionStore.free }, source = PaywallSource.LockedSound(AccessTier.Supporter))
+
+@Preview(showBackground = true, name = "Paywall — from a locked DEEP Supporter plant, loading")
+@Composable
+private fun PaywallLockedSupporterPlantLoadingPreview() =
+  PaywallPreview(remember { MockSubscriptionStore.loadingPlans }, source = PaywallSource.LockedPlant(AccessTier.Supporter))
+
+@Preview(showBackground = true, name = "Paywall — DEEP Supporter member upgrading")
+@Composable
+private fun PaywallSupporterUpgradePreview() = PaywallPreview(remember { MockSubscriptionStore.supporter })
+
+@Preview(showBackground = true, name = "Paywall — DEEP Supporter member at a Supporter item")
+@Composable
+private fun PaywallSupporterMemberPreview() =
+  PaywallPreview(remember { MockSubscriptionStore.supporter }, source = PaywallSource.LockedSound(AccessTier.Supporter))
+
+@Preview(showBackground = true, name = "Paywall — DEEP Supporter billed by the App Store, at Settings")
+@Composable
+private fun PaywallSupporterElsewherePreview() = PaywallPreview(remember { MockSubscriptionStore.supporterElsewhere })
 
 @Preview(showBackground = true, name = "Paywall — large type", fontScale = 1.6f)
 @Composable
