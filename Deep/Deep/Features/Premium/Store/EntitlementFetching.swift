@@ -1,12 +1,17 @@
 import Foundation
 
-/// The server's answer about DEEP Premium, narrowed to plain values.
+/// The server's answer about the member's membership, narrowed to plain
+/// values.
 ///
 /// deep-api is the authority on access — it hears RevenueCat's webhooks and
-/// withholds premium audio from anyone it doesn't count as a member — so its
+/// withholds member audio from anyone it doesn't count as a member — so its
 /// answer is one of the two inputs `PremiumAccess` reconciles.
 struct ServerEntitlement: Equatable {
+  /// DEEP Premium is active.
   let isActive: Bool
+  /// The highest active membership. `nil` from an older server, which only
+  /// knew DEEP Premium — `access` then reads `isActive` instead.
+  var tier: MembershipTier? = nil
   var productID: String? = nil
   var expiresAt: Date? = nil
   var willRenew = false
@@ -15,6 +20,11 @@ struct ServerEntitlement: Equatable {
   var inGracePeriod = false
   /// APP_STORE | PLAY_STORE | PROMOTIONAL …, as RevenueCat names it.
   var store: String? = nil
+
+  /// What the server says this member may open.
+  var access: AccessTier {
+    AccessTier(tier ?? (isActive ? .premium : nil))
+  }
 }
 
 extension ServerEntitlement {
@@ -23,6 +33,7 @@ extension ServerEntitlement {
   init(dto: EntitlementDTO) {
     self.init(
       isActive: dto.active,
+      tier: dto.tier.flatMap(MembershipTier.init(rawValue:)),
       productID: dto.productId,
       expiresAt: dto.expiresAt.flatMap(Self.date(from:)),
       willRenew: dto.willRenew ?? false,
@@ -39,7 +50,7 @@ extension ServerEntitlement {
   }
 }
 
-/// Asks the server whether this member has DEEP Premium.
+/// Asks the server which membership this member has.
 ///
 /// A seam of its own so the account store never learns premium exists, and so
 /// `PremiumAccess` tests against `MockEntitlementFetcher` without a network.
@@ -114,7 +125,20 @@ final class MockEntitlementFetcher: EntitlementFetching {
 }
 
 extension ServerEntitlement {
-  static let member = ServerEntitlement(isActive: true, productID: DeepProduct.yearly, willRenew: true, store: "APP_STORE")
+  static let member = ServerEntitlement(
+    isActive: true,
+    tier: .premium,
+    productID: DeepProduct.yearly,
+    willRenew: true,
+    store: "APP_STORE"
+  )
+  static let supporter = ServerEntitlement(
+    isActive: false,
+    tier: .supporter,
+    productID: DeepProduct.supporterMonthly,
+    willRenew: true,
+    store: "APP_STORE"
+  )
   static let lapsed = ServerEntitlement(isActive: false)
 }
 #endif

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One selectable plan: its name and what it costs, with what a year saves said
-/// plainly beside it.
+/// plainly beside it. DEEP Supporter wears the same row under its own name.
 ///
 /// It wears the quiz option card's selection grammar — the same frosted card,
 /// the same lavender border, the same check — but moves the mark to the leading
@@ -12,8 +12,8 @@ struct PaywallPlanRow: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   let plan: SubscriptionPlan
-  /// What this plan saves against the other one. `nil` on the plan that is the
-  /// baseline, and whenever there is nothing honest to claim.
+  /// What this plan saves against DEEP Premium monthly. `nil` on every other
+  /// plan, and whenever there is nothing honest to claim.
   var savings: Double? = nil
   /// Whether this row carries its own trial note. The screen states a shared
   /// trial once above the group instead; this is for when the plans differ.
@@ -84,9 +84,14 @@ struct PaywallPlanRow: View {
   }
 
   private var name: some View {
-    Text(plan.period == .yearly ? "Yearly" : "Monthly")
+    Text(nameKey)
       .font(DeepType.body)
       .foregroundStyle(.deepPlum)
+  }
+
+  private var nameKey: LocalizedStringKey {
+    if plan.tier == .supporter { return "DEEP Supporter" }
+    return plan.period == .yearly ? "Yearly" : "Monthly"
   }
 
   private var subline: some View {

@@ -20,7 +20,10 @@ struct HomeTile: View {
       VStack(alignment: .leading, spacing: 8) {
         SoundArtwork(palette: collection.palette, imageURL: collection.imageURL)
           .frame(width: size, height: size)
-          .premiumLockBadge(PremiumGate.isLocked(collection, hasPremium: premiumAccess.hasPremium))
+          .premiumLockBadge(
+            PremiumGate.isLocked(collection, member: premiumAccess.tier),
+            tier: collection.accessTier
+          )
           .overlay(alignment: .bottomTrailing) { playButton }
           .shadow(color: Color.lavenderMist.opacity(0.2), radius: 12, x: 0, y: 8)
 
@@ -46,9 +49,11 @@ struct HomeTile: View {
     Button {
       // Through the gate, like a collection's own Play: only what this
       // listener may hear is queued, and nothing to hear opens the invitation.
-      let queue = PremiumGate.playable(collection, hasPremium: premiumAccess.hasPremium)
+      let queue = PremiumGate.playable(collection, member: premiumAccess.tier)
       if queue.isEmpty {
-        openPaywall(.lockedSound)
+        openPaywall(.lockedSound(
+          PremiumGate.requiredTier(toPlay: collection, member: premiumAccess.tier)
+        ))
       } else {
         player.play(queue, at: 0)
       }

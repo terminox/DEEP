@@ -42,7 +42,7 @@ struct PremiumAccessTests {
 
   @Test("Server no, store yes: unlocked")
   func serverNoStoreYes() {
-    let access = Self.access(store: .subscribed(productID: DeepProduct.yearly))
+    let access = Self.access(store: .subscribed(productID: DeepProduct.yearly, tier: .premium))
     access.adopt(.lapsed)
     #expect(access.hasPremium)
   }
@@ -76,13 +76,13 @@ struct PremiumAccessTests {
     first.adopt(.member)
 
     let relaunched = Self.access(store: .unknown, defaults: defaults)
-    #expect(relaunched.server == true)
+    #expect(relaunched.server == .premium)
     #expect(relaunched.hasPremium)
   }
 
   @Test("An older server that sends no entitlement changes nothing")
   func olderServerSilent() {
-    let access = Self.access(store: .subscribed(productID: DeepProduct.monthly))
+    let access = Self.access(store: .subscribed(productID: DeepProduct.monthly, tier: .premium))
     access.adopt(nil)
     #expect(access.server == nil)
     #expect(access.hasPremium)
@@ -94,7 +94,7 @@ struct PremiumAccessTests {
   @Test("Server unreachable: the store's cached yes stands")
   func offlineFallsBackToStore() async {
     let fetcher = MockEntitlementFetcher(answers: [.failure(.init())])
-    let access = Self.access(store: .subscribed(productID: DeepProduct.yearly), fetcher: fetcher)
+    let access = Self.access(store: .subscribed(productID: DeepProduct.yearly, tier: .premium), fetcher: fetcher)
     await access.refresh()
     #expect(fetcher.currentCalls == 1)
     #expect(access.hasPremium)
@@ -156,7 +156,7 @@ struct PremiumAccessTests {
   func graceWindowOpensAndExpires() {
     let clock = Clock()
     let access = Self.access(store: .none, clock: clock)
-    access.didPurchase()
+    access.didPurchase(.premium)
     #expect(access.hasPremium)
 
     clock.now += PremiumAccess.graceWindow - 1
@@ -178,7 +178,7 @@ struct PremiumAccessTests {
     let access = Self.access(store: .none, fetcher: fetcher)
     await access.confirmPurchase()
     #expect(fetcher.refreshCalls == 1)
-    #expect(access.server == true)
+    #expect(access.server == .premium)
     // It stopped asking the moment the server agreed: two rungs of three.
     #expect(fetcher.currentCalls == 2)
   }
@@ -190,7 +190,7 @@ struct PremiumAccessTests {
     await access.confirmPurchase()
     #expect(fetcher.refreshCalls == 1)
     #expect(fetcher.currentCalls == 3)
-    #expect(access.server == false)
+    #expect(access.server == .free)
   }
 
   // MARK: - Flip counter
@@ -217,7 +217,7 @@ struct PremiumAccessTests {
     let access = Self.access(store: .none)
     access.adopt(.lapsed)
     let start = access.contentEpoch
-    access.didPurchase()
+    access.didPurchase(.premium)
     #expect(access.flipCount == 1)
     #expect(access.contentEpoch == start + 1)
 
@@ -234,7 +234,7 @@ struct PremiumAccessTests {
   @Test("The server's first answer, arriving under a grace window, still re-fetches")
   func firstAnswerUnderGraceMovesEpoch() {
     let access = Self.access(store: .none)
-    access.didPurchase()
+    access.didPurchase(.premium)
     let before = access.contentEpoch
     access.adopt(.member)
     #expect(access.contentEpoch == before + 1)
@@ -265,8 +265,8 @@ struct PremiumAccessTests {
 
   @Test("A grace window over an already-premium member is no flip")
   func graceOverMemberNoFlip() {
-    let access = Self.access(store: .subscribed(productID: DeepProduct.yearly))
-    access.didPurchase()
+    let access = Self.access(store: .subscribed(productID: DeepProduct.yearly, tier: .premium))
+    access.didPurchase(.premium)
     #expect(access.flipCount == 0)
   }
 
@@ -313,5 +313,113 @@ struct PremiumAccessTests {
     #expect(!entitlement.isActive)
     #expect(!entitlement.willRenew)
     #expect(!entitlement.inGracePeriod)
+  }
+
+  // MARK: - Tiers
+
+  @Test("Server says DEEP Supporter, store says nothing: Supporter content opens, DEEP Premium doesn't")
+  func serverSupporter() {
+    let access = Self.access(store: .none)
+    access.adopt(.supporter)
+    #expect(access.tier == .supporter)
+    #expect(access.unlocks(.supporter))
+    #expect(!access.unlocks(.premium))
+    #expect(!access.hasPremium)
+  }
+
+  @Test("The highest witness wins, whichever one it is")
+  func highestWitnessWins() {
+    let storeAbove = Self.access(store: .subscribed(productID: DeepProduct.yearly, tier: .premium))
+    storeAbove.adopt(.supporter)
+    #expect(storeAbove.tier == .premium)
+
+    let serverAbove = Self.access(store: .subscribed(productID: DeepProduct.supporterMonthly, tier: .supporter))
+    serverAbove.adopt(.member)
+    #expect(serverAbove.tier == .premium)
+
+    let storeOnly = Self.access(store: .subscribed(productID: DeepProduct.supporterMonthly, tier: .supporter))
+    storeOnly.adopt(.lapsed)
+    #expect(storeOnly.tier == .supporter)
+  }
+
+  @Test("The truth table, as a pure function", arguments: [
+    (AccessTier?.none, SubscriptionState.unknown, MembershipTier?.none, AccessTier.free),
+    (.free, .none, nil, .free),
+    (.supporter, .none, nil, .supporter),
+    (.free, .subscribed(productID: DeepProduct.supporterMonthly, tier: .supporter), nil, .supporter),
+    (.supporter, .none, .premium, .premium),
+    (.premium, .subscribed(productID: DeepProduct.supporterMonthly, tier: .supporter), nil, .premium),
+    (nil, .none, .supporter, .supporter),
+  ])
+  func resolveTable(server: AccessTier?, store: SubscriptionState, grace: MembershipTier?, expected: AccessTier) {
+    #expect(PremiumAccess.resolve(server: server, store: store, grace: grace) == expected)
+  }
+
+  @Test("A DEEP Supporter purchase unlocks Supporter content only, for the grace window")
+  func supporterGrace() {
+    let clock = Clock()
+    let access = Self.access(store: .none, clock: clock)
+    access.didPurchase(.supporter)
+    #expect(access.tier == .supporter)
+    #expect(!access.hasPremium)
+    clock.now += PremiumAccess.graceWindow + 1
+    access.reconcile()
+    #expect(access.tier == .free)
+  }
+
+  @Test("After a DEEP Supporter purchase the ladder stops once the server says Supporter")
+  func supporterLadderStops() async {
+    let fetcher = MockEntitlementFetcher(answers: [.success(.lapsed), .success(.supporter)])
+    let access = Self.access(store: .none, fetcher: fetcher)
+    access.didPurchase(.supporter)
+    await access.confirmPurchase()
+    #expect(access.server == .supporter)
+    #expect(fetcher.currentCalls == 2)
+  }
+
+  @Test("Upgrading from DEEP Supporter to DEEP Premium is a flip")
+  func upgradeFlips() {
+    let access = Self.access(store: .none)
+    access.adopt(.supporter)
+    #expect(access.flipCount == 1)
+    access.adopt(.member)
+    #expect(access.flipCount == 2)
+    #expect(access.hasPremium)
+  }
+
+  @Test("A remembered DEEP Supporter answer carries the next launch")
+  func rememberedSupporter() {
+    let defaults = Self.makeDefaults()
+    let first = Self.access(defaults: defaults)
+    first.identify(userID: "u1")
+    first.adopt(.supporter)
+    let relaunched = Self.access(store: .unknown, defaults: defaults)
+    relaunched.identify(userID: "u1")
+    #expect(relaunched.server == .supporter)
+    #expect(relaunched.tier == .supporter)
+  }
+
+  @Test("An answer remembered by an earlier build — active only — reads as DEEP Premium")
+  func legacyRememberedAnswer() throws {
+    let defaults = Self.makeDefaults()
+    defaults.set(Data(#"{"owner":"u1","active":true}"#.utf8), forKey: "deep.premium.server")
+    let access = Self.access(store: .unknown, defaults: defaults)
+    #expect(access.server == .premium)
+    defaults.set(Data(#"{"owner":"u1","active":false}"#.utf8), forKey: "deep.premium.server")
+    #expect(Self.access(store: .unknown, defaults: defaults).server == .free)
+  }
+
+  @Test("The entitlement's tier is read, falling back to active when an older server sends none")
+  func entitlementTierFallback() throws {
+    func decode(_ json: String) throws -> ServerEntitlement {
+      ServerEntitlement(dto: try JSONDecoder().decode(EntitlementDTO.self, from: Data(json.utf8)))
+    }
+    #expect(try decode(#"{"active":true}"#).access == .premium)
+    #expect(try decode(#"{"active":false}"#).access == .free)
+    #expect(try decode(#"{"active":false,"tier":"SUPPORTER"}"#).access == .supporter)
+    #expect(try decode(#"{"active":true,"tier":"PREMIUM"}"#).access == .premium)
+    #expect(try decode(#"{"active":false,"tier":null}"#).access == .free)
+    // A tier this build doesn't know yet falls back to `active`.
+    #expect(try decode(#"{"active":true,"tier":"PATRON"}"#).access == .premium)
   }
 }

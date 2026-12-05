@@ -57,13 +57,13 @@ struct CollectionDetailView: View {
   }
 
   private func isLocked(_ track: SoundTrack) -> Bool {
-    PremiumGate.isLocked(track, in: current, hasPremium: premiumAccess.hasPremium)
+    PremiumGate.isLocked(track, in: current, member: premiumAccess.tier)
   }
 
   /// The tracks this listener can play, in order. Play, Shuffle and a tapped
   /// row all queue these, so a run never carries on into a locked sound.
   private var playable: [SoundQueueEntry] {
-    PremiumGate.playable(current, hasPremium: premiumAccess.hasPremium)
+    PremiumGate.playable(current, member: premiumAccess.tier)
   }
 
   /// Play through the premium gate: a locked sound — or one whose audio the
@@ -71,8 +71,8 @@ struct CollectionDetailView: View {
   private func attemptPlay(at index: Int) {
     guard current.tracks.indices.contains(index) else { return }
     let track = current.tracks[index]
-    if !PremiumGate.canStart(track, in: current, hasPremium: premiumAccess.hasPremium) {
-      openPaywall(.lockedSound)
+    if !PremiumGate.canStart(track, in: current, member: premiumAccess.tier) {
+      openPaywall(.lockedSound(PremiumGate.tier(of: track, in: current)))
     } else {
       let queue = playable
       player.play(queue, at: queue.firstIndex { $0.track.id == track.id } ?? 0)
@@ -85,7 +85,9 @@ struct CollectionDetailView: View {
     guard !current.tracks.isEmpty else { return }
     let queue = playable
     if queue.isEmpty {
-      openPaywall(.lockedSound)
+      openPaywall(.lockedSound(
+        PremiumGate.requiredTier(toPlay: current, member: premiumAccess.tier)
+      ))
     } else {
       player.play(queue, at: shuffled ? nil : 0, shuffled: shuffled)
     }
@@ -136,6 +138,7 @@ struct CollectionDetailView: View {
           track: track,
           isCurrent: isCurrent(track),
           isLocked: isLocked(track),
+          lockTier: PremiumGate.tier(of: track, in: current),
           isSaved: playlistStore.isSaved(track),
           save: { playlistStore.toggle(track, from: current) }
         ) {
@@ -156,6 +159,8 @@ private struct TrackRow: View {
   let track: SoundTrack
   let isCurrent: Bool
   var isLocked: Bool = false
+  /// The membership that opens it, for what the lock says aloud.
+  var lockTier: AccessTier = .premium
   /// Whether this sound is already in the listener's playlist — the long-press
   /// menu is the only place a collection offers to save one, so the row itself
   /// stays as quiet as it was.
@@ -177,7 +182,7 @@ private struct TrackRow: View {
           .lineLimit(1)
         Spacer()
         if isLocked {
-          PremiumLockBadge(diameter: 22)
+          PremiumLockBadge(diameter: 22, tier: lockTier)
             .transition(.opacity)
         }
         Text(track.duration.clockString)

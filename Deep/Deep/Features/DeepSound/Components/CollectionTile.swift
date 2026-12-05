@@ -16,7 +16,10 @@ struct CollectionTile: View {
         SoundArtwork(palette: collection.palette, imageURL: collection.imageURL)
           .frame(width: size, height: size)
           // Where premium content used to read as free: the shelf itself.
-          .premiumLockBadge(PremiumGate.isLocked(collection, hasPremium: premiumAccess.hasPremium))
+          .premiumLockBadge(
+            PremiumGate.isLocked(collection, member: premiumAccess.tier),
+            tier: collection.accessTier
+          )
           .shadow(color: Color.lavenderMist.opacity(0.2), radius: 12, x: 0, y: 8)
 
         VStack(alignment: .leading, spacing: 2) {

@@ -110,7 +110,7 @@ final class GardenStore {
       withAnimation(.exhale) {
         plant = previousPlant
         sunlight = previousSunlight
-        switchFailure = PlantSwitchFailure(error)
+        switchFailure = PlantSwitchFailure(error, refusing: newPlant)
       }
       persist()
     }
@@ -281,19 +281,22 @@ extension EnvironmentValues {
   @Entry var gardenStore: GardenStore = .sample
 }
 
-/// Why a plant switch was rolled back. A premium refusal is the server's
+/// Why a plant switch was rolled back. A membership refusal is the server's
 /// backstop — the picker never stages a locked plant, so it only fires on a
 /// genuine race (a lapse mid-session, a stale catalogue) — and reads
 /// differently from a server that couldn't be reached.
 enum PlantSwitchFailure: Equatable {
-  /// The server refused: the plant is DEEP Premium (403 `premium_locked`).
-  case premiumLocked
+  /// The server refused (403 `premium_locked`): the plant needs a membership
+  /// this member doesn't have — the plant's own tier.
+  case locked(AccessTier)
   /// Anything else — offline, a timeout, a server error.
   case unreachable
 
-  init(_ error: Error) {
+  init(_ error: Error, refusing plant: Plant) {
     if case APIError.http(_, "premium_locked", _) = error {
-      self = .premiumLocked
+      // A refused plant the catalogue calls free can only be a stale
+      // catalogue; DEEP Premium is the one claim that is true of every lock.
+      self = .locked(plant.accessTier == .free ? .premium : plant.accessTier)
     } else {
       self = .unreachable
     }
@@ -302,7 +305,8 @@ enum PlantSwitchFailure: Equatable {
   /// The quiet caption the picker shows.
   var caption: LocalizedStringKey {
     switch self {
-    case .premiumLocked: return "This plant is part of DEEP Premium."
+    case .locked(.supporter): return "This plant is part of DEEP Supporter and DEEP Premium."
+    case .locked: return "This plant is part of DEEP Premium."
     case .unreachable: return "Couldn't switch plants — try again in a moment."
     }
   }

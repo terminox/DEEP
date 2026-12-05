@@ -74,10 +74,12 @@ final class AppDependencies {
     #if DEBUG
     // This launch argument swaps in the in-memory store so the whole purchase
     // mechanic — plans, selection, the welcome beat, the flipped plan chip — is
-    // drivable without RevenueCat or a network. It compiles out of every
-    // shipping build.
-    if ProcessInfo.processInfo.arguments.contains("-DeepMockSubscriptions") {
-      self.subscriptionStore = MockSubscriptionStore.mixedTrials
+    // drivable without RevenueCat or a network. `-DeepMockSubscriptions
+    // supporter` (or `premium`) starts as that member instead of on the free
+    // plan. It compiles out of every shipping build.
+    let arguments = ProcessInfo.processInfo.arguments
+    if arguments.contains("-DeepMockSubscriptions") {
+      self.subscriptionStore = MockSubscriptionStore.launchVariant(arguments: arguments)
     } else {
       self.subscriptionStore = Self.liveSubscriptionStore(config: config, accountStore: accountStore)
     }

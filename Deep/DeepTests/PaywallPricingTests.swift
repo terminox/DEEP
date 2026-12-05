@@ -19,12 +19,17 @@ struct PaywallPricingTests {
   private static func plan(
     period: SubscriptionPlan.Period,
     price: String,
-    trialDays: Int? = nil
+    trialDays: Int? = nil,
+    tier: MembershipTier = .premium
   ) -> SubscriptionPlan {
     let amount = decimal(price)
+    let id = tier == .supporter
+      ? DeepProduct.supporterMonthly
+      : period == .yearly ? DeepProduct.yearly : DeepProduct.monthly
     return SubscriptionPlan(
-      id: period == .yearly ? DeepProduct.yearly : DeepProduct.monthly,
+      id: id,
       period: period,
+      tier: tier,
       displayPrice: usd.format(amount),
       price: amount,
       currency: usd,
@@ -247,5 +252,28 @@ struct PaywallPricingTests {
       #expect(links.contains(LegalLinks.placeholder.privacy))
       #expect(!String(attributed.characters).contains("]("))
     }
+  }
+
+  // MARK: - DEEP Supporter
+
+  @Test("The saving compares DEEP Premium's two plans, never DEEP Supporter")
+  func savingsIgnoreSupporter() {
+    let supporter = Self.plan(period: .monthly, price: "2.99", tier: .supporter)
+    let monthly = Self.plan(period: .monthly, price: "7.99")
+    let yearly = Self.plan(period: .yearly, price: "59.99")
+    // Supporter listed before Premium monthly must not become the baseline.
+    let withSupporterFirst = PaywallPricing.yearlySavings(in: [yearly, supporter, monthly])
+    #expect(withSupporterFirst == PaywallPricing.yearlySavings(monthly: Self.decimal("7.99"), yearly: Self.decimal("59.99")))
+    // With no Premium monthly there is nothing honest to compare against.
+    #expect(PaywallPricing.yearlySavings(in: [yearly, supporter]) == nil)
+  }
+
+  @Test("The DEEP Supporter row names what it opens, and bills as a plain month")
+  func supporterRowCopy() {
+    let supporter = Self.plan(period: .monthly, price: "2.99", tier: .supporter)
+    let english = Locale(identifier: "en")
+    #expect(PaywallCopy.planSubline(for: supporter, locale: english) == "Supporter sounds and plants")
+    #expect(PaywallPricing.billingFacts(for: supporter) == .monthly(total: Self.decimal("2.99")))
+    #expect(supporter.title == "DEEP Supporter")
   }
 }

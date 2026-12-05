@@ -20,7 +20,7 @@
       "localizations" : [
 
       ],
-      "name" : "DEEP Pro",
+      "name" : "DEEP Premium",
       "subscriptions" : [
         {
           "adHocOffers" : [
@@ -40,14 +40,14 @@
           },
           "localizations" : [
             {
-              "description" : "Full access to Deep, billed yearly.",
-              "displayName" : "DEEP Pro — Yearly",
+              "description" : "Full access to DEEP, billed yearly.",
+              "displayName" : "DEEP Premium — Yearly",
               "locale" : "en_US"
             }
           ],
           "productID" : "deep.pro.yearly",
           "recurringSubscriptionPeriod" : "P1Y",
-          "referenceName" : "DEEP Pro Yearly",
+          "referenceName" : "DEEP Premium Yearly",
           "subscriptionGroupID" : "A1111111-0000-0000-0000-000000000001",
           "type" : "RecurringSubscription"
         },
@@ -58,21 +58,46 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "9.99",
+          "displayPrice" : "7.99",
           "familyShareable" : false,
-          "groupLevel" : 2,
+          "groupLevel" : 1,
           "internalID" : "A2222222-0000-0000-0000-000000000002",
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Full access to Deep, billed monthly.",
-              "displayName" : "DEEP Pro — Monthly",
+              "description" : "Full access to DEEP, billed monthly.",
+              "displayName" : "DEEP Premium — Monthly",
               "locale" : "en_US"
             }
           ],
           "productID" : "deep.pro.monthly",
           "recurringSubscriptionPeriod" : "P1M",
-          "referenceName" : "DEEP Pro Monthly",
+          "referenceName" : "DEEP Premium Monthly",
+          "subscriptionGroupID" : "A1111111-0000-0000-0000-000000000001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "2.99",
+          "familyShareable" : false,
+          "groupLevel" : 2,
+          "internalID" : "A5555555-0000-0000-0000-000000000005",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Supporter sounds and plants, billed monthly.",
+              "displayName" : "DEEP Supporter",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "deep.supporter.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "DEEP Supporter Monthly",
           "subscriptionGroupID" : "A1111111-0000-0000-0000-000000000001",
           "type" : "RecurringSubscription"
         }

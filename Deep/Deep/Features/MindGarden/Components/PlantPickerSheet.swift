@@ -72,7 +72,7 @@ struct PlantPickerSheet: View {
   }
 
   private func isLocked(_ plant: Plant) -> Bool {
-    PremiumGate.isLocked(plant, growing: gardenStore.plant?.id, hasPremium: premiumAccess.hasPremium)
+    PremiumGate.isLocked(plant, growing: gardenStore.plant?.id, member: premiumAccess.tier)
   }
 
   // MARK: - Catalog
@@ -106,7 +106,7 @@ struct PlantPickerSheet: View {
         ) {
           if isLocked(plant) {
             // Asked for, so the invitation is earned.
-            openPaywall(.lockedPlant)
+            openPaywall(.lockedPlant(plant.accessTier))
           } else {
             withAnimation(.settle) { draftID = plant.id }
           }
@@ -210,7 +210,7 @@ struct PlantPickerSheet: View {
   /// the invitation opens: they asked for this plant.
   private func confirm(_ plant: Plant) {
     guard !isLocked(plant) else {
-      openPaywall(.lockedPlant)
+      openPaywall(.lockedPlant(plant.accessTier))
       return
     }
     isConfirming = true
@@ -219,7 +219,7 @@ struct PlantPickerSheet: View {
       if let failure = gardenStore.switchFailure {
         isConfirming = false
         draftID = gardenStore.plant?.id
-        if failure == .premiumLocked { openPaywall(.lockedPlant) }
+        if case .locked(let tier) = failure { openPaywall(.lockedPlant(tier)) }
         return
       }
       try? await Task.sleep(for: .seconds(0.5))
@@ -273,9 +273,16 @@ private struct PlantChoiceRow: View {
   let earned: GardenGrowth
   /// Whether the confirm bar would grow this plant. Staged, not committed.
   let isStaged: Bool
-  /// DEEP Premium and not this member's: badged, never staged.
+  /// Behind a membership this member doesn't have: badged, never staged.
   var isLocked = false
   let action: () -> Void
+
+  private var lockHint: Text {
+    guard isLocked else { return Text(verbatim: "") }
+    return plant.accessTier == .supporter
+      ? Text("This plant is part of DEEP Supporter and DEEP Premium.")
+      : Text("Part of DEEP Premium")
+  }
 
   var body: some View {
     Button(action: action) {
@@ -289,7 +296,7 @@ private struct PlantChoiceRow: View {
           ringGap: 4,
           ringWidth: 3
         )
-        .premiumLockBadge(isLocked, diameter: 22, alignment: .bottomTrailing, inset: 0)
+        .premiumLockBadge(isLocked, tier: plant.accessTier, diameter: 22, alignment: .bottomTrailing, inset: 0)
 
         VStack(alignment: .leading, spacing: 2) {
           Text(plant.name)
@@ -329,7 +336,7 @@ private struct PlantChoiceRow: View {
     .accessibilityLabel(
       "\(plant.name), \(earned.stage.name), \(earned.sunlight) sunlight"
     )
-    .accessibilityHint(isLocked ? Text("Part of DEEP Premium") : Text(verbatim: ""))
+    .accessibilityHint(lockHint)
     .accessibilityAddTraits(isStaged ? [.isSelected] : [])
   }
 

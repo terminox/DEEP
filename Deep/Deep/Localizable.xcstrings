@@ -1055,6 +1055,16 @@
         }
       }
     },
+    "DEEP Supporter" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DEEP Supporter"
+          }
+        }
+      }
+    },
     "Delete account" : {
       "localizations" : {
         "th" : {
@@ -1317,6 +1327,16 @@
         }
       }
     },
+    "It's part of DEEP Supporter and DEEP Premium." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสียงนี้เป็นส่วนหนึ่งของ DEEP Supporter และ DEEP Premium"
+          }
+        }
+      }
+    },
     "Keep it" : {
       "comment" : "The Mood day sheet's one action: keeps the colour and words.",
       "localizations" : {
@@ -1382,6 +1402,16 @@
         }
       }
     },
+    "Part of DEEP Supporter and DEEP Premium" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เป็นส่วนหนึ่งของ DEEP Supporter และ DEEP Premium"
+          }
+        }
+      }
+    },
     "Previous month" : {
       "localizations" : {
         "th" : {
@@ -1399,6 +1429,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "มั่นคง"
+          }
+        }
+      }
+    },
+    "Subscribes to DEEP Supporter" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สมัครสมาชิก DEEP Supporter"
+          }
+        }
+      }
+    },
+    "Supporter sounds and plants" : {
+      "comment" : "Subline on the DEEP Supporter plan row: what the membership opens.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสียงและต้นไม้สำหรับ Supporter"
+          }
+        }
+      }
+    },
+    "This plant is part of DEEP Supporter and DEEP Premium." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ต้นไม้นี้เป็นส่วนหนึ่งของ DEEP Supporter และ DEEP Premium"
+          }
+        }
+      }
+    },
+    "To upgrade, use the store where you subscribed." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากต้องการอัปเกรด โปรดทำในสโตร์ที่คุณสมัครไว้"
           }
         }
       }
@@ -1518,6 +1589,16 @@
         }
       }
     },
+    "Welcome to DEEP Supporter" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยินดีต้อนรับสู่ DEEP Supporter"
+          }
+        }
+      }
+    },
     "Write a few words…" : {
       "comment" : "Placeholder for the Mood day sheet's words.",
       "localizations" : {
@@ -1525,6 +1606,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เขียนสักสองสามคำ…"
+          }
+        }
+      }
+    },
+    "Your DEEP Supporter membership is active." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สมาชิก DEEP Supporter ของคุณกำลังใช้งานอยู่"
           }
         }
       }
@@ -6054,16 +6145,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เสียงที่คุณบันทึกไว้"
-          }
-        }
-      }
-    },
-    "Start your %lld days free" : {
-      "localizations" : {
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เริ่มทดลองฟรี %lld วัน"
           }
         }
       }

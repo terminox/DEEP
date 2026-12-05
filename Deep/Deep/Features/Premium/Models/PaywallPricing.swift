@@ -24,10 +24,13 @@ enum PaywallPricing {
     return (fraction * 100).rounded(.down) / 100
   }
 
-  /// The same, read off the two plans rather than two numbers.
+  /// The same, read off DEEP Premium's two plans rather than two numbers.
+  /// DEEP Supporter is monthly too, but it is a different membership: a year
+  /// of Premium measured against it would claim a saving nobody makes.
   static func yearlySavings(in plans: [SubscriptionPlan]) -> Double? {
-    guard let monthly = plans.first(where: { $0.period == .monthly }),
-          let yearly = plans.first(where: { $0.period == .yearly }) else { return nil }
+    let premium = plans.filter { $0.tier == .premium }
+    guard let monthly = premium.first(where: { $0.period == .monthly }),
+          let yearly = premium.first(where: { $0.period == .yearly }) else { return nil }
     return yearlySavings(monthly: monthly.price, yearly: yearly.price)
   }
 

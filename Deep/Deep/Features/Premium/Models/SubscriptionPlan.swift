@@ -1,6 +1,6 @@
 import Foundation
 
-/// A purchasable DEEP Premium plan, projected from a StoreKit `Product` (or,
+/// A purchasable plan — DEEP Premium yearly or monthly, or DEEP Supporter — projected from a StoreKit `Product` (or,
 /// later, a RevenueCat `Package`) so the paywall UI never depends on the store
 /// SDK.
 ///
@@ -17,6 +17,9 @@ struct SubscriptionPlan: Identifiable, Equatable {
   /// Store product identifier, e.g. `deep.pro.yearly`.
   let id: String
   let period: Period
+  /// The membership buying this plan grants. DEEP Supporter is sold monthly
+  /// only; both periods of DEEP Premium are `.premium`.
+  var tier: MembershipTier = .premium
   /// Localised price as the store formats it, e.g. "$91.98".
   let displayPrice: String
   /// The same price as a number, for arithmetic the label can't do.
@@ -36,6 +39,7 @@ struct SubscriptionPlan: Identifiable, Equatable {
   var freeTrialDays: Int? = nil
 
   var title: String {
+    if tier == .supporter { return "DEEP Supporter" }
     switch period {
     case .monthly: return "Monthly"
     case .yearly: return "Yearly"
@@ -51,5 +55,13 @@ struct SubscriptionPlan: Identifiable, Equatable {
 enum SubscriptionState: Equatable {
   case unknown
   case none
-  case subscribed(productID: String)
+  /// An active membership: the product behind it, and the tier it grants —
+  /// DEEP Premium whenever `deep_premium` is active, else DEEP Supporter.
+  case subscribed(productID: String, tier: MembershipTier)
+
+  /// The active membership's tier; `nil` when there is none (or none known).
+  nonisolated var tier: MembershipTier? {
+    if case .subscribed(_, let tier) = self { return tier }
+    return nil
+  }
 }

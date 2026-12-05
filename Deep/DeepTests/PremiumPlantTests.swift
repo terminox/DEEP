@@ -18,23 +18,23 @@ struct PremiumPlantTests {
   @Test("A premium plant is locked for the free plan, open for a member")
   func premiumPlantLock() {
     let moonflower = Plant.moonflowerFixture
-    #expect(PremiumGate.isLocked(moonflower, growing: Plant.oakFixture.id, hasPremium: false))
-    #expect(!PremiumGate.isLocked(moonflower, growing: Plant.oakFixture.id, hasPremium: true))
-    #expect(!PremiumGate.isLocked(.oakFixture, growing: Plant.lotusFixture.id, hasPremium: false))
+    #expect(PremiumGate.isLocked(moonflower, growing: Plant.oakFixture.id, member: .free))
+    #expect(!PremiumGate.isLocked(moonflower, growing: Plant.oakFixture.id, member: .premium))
+    #expect(!PremiumGate.isLocked(.oakFixture, growing: Plant.lotusFixture.id, member: .free))
   }
 
   @Test("The plant you are growing is never locked, even after a lapse")
   func growingNeverLocked() {
     var lapsed = Plant.moonflowerFixture
     lapsed.isLocked = true
-    #expect(!PremiumGate.isLocked(lapsed, growing: lapsed.id, hasPremium: false))
+    #expect(!PremiumGate.isLocked(lapsed, growing: lapsed.id, member: .free))
   }
 
   @Test("The server's plant verdict beats the client rule")
   func serverPlantVerdict() {
     var grandfathered = Plant.moonflowerFixture
     grandfathered.isLocked = false
-    #expect(!PremiumGate.isLocked(grandfathered, growing: nil, hasPremium: false))
+    #expect(!PremiumGate.isLocked(grandfathered, growing: nil, member: .free))
   }
 
   // MARK: - Decoding
@@ -52,7 +52,7 @@ struct PremiumPlantTests {
 
     let store = GardenStore(remote: MockRewardsRemote(), defaults: defaults)
     #expect(store.plant?.id == "oak")
-    #expect(store.plant?.isPremium == false)
+    #expect(store.plant?.accessTier == .free)
     #expect(store.plant?.isLocked == nil)
     #expect(store.sunlight == 240)
   }
@@ -72,7 +72,7 @@ struct PremiumPlantTests {
       from: Data(#"{"id":"oak","name":"Oak","tagline":null,"imageUrl":null,"palette":"mist"}"#.utf8)
     )
     let plant = Plant(dto: dto)
-    #expect(!plant.isPremium)
+    #expect(plant.accessTier == .free)
     #expect(plant.isLocked == nil)
   }
 
@@ -83,8 +83,23 @@ struct PremiumPlantTests {
       from: Data(#"{"id":"moonflower","name":"Moonflower","isPremium":true,"isLocked":true}"#.utf8)
     )
     let plant = Plant(dto: dto)
-    #expect(plant.isPremium)
+    #expect(plant.accessTier == .premium)
     #expect(plant.isLocked == true)
+  }
+
+  @Test("A server that sends accessTier is read by it, over isPremium")
+  func accessTierWinsOverIsPremium() throws {
+    let dto = try JSONDecoder().decode(
+      PlantDTO.self,
+      from: Data(#"{"id":"fern","name":"Fern","accessTier":"SUPPORTER","isPremium":true,"isLocked":false}"#.utf8)
+    )
+    #expect(Plant(dto: dto).accessTier == .supporter)
+  }
+
+  @Test("A plant cached by an earlier build as premium decodes as DEEP Premium")
+  func legacyPremiumPlantDecodes() throws {
+    let legacy = Data(#"{"id":"moonflower","name":"Moonflower","tagline":"","palette":"dusk","stages":[],"isPremium":true}"#.utf8)
+    #expect(try JSONDecoder().decode(Plant.self, from: legacy).accessTier == .premium)
   }
 
   // MARK: - The server's backstop
@@ -101,7 +116,7 @@ struct PremiumPlantTests {
 
     await store.selectPlant(.moonflowerFixture)
     #expect(store.plant?.id == Plant.oakFixture.id)
-    #expect(store.switchFailure == .premiumLocked)
+    #expect(store.switchFailure == .locked(.premium))
   }
 
   @Test("An unreachable server is not mistaken for a premium refusal")

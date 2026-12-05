@@ -179,16 +179,22 @@ struct SettingsView: View {
   /// verbatim, so the copy has to arrive already in the reading language.
   private var planLabel: String {
     switch subscriptionStore.status {
-    case .subscribed(let productID):
-      switch productID {
+    case .subscribed(_, .supporter) where !premiumAccess.hasPremium:
+      return String(localized: "DEEP Supporter", bundle: .app, locale: .app)
+    case .subscribed(let productID, .premium):
+      switch DeepProduct.baseID(productID) {
       case DeepProduct.yearly: return String(localized: "DEEP Premium, yearly", bundle: .app, locale: .app)
       case DeepProduct.monthly: return String(localized: "DEEP Premium, monthly", bundle: .app, locale: .app)
       default: return String(localized: "DEEP Premium", bundle: .app, locale: .app)
       }
-    case .none, .unknown:
+    case .subscribed, .none, .unknown:
       // A membership the store can't see — granted by the server, or carried
       // by the server's last answer while RevenueCat checks — is still one.
-      if premiumAccess.hasPremium { return String(localized: "DEEP Premium", bundle: .app, locale: .app) }
+      switch premiumAccess.tier {
+      case .premium: return String(localized: "DEEP Premium", bundle: .app, locale: .app)
+      case .supporter: return String(localized: "DEEP Supporter", bundle: .app, locale: .app)
+      case .free: break
+      }
       return subscriptionStore.status == .none
         ? String(localized: "Free plan", bundle: .app, locale: .app)
         : String(localized: "Checking…", bundle: .app, locale: .app)
@@ -255,15 +261,18 @@ struct SettingsView: View {
         // The first door to the paywall. Shown only once we actually know
         // there is something to sell — `.unknown` would put "Upgrade" directly
         // above a chip still reading "Checking…", and offer a paying member
-        // what they already have.
-        if subscriptionStore.status == .none, !premiumAccess.hasPremium {
+        // what they already have. A DEEP Supporter member keeps it: DEEP
+        // Premium is still a step up, and the paywall offers only that —
+        // unless another store bills their membership, where the upgrade has
+        // to happen (Manage below takes them there).
+        if subscriptionStore.status != .unknown, !premiumAccess.hasPremium, !upgradeIsElsewhere {
           SettingsRow(icon: "sparkles", title: "Upgrade to DEEP Premium", accessory: .chevron) {
             openPaywall(.settings)
           }
         }
         // Members only: there is nothing to manage on the free plan, and the
         // way in to buying is the row above.
-        if premiumAccess.hasPremium {
+        if premiumAccess.tier != .free {
           SettingsRow(icon: "creditcard", title: "Manage subscription", accessory: .chevron) {
             manageSubscription()
           }
@@ -282,6 +291,15 @@ struct SettingsView: View {
           .padding(.horizontal, 8)
       }
     }
+  }
+
+  private var upgradeIsElsewhere: Bool {
+    PaywallOffer.upgradeIsElsewhere(
+      member: premiumAccess.tier,
+      storeState: subscriptionStore.status,
+      storeBilling: subscriptionStore.billing,
+      server: premiumAccess.entitlement
+    )
   }
 
   /// Apple's own sheet for an App Store purchase; the page the purchasing
@@ -312,7 +330,7 @@ struct SettingsView: View {
         restorePhase = .restored
         // Confirmed with the server the way a purchase is, so the audio it
         // withholds is released without waiting for the next foreground.
-        if subscriptionStore.isSubscribed { premiumAccess.didPurchase() }
+        if let tier = subscriptionStore.status.tier { premiumAccess.didPurchase(tier) }
       } catch is CancellationError {
         // Backing out of the App Store prompt — nothing happened, say nothing.
         restorePhase = .idle

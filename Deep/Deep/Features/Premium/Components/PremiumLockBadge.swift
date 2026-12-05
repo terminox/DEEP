@@ -1,15 +1,19 @@
 import SwiftUI
 
-/// The one mark DEEP Premium content wears before it is tapped: a rounded lock
+/// The one mark member content wears before it is tapped: a rounded lock
 /// at reduced opacity, seated in a soft translucent circle — the same white
 /// seat the artwork play buttons and header icons sit in, a size down.
 ///
-/// One component everywhere, so premium reads the same on a shelf tile, a home
-/// card, a list row, a playlist row, and inline in a collection's track list.
-/// Callers decide *whether* to show it, always through `PremiumGate`.
+/// One component everywhere, so a lock reads the same on a shelf tile, a home
+/// card, a list row, a playlist row, and inline in a collection's track list —
+/// whichever membership opens it. Only what VoiceOver says names the
+/// membership. Callers decide *whether* to show it, always through
+/// `PremiumGate`.
 struct PremiumLockBadge: View {
   /// The circle's diameter. The glyph scales with it.
   var diameter: CGFloat = 28
+  /// The membership that opens what it marks.
+  var tier: AccessTier = .premium
 
   var body: some View {
     Image(systemName: "lock.fill")
@@ -23,7 +27,11 @@ struct PremiumLockBadge: View {
           .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 0.5))
       }
       .accessibilityElement()
-      .accessibilityLabel("Part of DEEP Premium")
+      .accessibilityLabel(spokenLabel)
+  }
+
+  private var spokenLabel: LocalizedStringKey {
+    tier == .supporter ? "Part of DEEP Supporter and DEEP Premium" : "Part of DEEP Premium"
   }
 }
 
@@ -32,13 +40,14 @@ extension View {
   /// Nothing is drawn otherwise, so subscribing removes it in place.
   func premiumLockBadge(
     _ isLocked: Bool,
+    tier: AccessTier = .premium,
     diameter: CGFloat = 28,
     alignment: Alignment = .topTrailing,
     inset: CGFloat = 8
   ) -> some View {
     overlay(alignment: alignment) {
       if isLocked {
-        PremiumLockBadge(diameter: diameter)
+        PremiumLockBadge(diameter: diameter, tier: tier)
           .padding(inset)
           .transition(.opacity)
       }
