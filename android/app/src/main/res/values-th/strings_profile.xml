@@ -13,6 +13,7 @@
   <string name="settings_plan_premium_yearly">DEEP Premium รายปี</string> <!-- no iOS Thai -->
   <string name="settings_plan_premium_monthly">DEEP Premium รายเดือน</string> <!-- no iOS Thai -->
   <string name="settings_plan_premium">DEEP Premium</string>
+  <string name="settings_plan_supporter">DEEP Supporter</string>
   <string name="settings_plan_checking">กำลังตรวจสอบ…</string> <!-- no iOS Thai -->
   <string name="settings_section_preferences">การปรับแต่ง</string> <!-- no iOS Thai -->
   <string name="settings_language">ภาษา</string>

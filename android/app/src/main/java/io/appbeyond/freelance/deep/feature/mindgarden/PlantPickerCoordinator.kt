@@ -72,8 +72,11 @@ fun PlantPickerCoordinator(
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val scope = rememberCoroutineScope()
   val screens = rememberSaveableStateHolder()
-  // The invitation standing over the plants, and the door it was opened by.
-  var paywall by rememberSaveable { mutableStateOf<PaywallSource?>(null) }
+  // The invitation standing over the plants, and the door it was opened by,
+  // saved in its encoded spelling (a door carries its tier, so it is no
+  // longer a plain enum a Bundle can hold).
+  var paywallKey by rememberSaveable { mutableStateOf<String?>(null) }
+  val paywall = paywallKey?.let(PaywallSource::decode)
 
   fun close() {
     scope.launch {
@@ -93,7 +96,7 @@ fun PlantPickerCoordinator(
   ) {
     // Back steps off the invitation first; only from the plants does it
     // dismiss the sheet.
-    BackHandler(enabled = paywall != null) { paywall = null }
+    BackHandler(enabled = paywall != null) { paywallKey = null }
 
     AnimatedContent(
       targetState = paywall,
@@ -105,7 +108,7 @@ fun PlantPickerCoordinator(
           PlantPickerSheet(
             garden = garden,
             onClose = ::close,
-            onOpenPaywall = { opened -> if (paywall == null) paywall = opened },
+            onOpenPaywall = { opened -> if (paywallKey == null) paywallKey = PaywallSource.encode(opened) },
           )
         }
       } else {
@@ -115,7 +118,7 @@ fun PlantPickerCoordinator(
         CompositionLocalProvider(LocalMiniPlayerClearance provides 0.dp) {
           PaywallScreen(
             source = source,
-            onFinish = { paywall = null },
+            onFinish = { paywallKey = null },
             modifier = Modifier.fillMaxSize(),
           )
         }

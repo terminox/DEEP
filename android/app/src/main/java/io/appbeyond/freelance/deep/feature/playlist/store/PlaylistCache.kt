@@ -33,7 +33,8 @@ import java.io.IOException
  * back only for that same id. A snapshot without an owner (written before
  * the stamp existed) is never handed to anyone. Even read by its owner after
  * a lapse it can never unlock anything: every lock goes through `PremiumGate`,
- * where a kept `isLocked: false` adds nothing and `isPremium` still locks.
+ * where a kept `isLocked: false` adds nothing and the tier (`accessTier`, or
+ * `isPremium` in a snapshot from an older server) still locks.
  */
 class PlaylistCache(context: Context) {
 

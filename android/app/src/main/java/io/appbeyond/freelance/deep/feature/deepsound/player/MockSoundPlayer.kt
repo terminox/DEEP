@@ -1,5 +1,6 @@
 package io.appbeyond.freelance.deep.feature.deepsound.player
 
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.deepsound.SoundFixtures
 import io.appbeyond.freelance.deep.feature.deepsound.model.RepeatMode
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundPlayback
@@ -31,7 +32,7 @@ class MockSoundPlayer(
   volume: Double = SoundPlayback.DEFAULT_VOLUME,
   repeatMode: RepeatMode = RepeatMode.Off,
   isShuffled: Boolean = false,
-  private val hasPremium: () -> Boolean = { false },
+  private val memberTier: () -> AccessTier = { AccessTier.Free },
 ) : SoundPlaying {
 
   /** Seeded, so a preview deals the same shuffle every time it renders. */
@@ -58,7 +59,7 @@ class MockSoundPlayer(
     }
     if (isPlaybackHeld) return
     // The real player's rule: what the premium gate refuses never joins the queue.
-    val start = SoundQueue.playable(entries, startIndex, hasPremium()) ?: return
+    val start = SoundQueue.playable(entries, startIndex, memberTier()) ?: return
     _playback.value = state.copy(
       queue = state.queue.replacing(start.entries, start.index, shuffled, random),
       isPlaying = true,

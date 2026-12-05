@@ -1,5 +1,6 @@
 package io.appbeyond.freelance.deep.feature.mindgarden.model
 
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import kotlinx.serialization.Serializable
 
 /**
@@ -24,15 +25,17 @@ data class Plant(
   /** The growth ladder in evolution order; thresholds strictly increasing
    * from 0. Validated server-side; the derivation tolerates anything. */
   val stages: List<PlantStage>,
-  /** A DEEP Premium plant. Absent from an older server, and from a garden
-   * blob persisted before premium plants existed: free. */
-  val isPremium: Boolean = false,
+  /** The tier that opens this plant: Free, DEEP Supporter or DEEP Premium.
+   * Absent from a garden blob persisted before tiers existed: free, which is
+   * harmless there, because the blob holds only the plant being grown, and
+   * that plant is never locked. */
+  val accessTier: AccessTier = AccessTier.Free,
   /** The server's verdict for this member — membership, or progress already
    * grown on it (grandfathered), so never true for a plant they grow. Null
    * when it never said (an older server, or a plant persisted before the
    * field existed), and only then does
    * [io.appbeyond.freelance.deep.feature.premium.model.PremiumGate] fall back
-   * to [isPremium]. Read through the gate, never alone. */
+   * to [accessTier]. Read through the gate, never alone. */
   val isLocked: Boolean? = null,
 ) {
   companion object {
@@ -92,7 +95,21 @@ data class Plant(
         PlantStage(id = "moonflower-stage-1", name = "Opening Moonflower", threshold = 300),
         PlantStage(id = "moonflower-stage-2", name = "Moonflower in Bloom", threshold = 800),
       ),
-      isPremium = true,
+      accessTier = AccessTier.Premium,
+    )
+
+    /** A DEEP Supporter plant, for previews and tests of the Supporter lock. */
+    val fernFixture = Plant(
+      id = "fern",
+      name = "Fern",
+      tagline = "Unfurls a little every day",
+      palette = "mist",
+      stages = listOf(
+        PlantStage(id = "fern-stage-0", name = "Fern Fiddlehead", threshold = 0),
+        PlantStage(id = "fern-stage-1", name = "Unfurling Fern", threshold = 250),
+        PlantStage(id = "fern-stage-2", name = "Lush Fern", threshold = 650),
+      ),
+      accessTier = AccessTier.Supporter,
     )
 
     /** The mock catalog — the four seeded slugs minus premium, matching what
@@ -102,5 +119,8 @@ data class Plant(
 
     /** The mock catalog with a DEEP Premium plant in it. */
     val fixturesWithPremium: List<Plant> = fixtures + moonflowerFixture
+
+    /** The mock catalog with a DEEP Supporter plant and a DEEP Premium plant in it. */
+    val fixturesWithPaid: List<Plant> = fixtures + fernFixture + moonflowerFixture
   }
 }

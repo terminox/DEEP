@@ -43,6 +43,8 @@ import io.appbeyond.freelance.deep.feature.deepsound.SoundIcons
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundQueueEntry
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTime
 import io.appbeyond.freelance.deep.feature.playlist.store.PlaylistFixtures
+import io.appbeyond.freelance.deep.feature.premium.model.PremiumGate
+import io.appbeyond.freelance.deep.feature.premium.components.soundLockLabel
 import io.appbeyond.freelance.deep.feature.premium.components.PremiumLockCorner
 import io.appbeyond.freelance.deep.feature.premium.components.PremiumLockSize
 import io.appbeyond.freelance.deep.shared.components.ArtworkImage
@@ -119,7 +121,9 @@ fun PlaylistTrackRow(
   val removeLabel = stringResource(R.string.playlist_remove)
   val described = stringResource(R.string.playlist_row_a11y, entry.track.title, entry.collection.title)
   // The row reads as one element, so the lock joins its sentence.
-  val description = if (isLocked) "$described, ${stringResource(R.string.premium_part_of)}" else described
+  val lockTier = PremiumGate.tier(entry.track, entry.collection)
+  val lockLabel = soundLockLabel(lockTier)
+  val description = if (isLocked) "$described, $lockLabel" else described
 
   Box(modifier) {
     Row(
@@ -155,7 +159,7 @@ fun PlaylistTrackRow(
             .size(PLAYLIST_ARTWORK_SIZE)
             .clip(RoundedCornerShape(PLAYLIST_ARTWORK_RADIUS)),
         )
-        PremiumLockCorner(isLocked = isLocked, size = PremiumLockSize.Compact, inset = LOCK_INSET)
+        PremiumLockCorner(isLocked = isLocked, size = PremiumLockSize.Compact, inset = LOCK_INSET, label = lockLabel)
       }
 
       // A Spacer here would bid against this column and truncate titles that

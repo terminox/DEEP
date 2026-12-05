@@ -1,6 +1,7 @@
 package io.appbeyond.freelance.deep.networking
 
 import io.appbeyond.freelance.deep.auth.Account
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.model.ServerEntitlement
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -61,11 +62,17 @@ data class MeResponseDto(
 )
 
 /**
- * The server's DEEP Premium answer for the caller, as
+ * The server's membership answer for the caller, as
  * `serializeEntitlement` (deep-api `lib/entitlement.ts`) writes it.
  * Everything past [active] is defaulted, so a leaner server still decodes.
  * Ported from `EntitlementDTO` in `DTOs.swift`.
  *
+ * @property active whether DEEP Premium is active. It stays Premium-only on
+ *   the wire, so a store build that predates DEEP Supporter never unlocks
+ *   Premium for a Supporter member.
+ * @property tier `SUPPORTER`, `PREMIUM` or null: the highest tier active.
+ *   Absent from an older server, where [active] speaks for Premium.
+ *   [productId] and the rest describe the subscription behind it.
  * @property expiresAt ISO 8601; null for a grant that never expires.
  * @property periodType NORMAL | TRIAL | INTRO.
  * @property store APP_STORE | PLAY_STORE | PROMOTIONAL …, as RevenueCat names it.
@@ -73,6 +80,7 @@ data class MeResponseDto(
 @Serializable
 data class EntitlementDto(
   val active: Boolean,
+  val tier: String? = null,
   val productId: String? = null,
   val expiresAt: String? = null,
   val willRenew: Boolean? = null,
@@ -97,7 +105,7 @@ fun UserDto.toAccount(): Account = Account(id = id, email = email, displayName =
  * answer.
  */
 fun EntitlementDto.toDomain(): ServerEntitlement = ServerEntitlement(
-  isActive = active,
+  tier = AccessTier.ofEntitlement(tier, active),
   productId = productId,
   expiresAt = expiresAt?.let { raw ->
     try {

@@ -9,6 +9,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.deepsound.model.RepeatMode
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundPlayback
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundQueue
@@ -79,14 +80,14 @@ import kotlin.random.Random
  *
  * @param settings where the Repeat choice is kept — `deep.sound` in
  *   production.
- * @param hasPremium the listener's DEEP Premium answer at the moment a queue
+ * @param memberTier the listener's membership tier at the moment a queue
  *   is loaded — what decides which tracks may join it (`SoundQueue.playable`).
  */
 @MainThread
 class SoundPlayer(
   context: Context,
   private val settings: BlobStoring,
-  private val hasPremium: () -> Boolean = { false },
+  private val memberTier: () -> AccessTier = { AccessTier.Free },
 ) : SoundPlaying {
 
   private val context = context.applicationContext
@@ -147,7 +148,7 @@ class SoundPlayer(
     // the lock screen can advance onto one; nor, beside tracks that have
     // audio, does one without. A queue with nothing that can start plays
     // nothing, and leaves what was loaded alone.
-    val start = SoundQueue.playable(entries, startIndex, hasPremium()) ?: return
+    val start = SoundQueue.playable(entries, startIndex, memberTier()) ?: return
     load(_playback.value.queue.replacing(start.entries, start.index, shuffled, random))
   }
 

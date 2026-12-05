@@ -7,16 +7,20 @@
 <resources>
 
   <string name="premium_part_of">เป็นส่วนหนึ่งของ DEEP Premium</string>
+  <string name="premium_part_of_supporter">เป็นส่วนหนึ่งของ DEEP Supporter และ DEEP Premium</string>
 
   <string name="premium_legal">อ่าน%1$sและ%2$sของเรา</string>
 
   <string name="paywall_headline">DEEP Premium</string>
   <string name="paywall_headline_welcome">ยินดีต้อนรับสู่ DEEP Premium</string>
+  <string name="paywall_headline_welcome_supporter">ยินดีต้อนรับสู่ DEEP Supporter</string>
   <string name="paywall_headline_member">คุณเป็นสมาชิกอยู่แล้ว</string>
 
   <string name="paywall_subhead_settings">ทุกเสียง ทุกช่วงเวลา — เป็นของคุณทุกเมื่อที่ต้องการ</string>
   <string name="paywall_subhead_locked_sound">เสียงนี้เป็นส่วนหนึ่งของ DEEP Premium พร้อมกับทุกอย่างในคลังเสียง</string>
   <string name="paywall_subhead_locked_plant">ต้นไม้นี้เป็นส่วนหนึ่งของ DEEP Premium พร้อมกับทุกเสียงในคลังเสียง</string>
+  <string name="paywall_subhead_locked_sound_supporter">เสียงนี้เป็นส่วนหนึ่งของ DEEP Supporter และ DEEP Premium</string>
+  <string name="paywall_subhead_locked_plant_supporter">ต้นไม้นี้เป็นส่วนหนึ่งของ DEEP Supporter และ DEEP Premium</string>
   <string name="paywall_subhead_onboarding">ทดลองใช้ DEEP Premium ฟรี 7 วัน ยังไม่ต้องตัดสินใจวันนี้</string>
   <plurals name="paywall_subhead_onboarding_trial">
     <item quantity="other">ทดลองใช้ DEEP Premium ฟรี %1$d วัน ยังไม่ต้องตัดสินใจวันนี้</item>
@@ -26,6 +30,8 @@
   <string name="paywall_member_yearly">สมาชิก DEEP Premium รายปีของคุณกำลังใช้งานอยู่</string>
   <string name="paywall_member_monthly">สมาชิก DEEP Premium รายเดือนของคุณกำลังใช้งานอยู่</string>
   <string name="paywall_member">สมาชิก DEEP Premium ของคุณกำลังใช้งานอยู่</string>
+  <string name="paywall_member_supporter">สมาชิก DEEP Supporter ของคุณกำลังใช้งานอยู่</string>
+  <string name="paywall_upgrade_other_store">หากต้องการอัปเกรด โปรดทำในสโตร์ที่คุณสมัครไว้</string>
   <string name="paywall_restored">กู้คืนแล้ว ยินดีต้อนรับกลับมา</string>
 
   <string name="paywall_benefit_sounds">ทุกเสียงในคลัง</string>
@@ -36,6 +42,8 @@
   </plurals>
   <string name="paywall_plan_yearly">รายปี</string>
   <string name="paywall_plan_monthly">รายเดือน</string>
+  <string name="paywall_plan_supporter">DEEP Supporter</string>
+  <string name="paywall_supporter_subline">เสียงและต้นไม้สำหรับ Supporter</string>
   <string name="paywall_per_month">%1$s ต่อเดือน</string>
   <string name="paywall_billed_monthly">เรียกเก็บรายเดือน</string>
   <!-- no iOS Thai (iOS leaves the trial note unlocalised); worded as "%d DAYS FREE" is -->
@@ -62,10 +70,8 @@
 
   <string name="paywall_one_moment">สักครู่</string>
   <string name="paywall_subscribe">สมัครสมาชิก</string>
-  <plurals name="paywall_start_trial">
-    <item quantity="other">เริ่มทดลองฟรี %1$d วัน</item>
-  </plurals>
   <string name="paywall_subscribe_hint">สมัครสมาชิก DEEP Premium</string>
+  <string name="paywall_subscribe_supporter_hint">สมัครสมาชิก DEEP Supporter</string>
   <string name="paywall_start_trial_hint">เริ่มทดลองใช้ DEEP Premium ฟรี</string>
   <string name="paywall_everything_open">ทุกอย่างเปิดแล้ว</string>
   <string name="paywall_done">เสร็จสิ้น</string>

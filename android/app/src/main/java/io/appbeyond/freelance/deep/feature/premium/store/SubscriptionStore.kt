@@ -1,6 +1,9 @@
 package io.appbeyond.freelance.deep.feature.premium.store
 
 import android.app.Activity
+import io.appbeyond.freelance.deep.feature.premium.model.PremiumUpgrade
+import io.appbeyond.freelance.deep.feature.premium.model.PlanReplacement
+import io.appbeyond.freelance.deep.feature.premium.model.ActiveEntitlement
 import io.appbeyond.freelance.deep.feature.premium.model.PurchaseOutcome
 import io.appbeyond.freelance.deep.feature.premium.model.SubscriptionManagement
 import io.appbeyond.freelance.deep.feature.premium.model.SubscriptionPlan
@@ -30,10 +33,10 @@ interface SubscriptionStore {
    */
   val isAvailable: Boolean
 
-  /** What the store says about the `deep_premium` entitlement. */
+  /** What the store says about the `deep_premium` and `deep_supporter` entitlements. */
   val status: StateFlow<SubscriptionState>
 
-  /** The plans the current offering sells, yearly first; empty until [loadPlans] finds some. */
+  /** The plans the current offering sells, in [SubscriptionPlan.canonicalOrder]; empty until [loadPlans] finds some. */
   val plans: StateFlow<List<SubscriptionPlan>>
 
   /**
@@ -42,6 +45,14 @@ interface SubscriptionStore {
    * when there is nothing to manage (a granted membership).
    */
   val management: StateFlow<SubscriptionManagement?>
+
+  /**
+   * The active `deep_supporter` entitlement this store sees, with the store
+   * that bills it; null with none active. It decides whether DEEP Premium
+   * may be sold here ([PremiumUpgrade.isBilledElsewhere]) and whether a
+   * purchase replaces it ([PlanReplacement]).
+   */
+  val activeSupporter: StateFlow<ActiveEntitlement?>
 
   /** Fetches the plans from the store. Safe to call repeatedly. */
   suspend fun loadPlans()
@@ -92,6 +103,7 @@ class PreviewSubscriptionStore(
   override val plans: StateFlow<List<SubscriptionPlan>> = MutableStateFlow(emptyList<SubscriptionPlan>()).asStateFlow()
   override val management: StateFlow<SubscriptionManagement?> =
     MutableStateFlow<SubscriptionManagement?>(SubscriptionManagement.GooglePlay(null)).asStateFlow()
+  override val activeSupporter: StateFlow<ActiveEntitlement?> = MutableStateFlow<ActiveEntitlement?>(null).asStateFlow()
 
   override suspend fun loadPlans() = Unit
 

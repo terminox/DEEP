@@ -1,5 +1,7 @@
 package io.appbeyond.freelance.deep.feature.deepsound.model
 
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
+
 /**
  * DEEP Sound's content, as the app holds it once `/sound/home` has been mapped.
  *
@@ -23,9 +25,10 @@ enum class TrackKind {
  * means there is nothing to play (fixture content, a row with no audio yet, or
  * a track the server withheld).
  *
- * [isPremium] marks the track as DEEP Premium; [isLocked] is the server's own
- * verdict for the listener who fetched it — a premium track, or any track of a
- * premium collection, they are not a member for. A locked track arrives with
+ * [accessTier] is the tier that opens the track (Free, DEEP Supporter or DEEP
+ * Premium); within a collection the higher of the two tiers applies. [isLocked]
+ * is the server's own verdict for the listener who fetched it: a track, or any
+ * track of a collection, whose tier their membership doesn't reach. A locked track arrives with
  * its title, duration and lyric languages but no `audioUrl`. Neither flag is
  * read on its own: every lock goes through
  * [io.appbeyond.freelance.deep.feature.premium.model.PremiumGate], where the
@@ -38,7 +41,7 @@ data class SoundTrack(
   val durationSeconds: Int,
   val kind: TrackKind = TrackKind.Instrumental,
   val audioUrl: String? = null,
-  val isPremium: Boolean = false,
+  val accessTier: AccessTier = AccessTier.Free,
   val isLocked: Boolean = false,
   val lyricsLanguages: List<String> = emptyList(),
 )
@@ -46,8 +49,9 @@ data class SoundTrack(
 /**
  * A collection of tracks — DEEP Sound's equivalent of an album.
  *
- * [isLocked] is the server's verdict for a premium collection this listener is
- * not a member for; its tracks then all arrive locked too. Read through
+ * [accessTier] is the tier that opens the collection, and every track in it.
+ * [isLocked] is the server's verdict for a collection whose tier this listener's
+ * membership doesn't reach; its tracks then all arrive locked too. Read through
  * [io.appbeyond.freelance.deep.feature.premium.model.PremiumGate], never alone.
  */
 data class SoundCollection(
@@ -57,7 +61,7 @@ data class SoundCollection(
   val palette: String?,
   val imageUrl: String?,
   val categoryId: String = "",
-  val isPremium: Boolean = false,
+  val accessTier: AccessTier = AccessTier.Free,
   val isLocked: Boolean = false,
   val tracks: List<SoundTrack> = emptyList(),
 ) {

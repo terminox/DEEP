@@ -43,11 +43,12 @@ import io.appbeyond.freelance.deep.feature.deepsound.SoundFixtures
 import io.appbeyond.freelance.deep.feature.deepsound.SoundIcons
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundCollection
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTime
+import io.appbeyond.freelance.deep.feature.premium.components.lockLabel
 import io.appbeyond.freelance.deep.feature.premium.LocalPremiumAccess
 import io.appbeyond.freelance.deep.feature.premium.components.PremiumLockCorner
 import io.appbeyond.freelance.deep.feature.premium.components.PremiumLockSize
 import io.appbeyond.freelance.deep.feature.premium.model.PremiumGate
-import io.appbeyond.freelance.deep.feature.premium.rememberHasPremium
+import io.appbeyond.freelance.deep.feature.premium.rememberMemberTier
 import io.appbeyond.freelance.deep.feature.premium.store.FakePremiumAccess
 import io.appbeyond.freelance.deep.feature.profile.HeaderIconButton
 import io.appbeyond.freelance.deep.shared.components.ArtworkImage
@@ -226,8 +227,8 @@ private fun CollectionRow(
     collection.trackCount,
     minutes,
   )
-  val locked = PremiumGate.isLocked(collection, rememberHasPremium())
-  val premium = stringResource(R.string.premium_part_of)
+  val locked = PremiumGate.isLocked(collection, rememberMemberTier())
+  val premium = lockLabel(collection.accessTier)
   val a11yLabel = listOfNotNull(collection.title, trackCount, if (locked) premium else null).joinToString(", ")
 
   Row(
@@ -258,7 +259,7 @@ private fun CollectionRow(
           .size(ARTWORK_SIZE)
           .clip(RoundedCornerShape(ARTWORK_RADIUS)),
       )
-      PremiumLockCorner(isLocked = locked, size = PremiumLockSize.Row, inset = LOCK_INSET)
+      PremiumLockCorner(isLocked = locked, size = PremiumLockSize.Row, inset = LOCK_INSET, tier = collection.accessTier)
     }
 
     Column(
@@ -316,7 +317,7 @@ private fun CollectionListPreview() {
 @Composable
 private fun CollectionListLockedPreview() {
   DeepTheme {
-    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(hasPremium = false)) {
+    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess()) {
       CollectionListScreen(
         title = "Sleep",
         collections = listOf(SoundFixtures.premiumSample) + SoundFixtures.sleep,

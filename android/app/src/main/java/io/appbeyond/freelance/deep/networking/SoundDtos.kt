@@ -1,5 +1,6 @@
 package io.appbeyond.freelance.deep.networking
 
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundCollection
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundShelf
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTrack
@@ -127,7 +128,7 @@ fun CollectionDto.toDomain(): SoundCollection = SoundCollection(
   palette = palette,
   imageUrl = imageUrl,
   categoryId = categoryId,
-  isPremium = isPremium,
+  accessTier = AccessTier.ofContent(accessTier, isPremium),
   isLocked = isLocked,
   tracks = (tracks ?: emptyList())
     .sortedBy { it.displayOrder }
@@ -141,7 +142,7 @@ fun TrackDto.toDomain(): SoundTrack = SoundTrack(
   durationSeconds = durationSeconds,
   kind = TrackKind.fromServer(kind),
   audioUrl = audioUrl,
-  isPremium = isPremium,
+  accessTier = AccessTier.ofContent(accessTier, isPremium),
   isLocked = isLocked,
   lyricsLanguages = lyricsLanguages,
 )

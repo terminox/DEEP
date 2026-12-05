@@ -1,5 +1,6 @@
 package io.appbeyond.freelance.deep.feature.deepsound.model
 
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.model.PremiumGate
 import kotlin.random.Random
 
@@ -267,10 +268,10 @@ class SoundQueue<E> private constructor(
      * [startIndex] stays null: a shuffle picks its own. Null when nothing in
      * [entries] can start, which callers treat as "play nothing".
      *
-     * @param hasPremium the listener's one DEEP Premium answer (`PremiumAccess`).
+     * @param member the listener's one membership tier (`PremiumAccess.tier`).
      */
-    fun playable(entries: List<SoundQueueEntry>, startIndex: Int?, hasPremium: Boolean): Start? {
-      val unlocked = entries.indices.filter { PremiumGate.canStart(entries[it].track, entries[it].collection, hasPremium) }
+    fun playable(entries: List<SoundQueueEntry>, startIndex: Int?, member: AccessTier): Start? {
+      val unlocked = entries.indices.filter { PremiumGate.canStart(entries[it].track, entries[it].collection, member) }
       if (unlocked.isEmpty()) return null
       val kept = unlocked.filter { hasAudio(entries[it]) }.ifEmpty { unlocked }
       val queue = kept.map { entries[it] }

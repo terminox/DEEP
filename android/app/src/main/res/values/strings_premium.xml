@@ -10,6 +10,8 @@
 
   <!-- PremiumLockBadge's accessibility label, and the plant picker's hint on a locked row: "Part of DEEP Premium" -->
   <string name="premium_part_of">Part of DEEP Premium</string>
+  <!-- The same mark on DEEP Supporter content: a collection, card or row (one sound or plant reads its own sentence) -->
+  <string name="premium_part_of_supporter">Part of DEEP Supporter and DEEP Premium</string>
 
   <!-- The paywall's legal line. %1$s = onboarding_terms, %2$s = onboarding_privacy; both become links. -->
   <string name="premium_legal">Read our %1$s and %2$s.</string>
@@ -17,12 +19,16 @@
   <!-- Paywall: headline -->
   <string name="paywall_headline">DEEP Premium</string>
   <string name="paywall_headline_welcome">Welcome to DEEP Premium</string>
+  <string name="paywall_headline_welcome_supporter">Welcome to DEEP Supporter</string>
   <string name="paywall_headline_member">You\'re already with us</string>
 
   <!-- Paywall: subhead, by the door it was opened from -->
   <string name="paywall_subhead_settings">Every sound, every session — yours whenever you need them.</string>
   <string name="paywall_subhead_locked_sound">It\'s part of DEEP Premium, along with everything else in the library.</string>
   <string name="paywall_subhead_locked_plant">This plant is part of DEEP Premium, along with every sound in the library.</string>
+  <!-- …the same two doors when what was tapped is DEEP Supporter content -->
+  <string name="paywall_subhead_locked_sound_supporter">It\'s part of DEEP Supporter and DEEP Premium.</string>
+  <string name="paywall_subhead_locked_plant_supporter">This plant is part of DEEP Supporter and DEEP Premium.</string>
   <!-- Onboarding's line with the 7-day trial, iOS's words exactly -->
   <string name="paywall_subhead_onboarding">Try DEEP Premium free for seven days. Nothing to decide today.</string>
   <!-- …with any other shared trial; with none, the settings line stands in -->
@@ -36,6 +42,9 @@
   <string name="paywall_member_yearly">Your yearly DEEP Premium membership is active.</string>
   <string name="paywall_member_monthly">Your monthly DEEP Premium membership is active.</string>
   <string name="paywall_member">Your DEEP Premium membership is active.</string>
+  <string name="paywall_member_supporter">Your DEEP Supporter membership is active.</string>
+  <!-- The member acknowledgement's second line, for a DEEP Supporter another store bills: DEEP Premium can't be sold over it here -->
+  <string name="paywall_upgrade_other_store">To upgrade, use the store where you subscribed.</string>
   <string name="paywall_restored">Restored. Welcome back.</string>
 
   <!-- Paywall: what the membership includes -->
@@ -49,6 +58,9 @@
   </plurals>
   <string name="paywall_plan_yearly">Yearly</string>
   <string name="paywall_plan_monthly">Monthly</string>
+  <!-- The DEEP Supporter plan row: its name, and what it unlocks in place of a billing subline. Brand name stays in English. -->
+  <string name="paywall_plan_supporter">DEEP Supporter</string>
+  <string name="paywall_supporter_subline">Supporter sounds and plants</string>
   <!-- Subline on the yearly plan row. %1$s is a price. -->
   <string name="paywall_per_month">%1$s a month</string>
   <string name="paywall_billed_monthly">Billed monthly</string>
@@ -82,12 +94,9 @@
   <!-- Paywall: the act -->
   <string name="paywall_one_moment">One moment</string>
   <string name="paywall_subscribe">Subscribe</string>
-  <plurals name="paywall_start_trial">
-    <item quantity="one">Start your %1$d day free</item>
-    <item quantity="other">Start your %1$d days free</item>
-  </plurals>
   <!-- Spoken as the act's hint: "Double tap to …" -->
   <string name="paywall_subscribe_hint">Subscribes to DEEP Premium</string>
+  <string name="paywall_subscribe_supporter_hint">Subscribes to DEEP Supporter</string>
   <string name="paywall_start_trial_hint">Starts your free trial of DEEP Premium</string>
   <string name="paywall_everything_open">Everything is open.</string>
   <string name="paywall_done">Done</string>

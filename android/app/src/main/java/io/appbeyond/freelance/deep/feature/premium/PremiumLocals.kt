@@ -4,13 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.store.FakePremiumAccess
 import io.appbeyond.freelance.deep.feature.premium.store.PremiumAccess
 import io.appbeyond.freelance.deep.feature.premium.store.PreviewSubscriptionStore
 import io.appbeyond.freelance.deep.feature.premium.store.SubscriptionStore
 
 /**
- * The one DEEP Premium answer, for every screen that draws a lock — iOS's
+ * The one membership answer, for every screen that draws a lock — iOS's
  * `@Environment(\.premiumAccess)`. `MainActivity` provides the live
  * `ReconciledPremiumAccess` at the root.
  *
@@ -22,10 +23,10 @@ import io.appbeyond.freelance.deep.feature.premium.store.SubscriptionStore
  * plan, so previews are hermetic.
  *
  * Static: the instance never changes for the life of the process; what
- * changes is read through its flows ([rememberHasPremium],
+ * changes is read through its flows ([rememberMemberTier],
  * [rememberContentEpoch]).
  */
-val LocalPremiumAccess = staticCompositionLocalOf<PremiumAccess> { FakePremiumAccess(hasPremium = false) }
+val LocalPremiumAccess = staticCompositionLocalOf<PremiumAccess> { FakePremiumAccess() }
 
 /**
  * The purchasing store, for Settings' membership rows (and the paywall).
@@ -33,11 +34,11 @@ val LocalPremiumAccess = staticCompositionLocalOf<PremiumAccess> { FakePremiumAc
  */
 val LocalSubscriptionStore = staticCompositionLocalOf<SubscriptionStore> { PreviewSubscriptionStore() }
 
-/** Whether this listener has DEEP Premium — the one input every `PremiumGate` call takes. */
+/** This listener's membership tier: the one input every `PremiumGate` call takes. */
 @Composable
-fun rememberHasPremium(): Boolean {
-  val hasPremium by LocalPremiumAccess.current.hasPremium.collectAsStateWithLifecycle()
-  return hasPremium
+fun rememberMemberTier(): AccessTier {
+  val tier by LocalPremiumAccess.current.tier.collectAsStateWithLifecycle()
+  return tier
 }
 
 /**

@@ -52,11 +52,13 @@ import io.appbeyond.freelance.deep.feature.deepsound.components.ArtworkDiscSize
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundCollection
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTime
 import io.appbeyond.freelance.deep.feature.deepsound.model.TrackKind
+import io.appbeyond.freelance.deep.feature.premium.components.lockLabel
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.LocalPremiumAccess
 import io.appbeyond.freelance.deep.feature.premium.components.PremiumLockBadge
 import io.appbeyond.freelance.deep.feature.premium.components.PremiumLockCorner
 import io.appbeyond.freelance.deep.feature.premium.model.PremiumGate
-import io.appbeyond.freelance.deep.feature.premium.rememberHasPremium
+import io.appbeyond.freelance.deep.feature.premium.rememberMemberTier
 import io.appbeyond.freelance.deep.feature.premium.store.FakePremiumAccess
 import io.appbeyond.freelance.deep.shared.components.ArtworkImage
 import io.appbeyond.freelance.deep.shared.components.AtmosphereBackground
@@ -230,14 +232,14 @@ fun FeatureCard(
     R.string.deepsound_minutes,
     SoundTime.minutes(collection.totalDurationSeconds.toDouble()),
   )
-  val hasPremium = rememberHasPremium()
+  val member = rememberMemberTier()
 
   Column(
     modifier
       .width(FEATURE_WIDTH)
       .softPress()
       .clickable(interactionSource = null, indication = null) { onOpen(collection) }
-      .collectionSemantics(collection, hasPremium, kind, minutes, onOpen, onPlay),
+      .collectionSemantics(collection, member, kind, minutes, onOpen, onPlay),
     verticalArrangement = Arrangement.spacedBy(FEATURE_SPACING),
   ) {
     Box(
@@ -292,7 +294,11 @@ fun FeatureCard(
         }
         PlayButton(collection, ArtworkDiscSize.Large, onPlay)
       }
-      PremiumLockCorner(isLocked = PremiumGate.isLocked(collection, hasPremium), inset = FEATURE_LOCK_INSET)
+      PremiumLockCorner(
+        isLocked = PremiumGate.isLocked(collection, member),
+        inset = FEATURE_LOCK_INSET,
+        tier = collection.accessTier,
+      )
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(FEATURE_ROW_SPACING)) {
@@ -393,14 +399,14 @@ fun HomeTile(
     R.string.deepsound_minutes,
     SoundTime.minutes(collection.totalDurationSeconds.toDouble()),
   )
-  val hasPremium = rememberHasPremium()
+  val member = rememberMemberTier()
 
   Column(
     modifier
       .width(size)
       .softPress()
       .clickable(interactionSource = null, indication = null) { onOpen(collection) }
-      .collectionSemantics(collection, hasPremium, kind, minutes, onOpen, onPlay),
+      .collectionSemantics(collection, member, kind, minutes, onOpen, onPlay),
     verticalArrangement = Arrangement.spacedBy(TILE_SPACING),
   ) {
     Box {
@@ -419,7 +425,7 @@ fun HomeTile(
           )
           .clip(shape),
       )
-      PremiumLockCorner(isLocked = PremiumGate.isLocked(collection, hasPremium))
+      PremiumLockCorner(isLocked = PremiumGate.isLocked(collection, member), tier = collection.accessTier)
       PlayButton(
         collection,
         ArtworkDiscSize.Small,
@@ -483,19 +489,19 @@ private fun PlayButton(
 @Composable
 private fun Modifier.collectionSemantics(
   collection: SoundCollection,
-  hasPremium: Boolean,
+  member: AccessTier,
   kind: String,
   minutes: String,
   onOpen: (SoundCollection) -> Unit,
   onPlay: (SoundCollection) -> Unit,
 ): Modifier {
-  val locked = PremiumGate.isLocked(collection, hasPremium)
-  val canPlay = PremiumGate.playable(collection, hasPremium).isNotEmpty()
+  val locked = PremiumGate.isLocked(collection, member)
+  val canPlay = PremiumGate.playable(collection, member).isNotEmpty()
   val label = listOfNotNull(
     collection.title,
     kind,
     minutes,
-    if (locked) stringResource(R.string.premium_part_of) else null,
+    if (locked) lockLabel(collection.accessTier) else null,
   ).joinToString(", ")
   val playLabel = stringResource(R.string.home_play_collection, collection.title)
   return clearAndSetSemantics {
@@ -542,7 +548,7 @@ private fun FeatureCarouselPreview() {
 @Composable
 private fun FeatureCarouselLockedPreview() {
   DeepTheme {
-    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(hasPremium = false)) {
+    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess()) {
       Box(Modifier.background(Color.moonCream)) {
         AtmosphereBackground(animated = false)
         FeatureCarousel(
@@ -561,7 +567,7 @@ private fun FeatureCarouselLockedPreview() {
 @Composable
 private fun RecommendationsPreview() {
   DeepTheme {
-    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(hasPremium = false)) {
+    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess()) {
       Box(Modifier.background(Color.moonCream)) {
         AtmosphereBackground(animated = false)
         RecommendationsSection(
@@ -580,7 +586,7 @@ private fun RecommendationsPreview() {
 @Composable
 private fun RecommendationsMemberPreview() {
   DeepTheme {
-    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(hasPremium = true)) {
+    CompositionLocalProvider(LocalPremiumAccess provides FakePremiumAccess(AccessTier.Premium)) {
       Box(Modifier.background(Color.moonCream)) {
         AtmosphereBackground(animated = false)
         RecommendationsSection(

@@ -42,10 +42,16 @@ object PaywallPricing {
     return saved.movePointRight(2).setScale(0, RoundingMode.DOWN).toInt().takeIf { it >= 1 }
   }
 
-  /** The same, read off the two plans rather than two numbers. */
+  /**
+   * The same, read off the DEEP Premium monthly and yearly plans. DEEP
+   * Supporter is also monthly, but it is never the baseline: a year of
+   * Premium measured against a month of Supporter would claim a saving that
+   * doesn't exist.
+   */
   fun yearlySavingsPercent(plans: List<SubscriptionPlan>): Int? {
-    val monthly = plans.firstOrNull { it.period == SubscriptionPlan.Period.Monthly } ?: return null
-    val yearly = plans.firstOrNull { it.period == SubscriptionPlan.Period.Yearly } ?: return null
+    val premium = plans.filter { it.tier == AccessTier.Premium }
+    val monthly = premium.firstOrNull { it.period == SubscriptionPlan.Period.Monthly } ?: return null
+    val yearly = premium.firstOrNull { it.period == SubscriptionPlan.Period.Yearly } ?: return null
     return yearlySavingsPercent(monthly = monthly.price, yearly = yearly.price)
   }
 

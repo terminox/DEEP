@@ -1,5 +1,6 @@
 package io.appbeyond.freelance.deep.networking
 
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.mindgarden.model.GardenPlot
 import io.appbeyond.freelance.deep.feature.mindgarden.model.GardenSnapshot
 import io.appbeyond.freelance.deep.feature.mindgarden.model.Plant
@@ -96,12 +97,14 @@ data class PlantDto(
   val imageUrl: String? = null,
   val palette: String? = null,
   val displayOrder: Int = 0,
-  /** A DEEP Premium plant. Absent from an older server: free. */
+  /** A DEEP Premium plant on an older server, which sends no [accessTier]. Absent: free. */
   val isPremium: Boolean = false,
+  /** `FREE`, `SUPPORTER` or `PREMIUM`; absent from an older server, which [isPremium] then speaks for. */
+  val accessTier: String? = null,
   /** The server's verdict for this caller (deep-api #65) — never true for a
    * plant they already grow (grandfathered). Null from an older server,
    * which never listed premium plants, and `PremiumGate` then falls back to
-   * [isPremium]. */
+   * the tier. */
   val isLocked: Boolean? = null,
   val isDefault: Boolean = false,
   val isActive: Boolean = true,
@@ -222,7 +225,7 @@ fun PlantDto.toDomain(siblingStages: List<PlantStageDto>? = null): Plant = Plant
   stages = (stages ?: siblingStages ?: emptyList())
     .sortedBy { it.displayOrder }
     .map { it.toDomain() },
-  isPremium = isPremium,
+  accessTier = AccessTier.ofContent(accessTier, isPremium),
   isLocked = isLocked,
 )
 

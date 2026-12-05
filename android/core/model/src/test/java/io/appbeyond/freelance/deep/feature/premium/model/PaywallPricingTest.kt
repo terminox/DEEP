@@ -31,6 +31,7 @@ class PaywallPricingTest {
   private fun plan(period: SubscriptionPlan.Period, price: String, trialDays: Int? = null) = SubscriptionPlan(
     id = if (period == SubscriptionPlan.Period.Yearly) DeepProduct.YEARLY else DeepProduct.MONTHLY,
     period = period,
+    tier = AccessTier.Premium,
     displayPrice = "$$price",
     priceMicros = micros(price),
     currencyCode = "USD",
@@ -172,6 +173,46 @@ class PaywallPricingTest {
     assertEquals(
       PaywallPricing.BillingFacts.Monthly(total = decimal("19.98")),
       PaywallPricing.billingFacts(plan(SubscriptionPlan.Period.Monthly, "19.98")),
+    )
+  }
+
+  // MARK: - DEEP Supporter
+
+  private val supporterPlan = SubscriptionPlan(
+    id = DeepProduct.SUPPORTER_MONTHLY,
+    period = SubscriptionPlan.Period.Monthly,
+    tier = AccessTier.Supporter,
+    displayPrice = "$2.99",
+    priceMicros = micros("2.99"),
+    currencyCode = "USD",
+    priceLocale = usLocale,
+  )
+
+  @Test
+  @DisplayName("The savings badge never measures against DEEP Supporter, wherever it is listed")
+  fun savingsIgnoreSupporter() {
+    val yearly = plan(SubscriptionPlan.Period.Yearly, "91.98")
+    val monthly = plan(SubscriptionPlan.Period.Monthly, "19.98")
+    assertEquals(61, PaywallPricing.yearlySavingsPercent(listOf(supporterPlan, yearly, monthly)))
+    assertEquals(61, PaywallPricing.yearlySavingsPercent(listOf(yearly, supporterPlan, monthly)))
+    // With Premium monthly missing there is no honest baseline at all.
+    assertNull(PaywallPricing.yearlySavingsPercent(listOf(yearly, supporterPlan)))
+  }
+
+  @Test
+  @DisplayName("DEEP Supporter bills as a plain month")
+  fun supporterBillsMonthly() {
+    assertEquals(PaywallPricing.BillingFacts.Monthly(decimal("2.99")), PaywallPricing.billingFacts(supporterPlan))
+  }
+
+  @Test
+  @DisplayName("Plans are ordered Premium yearly, Premium monthly, DEEP Supporter")
+  fun canonicalOrder() {
+    val yearly = plan(SubscriptionPlan.Period.Yearly, "91.98")
+    val monthly = plan(SubscriptionPlan.Period.Monthly, "19.98")
+    assertEquals(
+      listOf(yearly, monthly, supporterPlan),
+      SubscriptionPlan.canonicalOrder(listOf(supporterPlan, monthly, yearly)),
     )
   }
 }

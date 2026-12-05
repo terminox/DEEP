@@ -33,6 +33,7 @@ import io.appbeyond.freelance.deep.R
 import io.appbeyond.freelance.deep.feature.onboarding.components.OnboardingPreviewBackdrop
 import io.appbeyond.freelance.deep.feature.onboarding.components.SelectionMark
 import io.appbeyond.freelance.deep.feature.onboarding.components.selectionRim
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.premium.model.PaywallPricing
 import io.appbeyond.freelance.deep.feature.premium.model.SubscriptionPlan
 import io.appbeyond.freelance.deep.feature.premium.model.SubscriptionPlanFormatting
@@ -169,11 +170,16 @@ fun PaywallPlanRow(
   }
 }
 
+/** "Yearly" and "Monthly" for the two DEEP Premium plans; DEEP Supporter goes by its own name. */
 @Composable
 private fun PlanName(plan: SubscriptionPlan) {
   Text(
     text = stringResource(
-      if (plan.period == SubscriptionPlan.Period.Yearly) R.string.paywall_plan_yearly else R.string.paywall_plan_monthly,
+      when {
+        plan.tier == AccessTier.Supporter -> R.string.paywall_plan_supporter
+        plan.period == SubscriptionPlan.Period.Yearly -> R.string.paywall_plan_yearly
+        else -> R.string.paywall_plan_monthly
+      },
     ),
     style = DeepType.body,
     color = Color.deepPlum,
@@ -217,13 +223,15 @@ private fun PriceColumn(price: String, subline: String?, savings: String?, align
 /**
  * The label under a plan's name: what a year works out to per month, or the
  * plain billing period for a plan that is already monthly — its per-month
- * figure is its price, which sits alongside already.
+ * figure is its price, which sits alongside already. DEEP Supporter's says
+ * what it unlocks instead, since its name alone doesn't; its billing is
+ * stated in the fine print like every plan's.
  */
 @Composable
-private fun planSubline(plan: SubscriptionPlan, deviceLocale: Locale): String = when (plan.period) {
-  SubscriptionPlan.Period.Monthly -> stringResource(R.string.paywall_billed_monthly)
-  SubscriptionPlan.Period.Yearly ->
-    stringResource(R.string.paywall_per_month, SubscriptionPlanFormatting.perMonthPrice(plan, deviceLocale))
+private fun planSubline(plan: SubscriptionPlan, deviceLocale: Locale): String = when {
+  plan.tier == AccessTier.Supporter -> stringResource(R.string.paywall_supporter_subline)
+  plan.period == SubscriptionPlan.Period.Monthly -> stringResource(R.string.paywall_billed_monthly)
+  else -> stringResource(R.string.paywall_per_month, SubscriptionPlanFormatting.perMonthPrice(plan, deviceLocale))
 }
 
 /**

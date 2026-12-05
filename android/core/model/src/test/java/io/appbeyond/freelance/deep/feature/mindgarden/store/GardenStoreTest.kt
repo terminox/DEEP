@@ -1,5 +1,6 @@
 package io.appbeyond.freelance.deep.feature.mindgarden.store
 
+import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.mindgarden.model.GardenSnapshot
 import io.appbeyond.freelance.deep.feature.mindgarden.model.Plant
 import io.appbeyond.freelance.deep.feature.rewards.model.AwardGrant
@@ -240,16 +241,16 @@ class GardenStoreTest {
   }
 
   @Test
-  @DisplayName("A plant persisted before premium plants existed decodes as free and unanswered")
+  @DisplayName("A plant persisted before tiers existed decodes as free and unanswered")
   fun plantBlobWithoutLockDecodes() {
     val json = """{"id":"oak","name":"Oak","tagline":"","stages":[]}"""
     val plant = kotlinx.serialization.json.Json.decodeFromString(Plant.serializer(), json)
     assertNull(plant.isLocked)
-    assertFalse(plant.isPremium)
-    val locked = """{"id":"moonflower","name":"Moonflower","tagline":"","stages":[],"isPremium":true,"isLocked":true}"""
+    assertEquals(AccessTier.Free, plant.accessTier)
+    val locked = """{"id":"fern","name":"Fern","tagline":"","stages":[],"accessTier":"SUPPORTER","isLocked":true}"""
     val decoded = kotlinx.serialization.json.Json.decodeFromString(Plant.serializer(), locked)
     assertEquals(true, decoded.isLocked)
-    assertTrue(decoded.isPremium)
+    assertEquals(AccessTier.Supporter, decoded.accessTier)
   }
 
   @Test
