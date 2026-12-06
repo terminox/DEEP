@@ -60,7 +60,7 @@ val revenueCatPlayKey = "goog_qTlCZcIoKmvhXGYJrgyhmzFdBuc"
 // 32-bit int that a store track never lets decrease, and Play never takes a
 // code twice. The 100000 base clears every code already used: weeks 1 to 7
 // shipped 1 to 7, and pre-launch internal testing took 10000 and 10100.
-val deepVersion = "1.1.0"
+val deepVersion = "1.1.1"
 val deepVersionCode: Int =
   deepVersion.split('.').map(String::toInt).let { (major, minor, patch) ->
     require(minor < 100 && patch < 100) { "minor and patch must stay below 100: $deepVersion" }
