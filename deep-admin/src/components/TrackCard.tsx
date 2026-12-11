@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { updateTrack, uploadTrackAudio } from '../api/endpoints'
-import type { AccessTier, Track, TrackKind } from '../api/types'
+import type { AccessTier, SoundTeacher, Track, TrackKind } from '../api/types'
 import { ACCESS_TIER_LABELS, TRACK_KINDS } from '../api/types'
 import { apiErrorMessage } from '../api/errors'
 import { AccessTierField } from './AccessTier'
@@ -12,6 +12,7 @@ import { PendingBadge } from './PendingBadge'
 
 type Props = {
   track: Track
+  teachers: SoundTeacher[]
   index: number
   count: number
   onMove: (dir: -1 | 1) => void
@@ -19,7 +20,7 @@ type Props = {
   onChanged: () => void
 }
 
-export function TrackCard({ track, index, count, onMove, onDelete, onChanged }: Props) {
+export function TrackCard({ track, teachers, index, count, onMove, onDelete, onChanged }: Props) {
   const [editing, setEditing] = useState(false)
   const [showLyrics, setShowLyrics] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -39,6 +40,21 @@ export function TrackCard({ track, index, count, onMove, onDelete, onChanged }: 
     },
     onError: (e) => setError(apiErrorMessage(e)),
   })
+
+  const setTeacher = useMutation({
+    mutationFn: (teacherId: string | null) => updateTrack(track.id, { teacherId }),
+    onSuccess: () => {
+      setError(null)
+      onChanged()
+    },
+    onError: (e) => setError(apiErrorMessage(e)),
+  })
+
+  // A teacher staged for deletion can't take new picks, but stays listed when
+  // this track already has them so the select never shows a blank value.
+  const teacherOptions = teachers.filter(
+    (t) => t.pending?.op !== 'DELETE' || t.id === track.teacherId,
+  )
 
   const save = useMutation({
     mutationFn: () =>
@@ -172,6 +188,30 @@ export function TrackCard({ track, index, count, onMove, onDelete, onChanged }: 
             }}
             onDurationDetected={(seconds) => setDuration(String(Math.round(seconds)))}
           />
+
+          <div className="field" style={{ marginTop: 16 }}>
+            <label>Teacher</label>
+            <select
+              value={track.teacherId ?? ''}
+              onChange={(e) => setTeacher.mutate(e.target.value || null)}
+              disabled={setTeacher.isPending}
+            >
+              <option value="">None</option>
+              {/* A teacher discarded or deleted while this track still names
+                  them: say so, or the select reads "None" and picking None
+                  again changes nothing. */}
+              {track.teacherId && !teachers.some((t) => t.id === track.teacherId) && (
+                <option value={track.teacherId} disabled>
+                  (removed teacher)
+                </option>
+              )}
+              {teacherOptions.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div style={{ marginTop: 16 }}>
             <button className="btn btn-ghost btn-sm" onClick={() => setShowLyrics((v) => !v)}>

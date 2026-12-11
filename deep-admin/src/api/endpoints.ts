@@ -26,6 +26,7 @@ import type {
   StageAssetKind,
   PublishResult,
   RemoteConfig,
+  SoundTeacher,
   Track,
   TrackKind,
   UploadedMedia,
@@ -209,6 +210,43 @@ export async function reorderCollections(ids: string[]): Promise<void> {
   await http.post('/admin/collections/reorder', { ids })
 }
 
+// ---- Teachers ----
+export async function listTeachers(): Promise<SoundTeacher[]> {
+  const { data } = await http.get<{ teachers: SoundTeacher[] }>(
+    '/admin/teachers'
+  )
+  return data.teachers
+}
+
+export type TeacherInput = {
+  name?: string
+  bio?: string | null
+  imageUrl?: string | null
+}
+
+export async function createTeacher(body: TeacherInput): Promise<SoundTeacher> {
+  const { data } = await http.post<{ teacher: SoundTeacher }>(
+    '/admin/teachers',
+    body
+  )
+  return data.teacher
+}
+
+export async function updateTeacher(
+  id: string,
+  body: TeacherInput
+): Promise<SoundTeacher> {
+  const { data } = await http.patch<{ teacher: SoundTeacher }>(
+    `/admin/teachers/${id}`,
+    body
+  )
+  return data.teacher
+}
+
+export async function deleteTeacher(id: string): Promise<void> {
+  await http.delete(`/admin/teachers/${id}`)
+}
+
 // ---- Tracks ----
 export async function createTrack(body: {
   collectionId: string
@@ -229,6 +267,7 @@ export type TrackInput = {
   accessTier?: AccessTier
   isActive?: boolean
   displayOrder?: number
+  teacherId?: string | null
 }
 
 export async function updateTrack(

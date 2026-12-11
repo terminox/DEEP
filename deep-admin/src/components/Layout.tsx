@@ -31,6 +31,7 @@ const navEntries: NavEntry[] = [
     items: [
       { to: '/categories', label: 'Categories' },
       { to: '/collections', label: 'Collections' },
+      { to: '/teachers', label: 'Teachers' },
     ],
   },
   { kind: 'link', to: '/plants', label: CHANGE_AREA_LABELS.garden, spaced: true },
