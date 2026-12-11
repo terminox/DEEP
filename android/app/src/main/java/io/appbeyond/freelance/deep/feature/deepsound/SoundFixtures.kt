@@ -2,6 +2,7 @@ package io.appbeyond.freelance.deep.feature.deepsound
 
 import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundCollection
+import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTeacher
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTrack
 import io.appbeyond.freelance.deep.feature.deepsound.model.TrackKind
 
@@ -67,6 +68,43 @@ object SoundFixtures {
     ),
   )
 
+  /** A DEEP Teacher monk with a bio — no portrait, so previews draw his initial. */
+  val teacherMichael = SoundTeacher(
+    id = "fixture-teacher-michael",
+    name = "V. Michael",
+    bio = "A Buddhist monk who teaches meditation in plain English, for busy minds.",
+  )
+
+  /** A DEEP Teacher monk with neither portrait nor bio. */
+  val teacherNick = SoundTeacher(id = "fixture-teacher-nick", name = "V. Nick")
+
+  /**
+   * A DEEP Teacher collection led by two teachers, one of whose sessions is
+   * DEEP Premium — the teacher row, the captions and a teacher's own screen.
+   */
+  val rootsOfAttention = SoundCollection(
+    id = "fixture-roots-of-attention",
+    title = "Roots of Attention",
+    subtitle = "English sessions for a settling mind",
+    palette = "dawn",
+    imageUrl = null,
+    categoryId = "fixture-deep-teacher",
+    tracks = listOf(
+      track("fixture-arriving", "Arriving", minutes = 9, seconds = 30, kind = TrackKind.Guided, teacher = teacherMichael),
+      track("fixture-naming-the-breath", "Naming the Breath", minutes = 11, seconds = 5, kind = TrackKind.Guided, teacher = teacherNick),
+      track(
+        "fixture-staying-a-while",
+        "Staying a While",
+        minutes = 14,
+        seconds = 20,
+        kind = TrackKind.Guided,
+        accessTier = AccessTier.Premium,
+        teacher = teacherMichael,
+      ),
+    ),
+    teachers = listOf(teacherMichael, teacherNick),
+  )
+
   private fun track(
     id: String,
     title: String,
@@ -74,5 +112,13 @@ object SoundFixtures {
     seconds: Int,
     kind: TrackKind = TrackKind.Instrumental,
     accessTier: AccessTier = AccessTier.Free,
-  ) = SoundTrack(id = id, title = title, durationSeconds = minutes * 60 + seconds, kind = kind, accessTier = accessTier)
+    teacher: SoundTeacher? = null,
+  ) = SoundTrack(
+    id = id,
+    title = title,
+    durationSeconds = minutes * 60 + seconds,
+    kind = kind,
+    accessTier = accessTier,
+    teacherId = teacher?.id,
+  )
 }

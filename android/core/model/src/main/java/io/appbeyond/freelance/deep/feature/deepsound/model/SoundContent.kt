@@ -34,6 +34,9 @@ enum class TrackKind {
  * [io.appbeyond.freelance.deep.feature.premium.model.PremiumGate], where the
  * verdict can only add a lock. A server that predates the lock sends no flag,
  * which reads as unlocked.
+ *
+ * [teacherId] names the [SoundTeacher] who leads it, resolved through
+ * [SoundCollection.teacherFor]; null for a track with no teacher.
  */
 data class SoundTrack(
   val id: String,
@@ -44,7 +47,31 @@ data class SoundTrack(
   val accessTier: AccessTier = AccessTier.Free,
   val isLocked: Boolean = false,
   val lyricsLanguages: List<String> = emptyList(),
+  val teacherId: String? = null,
 )
+
+/**
+ * A teacher (a monk, on DEEP Teacher) who leads some of a collection's
+ * tracks. [bio] and [imageUrl] are optional in the admin, so either can be
+ * missing; a teacher with no portrait is drawn as their [initial].
+ */
+data class SoundTeacher(
+  val id: String,
+  val name: String,
+  val bio: String? = null,
+  val imageUrl: String? = null,
+) {
+  /**
+   * The letter a missing portrait shows: the first of the name's last word,
+   * so "V. Nick" reads as N rather than every monk reading as V.
+   */
+  val initial: String
+    get() {
+      val word = name.trim().split(Regex("\\s+")).lastOrNull().orEmpty()
+      if (word.isEmpty()) return ""
+      return String(Character.toChars(word.codePointAt(0))).uppercase()
+    }
+}
 
 /**
  * A collection of tracks — DEEP Sound's equivalent of an album.
@@ -53,6 +80,9 @@ data class SoundTrack(
  * [isLocked] is the server's verdict for a collection whose tier this listener's
  * membership doesn't reach; its tracks then all arrive locked too. Read through
  * [io.appbeyond.freelance.deep.feature.premium.model.PremiumGate], never alone.
+ *
+ * [teachers] are the teachers of its visible tracks, ordered by each one's
+ * first track. Empty means the collection has no teacher layer at all.
  */
 data class SoundCollection(
   val id: String,
@@ -64,12 +94,20 @@ data class SoundCollection(
   val accessTier: AccessTier = AccessTier.Free,
   val isLocked: Boolean = false,
   val tracks: List<SoundTrack> = emptyList(),
+  val teachers: List<SoundTeacher> = emptyList(),
 ) {
   val trackCount: Int get() = tracks.size
   val totalDurationSeconds: Int get() = tracks.sumOf { it.durationSeconds }
 
   /** Every track as a queue entry, all sharing this collection. */
   fun queue(): List<SoundQueueEntry> = tracks.map { SoundQueueEntry(it, this) }
+
+  /** The teacher who leads [track], or null when it has none or theirs isn't listed. */
+  fun teacherFor(track: SoundTrack): SoundTeacher? =
+    track.teacherId?.let { id -> teachers.firstOrNull { it.id == id } }
+
+  /** [teacher]'s tracks in this collection, in the collection's order. */
+  fun tracksBy(teacher: SoundTeacher): List<SoundTrack> = tracks.filter { it.teacherId == teacher.id }
 }
 
 /** A shelf on the DEEP Sound home: a category and its collections. */

@@ -3,6 +3,7 @@ package io.appbeyond.freelance.deep.networking
 import io.appbeyond.freelance.deep.feature.premium.model.AccessTier
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundCollection
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundShelf
+import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTeacher
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTrack
 import io.appbeyond.freelance.deep.feature.deepsound.model.TrackKind
 import io.appbeyond.freelance.deep.feature.deepsound.model.TrackLyrics
@@ -133,6 +134,7 @@ fun CollectionDto.toDomain(): SoundCollection = SoundCollection(
   tracks = (tracks ?: emptyList())
     .sortedBy { it.displayOrder }
     .map { it.toDomain() },
+  teachers = teachers.map { SoundTeacher(id = it.id, name = it.name, bio = it.bio, imageUrl = it.imageUrl) },
 )
 
 /** Ported from `APISoundContentRepository.track(from:)`. */
@@ -145,6 +147,7 @@ fun TrackDto.toDomain(): SoundTrack = SoundTrack(
   accessTier = AccessTier.ofContent(accessTier, isPremium),
   isLocked = isLocked,
   lyricsLanguages = lyricsLanguages,
+  teacherId = teacherId,
 )
 
 /** [ApiSoundLibrary]'s `lyrics(trackId:)`. */

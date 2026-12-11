@@ -33,6 +33,10 @@
   <string name="deepsound_save_to_playlist">บันทึกลงเพลย์ลิสต์</string>
   <string name="deepsound_remove_from_playlist">นำออกจากเพลย์ลิสต์</string>
 
+  <!-- Teachers -->
+  <string name="deepsound_teachers">ผู้สอน</string>
+  <string name="deepsound_all_sessions">ทุกเซสชัน</string>
+
   <!-- Lyrics -->
   <string name="deepsound_lyrics_empty">เพลงนี้ไม่มีเนื้อร้อง — ปล่อยให้มันโอบคุณไว้</string>
 
