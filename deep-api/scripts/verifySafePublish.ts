@@ -701,6 +701,87 @@ async function main() {
   assert.equal(await onboardingPaywall(), false, "switched back off once published");
   pass("11. the onboarding paywall switch reaches the app only through Publish");
 
+  // ---- 12. A track's new teacher publishes with the track ----
+  // The track references the teacher without belonging to it, so the parent
+  // walk alone would insert the track's foreign key against nothing.
+  // Its own fixture: the checks above have hidden or deleted the earlier ones.
+  const teacherCat = await prisma.soundCategory.create({
+    data: { slug: "deep-teacher", title: "DEEP Teacher", displayOrder: 9 },
+  });
+  const teacherCol = await prisma.soundCollection.create({
+    data: { categoryId: teacherCat.id, title: "English Sessions", subtitle: "Teachings", palette: "mist" },
+  });
+  const liveTrack = await prisma.soundTrack.create({
+    data: {
+      collectionId: teacherCol.id,
+      title: "Restful Sleep",
+      durationSeconds: 600,
+      audioPath: "/media/audio/global-pause.mp3",
+    },
+  });
+  const teacher = await json(
+    await app.inject({
+      method: "POST",
+      url: "/admin/teachers",
+      headers: auth(),
+      payload: { name: "V. Nick" },
+    }),
+  );
+  await app.inject({
+    method: "PATCH",
+    url: `/admin/tracks/${liveTrack.id}`,
+    headers: auth(),
+    payload: { teacherId: teacher.teacher.id },
+  });
+  const teacherOf = async () => {
+    const res = await json(
+      await app.inject({ method: "GET", url: `/sound/collections/${liveTrack.collectionId}` }),
+    );
+    return res.collection.teachers.map((t: { name: string }) => t.name);
+  };
+  assert.deepEqual(await teacherOf(), [], "a staged teacher is invisible to the app");
+  const teacherPub = await json(
+    await app.inject({
+      method: "POST",
+      url: "/admin/changes/publish",
+      headers: auth(),
+      payload: { refs: [`SOUND_TRACK:${liveTrack.id}`] },
+    }),
+  );
+  assert.equal(teacherPub.published, 2, "the teacher came along with its track");
+  assert.deepEqual(await teacherOf(), ["V. Nick"]);
+  pass("12. publishing a track also publishes the new teacher it names");
+
+  // ---- 12b. Assigning a teacher and deleting it in one publish is refused ----
+  // Deletes run before writes, so without the blocker the track write hits a
+  // foreign key to a row the same transaction removed (a 500, nothing published).
+  const second = await prisma.soundTrack.create({
+    data: { collectionId: teacherCol.id, title: "Arriving", durationSeconds: 200, audioPath: "/media/audio/global-pause.mp3" },
+  });
+  await app.inject({
+    method: "PATCH",
+    url: `/admin/tracks/${second.id}`,
+    headers: auth(),
+    payload: { teacherId: teacher.teacher.id },
+  });
+  await app.inject({ method: "DELETE", url: `/admin/teachers/${teacher.teacher.id}`, headers: auth() });
+  const clash = await app.inject({
+    method: "POST",
+    url: "/admin/changes/publish",
+    headers: auth(),
+    payload: { all: true },
+  });
+  assert.equal(clash.statusCode, 409, `expected a blocker, got ${clash.statusCode}: ${clash.body}`);
+  assert.match(clash.body, /which this publish deletes/);
+  assert.deepEqual(await teacherOf(), ["V. Nick"], "nothing was published");
+  await app.inject({
+    method: "POST",
+    url: "/admin/changes/discard",
+    headers: auth(),
+    payload: { all: true },
+  });
+  pass("12b. assigning a teacher and deleting it in one publish is blocked, not a 500");
+
   console.log("\nAll end-to-end checks passed.");
   await app.close();
   await prisma.$disconnect();

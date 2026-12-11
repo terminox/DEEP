@@ -12,7 +12,7 @@
 export const VISIBLE_TRACKS = {
   where: { isActive: true },
   orderBy: { displayOrder: "asc" },
-  include: { lyrics: { select: { languageCode: true } } },
+  include: { lyrics: { select: { languageCode: true } }, teacher: true },
 } as const;
 
 export const VISIBLE_COLLECTIONS = {

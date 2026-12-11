@@ -55,7 +55,9 @@ An orb swells and softens with your breath, a cue reads *breathe in* / *breathe 
 
 ### DEEP Sound
 
-Somewhere to land when you don't want to be guided. Collections of soundscapes — an album's worth of tracks each, standing on their own without a creator's name attached — organised across five shelves: **Calm, Morning, Sleep, DEEP Teacher, DEEP Kids**.
+Somewhere to land when you don't want to be guided. Collections of soundscapes — an album's worth of tracks each — organised across five shelves: **Calm, Morning, Sleep, DEEP Teacher, DEEP Kids**.
+
+A collection can also be followed by teacher. When its tracks name the monk or guide who speaks them (DEEP Teacher's language collections do), the collection shows a row of teacher portraits above its full list, and each portrait opens that teacher's own page: their portrait, a short bio, and only their sessions in that collection. Collections without teachers look the same as before. Teachers are shared records in admin, so one teacher who teaches in two languages is one entry.
 
 Start something and it follows you: the player docks into the tab bar as a mini player and expands into a full Now Playing. A sound started here and a sound started in Global Pause are the same player.
 

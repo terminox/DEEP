@@ -38,6 +38,12 @@ export interface EntitySpec {
   label: (row: AnyRow) => string;
   /** The parent this record hangs off, if any. Drives grouping and publish order. */
   parentOf: (row: AnyRow) => DraftRef | null;
+  /**
+   * Other records this one points at without belonging to them (a track's
+   * teacher). Read from a draft's patch: publishing it pulls in any of these
+   * still staged for creation, and a reference to nothing blocks the publish.
+   */
+  refsOf?: (row: AnyRow) => DraftRef[];
   /** Entities deleted by the database when this row goes, for delete-impact preview. */
   cascadesTo?: DraftEntity[];
   /** Columns that must be unique, checked across live rows AND pending creates. */
@@ -107,6 +113,13 @@ export const trackBody = z.object({
   accessTier: z.nativeEnum(AccessTier).optional(),
   isActive: z.boolean().optional(),
   displayOrder: z.number().int().optional(),
+  teacherId: z.string().min(1).nullable().optional(),
+});
+
+export const teacherBody = z.object({
+  name: z.string().trim().min(1),
+  bio: z.string().trim().nullable().optional(),
+  imageUrl: mediaRefSchema.nullable().optional(),
 });
 
 export const lyricsBody = z.object({
@@ -226,9 +239,14 @@ export const REGISTRY: Record<DraftEntity, EntitySpec> = {
       accessTier: "FREE",
       isActive: true,
       displayOrder: 0,
+      teacherId: null,
     },
     label: (r) => str(r, "title"),
     parentOf: (r) => ({ entity: "SOUND_COLLECTION", entityId: str(r, "collectionId") }),
+    refsOf: (r) => {
+      const teacherId = str(r, "teacherId");
+      return teacherId ? [{ entity: "SOUND_TEACHER", entityId: teacherId }] : [];
+    },
     cascadesTo: ["TRACK_LYRICS"],
     toRow: withLegacyPremium,
     versioned: true,
@@ -242,6 +260,21 @@ export const REGISTRY: Record<DraftEntity, EntitySpec> = {
     createSchema: lyricsBody,
     label: (r) => str(r, "languageCode").toUpperCase(),
     parentOf: (r) => ({ entity: "SOUND_TRACK", entityId: str(r, "trackId") }),
+    versioned: true,
+  },
+
+  // Not a parent of its tracks: a track belongs to its collection and only
+  // names a teacher (refsOf), so deleting a teacher leaves the tracks in place
+  // with no teacher (onDelete: SetNull) rather than taking them along.
+  SOUND_TEACHER: {
+    entity: "SOUND_TEACHER",
+    noun: "Teacher",
+    area: "sound",
+    delegate: (db) => db.soundTeacher as never,
+    createSchema: teacherBody,
+    defaults: { bio: null, imageUrl: null },
+    label: (r) => str(r, "name"),
+    parentOf: () => null,
     versioned: true,
   },
 
@@ -372,6 +405,7 @@ export const PUBLISH_ORDER: DraftEntity[] = [
   "PAUSE_INTENTION",
   "SOUND_CATEGORY",
   "SOUND_COLLECTION",
+  "SOUND_TEACHER",
   "SOUND_TRACK",
   "TRACK_LYRICS",
   "PLANT",
