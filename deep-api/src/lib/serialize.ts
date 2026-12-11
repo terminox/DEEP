@@ -67,6 +67,8 @@ export function serializeTrack(
     isPremium: t.accessTier !== "FREE",
     accessTier: t.accessTier,
     isLocked,
+    // The admin's Hide/Show reads it; the app only ever receives visible rows.
+    isActive: t.isActive,
     displayOrder: t.displayOrder,
     lyricsLanguages: (t.lyrics ?? []).map((l) => l.languageCode),
   };
@@ -89,6 +91,7 @@ export function serializeCollection(
     isPremium: c.accessTier !== "FREE",
     accessTier: c.accessTier,
     isLocked: isCollectionLocked(c, access),
+    isActive: c.isActive,
     displayOrder: c.displayOrder,
     trackCount: c._count?.tracks ?? c.tracks?.length,
     tracks: c.tracks ? c.tracks.map((t) => serializeTrack(t, access, c)) : undefined,
@@ -109,6 +112,7 @@ export function serializeCategory(
     id: cat.id,
     slug: cat.slug,
     title: translate("SOUND_CATEGORY", cat.id, "title", cat.title),
+    isActive: cat.isActive,
     displayOrder: cat.displayOrder,
     collectionCount: cat._count?.collections,
     collections: cat.collections
