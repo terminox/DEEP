@@ -52,6 +52,12 @@
   <string name="deepsound_save_to_playlist">Save to playlist</string>
   <string name="deepsound_remove_from_playlist">Remove from playlist</string>
 
+  <!-- Teachers (CollectionDetailView.swift / TeacherDetailView.swift) -->
+  <!-- "Teachers" — the row of teacher portraits on a collection -->
+  <string name="deepsound_teachers">Teachers</string>
+  <!-- "All sessions" — the full track list below the teacher row -->
+  <string name="deepsound_all_sessions">All sessions</string>
+
   <!-- Lyrics (LyricsSheet.swift) -->
   <!-- "No lyrics for this one — just let it wash over you." -->
   <string name="deepsound_lyrics_empty">No lyrics for this one — just let it wash over you.</string>

@@ -642,6 +642,15 @@ textarea {
   border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
+.teacher-portrait {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
 .palette-tide {
   background: linear-gradient(135deg, #7cc5d6, #3d7ea6);
 }

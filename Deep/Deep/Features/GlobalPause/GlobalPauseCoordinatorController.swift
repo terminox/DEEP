@@ -211,6 +211,18 @@ final class GlobalPauseCoordinatorController: UIViewController {
         .environment(\.soundPlayer, player)
         .environment(\.soundContentRepository, soundRepository)
         .environment(\.imageLoader, imageLoader)
+        .environment(\.openTeacher) { [weak self] page in self?.showTeacher(page) }
+        .modifier(hostedEnvironment)
+    )
+  }
+
+  /// One teacher's page inside a collection, hosted like the collection.
+  private func showTeacher(_ page: TeacherPage) {
+    push(
+      TeacherDetailView(page: page, bottomInset: .rhythm)
+        .environment(\.soundPlayer, player)
+        .environment(\.soundContentRepository, soundRepository)
+        .environment(\.imageLoader, imageLoader)
         .modifier(hostedEnvironment)
     )
   }

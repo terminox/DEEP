@@ -6,6 +6,7 @@ import type {
   SoundCategory,
   SoundCollection,
   SoundTrack,
+  SoundTeacher,
   TrackLyrics,
   QuizQuestion,
   QuizOption,
@@ -67,14 +68,46 @@ export function serializeTrack(
     isPremium: t.accessTier !== "FREE",
     accessTier: t.accessTier,
     isLocked,
+    // The admin's Hide/Show reads it; the app only ever receives visible rows.
+    isActive: t.isActive,
     displayOrder: t.displayOrder,
     lyricsLanguages: (t.lyrics ?? []).map((l) => l.languageCode),
+    teacherId: t.teacherId ?? null,
   };
 }
 
+export function serializeTeacher(t: SoundTeacher) {
+  return {
+    id: t.id,
+    name: t.name,
+    bio: t.bio,
+    imageUrl: mediaUrl(t.imageUrl),
+  };
+}
+
+/**
+ * The teachers a collection can offer, read off the tracks it serves: so a
+ * teacher whose every track here is hidden drops out with them, and a
+ * collection with no teacher on any track gets an empty list (no teacher row
+ * in the app). Ordered by each teacher's first track, which the admin already
+ * orders, so the row follows the list beneath it.
+ */
+function teachersOf(tracks: { teacher?: SoundTeacher | null }[]) {
+  const seen = new Map<string, SoundTeacher>();
+  for (const t of tracks) {
+    if (t.teacher && !seen.has(t.teacher.id)) seen.set(t.teacher.id, t.teacher);
+  }
+  return [...seen.values()].map(serializeTeacher);
+}
+
+type TrackWithExtras = SoundTrack & {
+  lyrics?: { languageCode: string }[];
+  teacher?: SoundTeacher | null;
+};
+
 export function serializeCollection(
   c: SoundCollection & {
-    tracks?: (SoundTrack & { lyrics?: { languageCode: string }[] })[];
+    tracks?: TrackWithExtras[];
     _count?: { tracks: number };
   },
   access: ContentAccess,
@@ -89,16 +122,18 @@ export function serializeCollection(
     isPremium: c.accessTier !== "FREE",
     accessTier: c.accessTier,
     isLocked: isCollectionLocked(c, access),
+    isActive: c.isActive,
     displayOrder: c.displayOrder,
     trackCount: c._count?.tracks ?? c.tracks?.length,
     tracks: c.tracks ? c.tracks.map((t) => serializeTrack(t, access, c)) : undefined,
+    teachers: c.tracks ? teachersOf(c.tracks) : undefined,
   };
 }
 
 export function serializeCategory(
   cat: SoundCategory & {
     collections?: (SoundCollection & {
-      tracks?: (SoundTrack & { lyrics?: { languageCode: string }[] })[];
+      tracks?: TrackWithExtras[];
       _count?: { tracks: number };
     })[];
     _count?: { collections: number };
@@ -109,6 +144,7 @@ export function serializeCategory(
     id: cat.id,
     slug: cat.slug,
     title: translate("SOUND_CATEGORY", cat.id, "title", cat.title),
+    isActive: cat.isActive,
     displayOrder: cat.displayOrder,
     collectionCount: cat._count?.collections,
     collections: cat.collections

@@ -55,12 +55,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.appbeyond.freelance.deep.feature.deepsession.DeepSessionIntroScreen
 import io.appbeyond.freelance.deep.feature.deepsession.model.DeepSession
 import io.appbeyond.freelance.deep.feature.deepsound.CollectionDetailScreen
+import io.appbeyond.freelance.deep.feature.deepsound.TeacherDetailScreen
 import io.appbeyond.freelance.deep.feature.deepsound.DeepSoundHomeScreen
 import io.appbeyond.freelance.deep.feature.deepsound.components.ListenNoticeAnnouncer
 import io.appbeyond.freelance.deep.feature.deepsound.components.MiniPlayerPill
 import io.appbeyond.freelance.deep.feature.deepsound.components.MiniPlayerPillHeight
 import io.appbeyond.freelance.deep.feature.deepsound.components.NowPlayingScreen
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundCollection
+import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTeacher
 import io.appbeyond.freelance.deep.feature.deepsound.player.MockSoundPlayer
 import io.appbeyond.freelance.deep.feature.deepsound.player.SoundPlaying
 import io.appbeyond.freelance.deep.feature.rewards.store.ListenReporting
@@ -138,6 +140,9 @@ sealed interface DeepRoute {
 
   /** A collection's tracks — pushed from Sounds' shelves or a Home list. */
   data class Collection(val collection: SoundCollection) : DeepRoute
+
+  /** One teacher's sessions in a collection — pushed from its teacher row. */
+  data class Teacher(val collection: SoundCollection, val teacher: SoundTeacher) : DeepRoute
 
   /** A titled list of collections — an Explore category on Home. */
   data class CollectionList(
@@ -533,6 +538,17 @@ fun MainShellCoordinator(
                       playlistStore = playlistStore,
                       onBack = { pop(tab) },
                       onOpenPaywall = { tier -> openPaywall(tab, PaywallSource.LockedSound(tier)) },
+                      onOpenTeacher = { collection, teacher -> push(tab, DeepRoute.Teacher(collection, teacher)) },
+                    )
+
+                    is DeepRoute.Teacher -> TeacherDetailScreen(
+                      collection = route.collection,
+                      teacher = route.teacher,
+                      library = soundLibrary,
+                      player = soundPlayer,
+                      playlistStore = playlistStore,
+                      onBack = { pop(tab) },
+                      onOpenPaywall = { tier -> openPaywall(tab, PaywallSource.LockedSound(tier)) },
                     )
 
                     is DeepRoute.Paywall -> PaywallScreen(
@@ -666,9 +682,9 @@ private data class StackEntry(val id: Long, val route: DeepRoute)
 
 /**
  * The tab stacks across an activity recreate. Each tab saves as one string of
- * `id route` lines. The routes that carry only an id round-trip; a collection
- * or a collection list carries its whole payload, so a stack is cut just below
- * the first of those — the member lands on the screen that pushed it.
+ * `id route` lines. The routes that carry only an id round-trip; a collection,
+ * a teacher or a collection list carries its whole payload, so a stack is cut
+ * just below the first of those — the member lands on the screen that pushed it.
  */
 private val TabStacksSaver: Saver<Map<DeepTab, SnapshotStateList<StackEntry>>, Any> = listSaver(
   save = { stacks ->
@@ -709,7 +725,7 @@ private fun DeepRoute.savedKey(): String? = when (this) {
   is DeepRoute.CompassionCause -> CAUSE_PREFIX + causeId
   is DeepRoute.SessionThreshold -> SESSION_PREFIX + session.id
   is DeepRoute.Paywall -> PAYWALL_PREFIX + PaywallSource.encode(source)
-  is DeepRoute.Collection, is DeepRoute.CollectionList -> null
+  is DeepRoute.Collection, is DeepRoute.CollectionList, is DeepRoute.Teacher -> null
 }
 
 private fun routeOf(key: String): DeepRoute? = when {

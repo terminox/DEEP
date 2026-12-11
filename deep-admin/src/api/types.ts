@@ -196,6 +196,15 @@ export type Track = Pending & {
   isActive: boolean
   displayOrder: number
   lyricsLanguages: string[]
+  teacherId: string | null
+}
+
+export type SoundTeacher = Pending & {
+  id: string
+  name: string
+  bio: string | null
+  imageUrl: string | null
+  trackCount: number
 }
 
 export type CollectionDetail = Pending & {

@@ -80,6 +80,13 @@ function diffFor(draft: ContentDraft, live: AnyRow | null): FieldDiff[] {
     .map(([field, after]) => ({ field, before: live ? (live[field] ?? null) : null, after }));
 }
 
+function withTeacherNames(fields: FieldDiff[], names: Map<string, string>): FieldDiff[] {
+  const name = (v: unknown) => (typeof v === "string" ? (names.get(v) ?? v) : v);
+  return fields.map((f) =>
+    f.field === "teacherId" ? { ...f, field: "teacher", before: name(f.before), after: name(f.after) } : f,
+  );
+}
+
 /** What the database will remove along with this row, so the admin sees it first. */
 async function cascadeFor(
   draft: ContentDraft,
@@ -155,6 +162,15 @@ export async function pendingChanges(db: Db = prisma): Promise<ChangeSummary[]> 
     ).map((u) => [u.id, u.displayName]),
   );
 
+  // A track's teacher is stored as an id; the review screen should say who.
+  const teacherNames = new Map<string, string>([
+    ...(await (db as typeof prisma).soundTeacher.findMany({ select: { id: true, name: true } }))
+      .map((t) => [t.id, t.name] as [string, string]),
+    ...drafts
+      .filter((d) => d.entity === "SOUND_TEACHER" && d.op !== "DELETE")
+      .map((d) => [d.entityId, d.label] as [string, string]),
+  ]);
+
   const summaries: ChangeSummary[] = [];
   for (const draft of drafts) {
     const spec = specFor(draft.entity);
@@ -189,7 +205,7 @@ export async function pendingChanges(db: Db = prisma): Promise<ChangeSummary[]> 
       parentLabel,
       stagedAt: draft.updatedAt.toISOString(),
       authorName: authors.get(draft.authorId) ?? "Unknown",
-      fields: diffFor(draft, live),
+      fields: withTeacherNames(diffFor(draft, live), teacherNames),
       cascade: await cascadeFor(draft, db),
     });
   }
@@ -209,6 +225,8 @@ export async function pendingChanges(db: Db = prisma): Promise<ChangeSummary[]> 
  * Publishing a track whose collection is still a staged create has to publish
  * the collection too, or the insert has nothing to hang off. Walks up the
  * parentKey chain and pulls in every ancestor that is itself a pending create.
+ * A record the draft only points at (a track's new teacher, `refsOf`) is pulled
+ * in the same way, for the same reason: the foreign key needs its row.
  */
 export function withRequiredAncestors(
   selected: Set<string>,
@@ -221,14 +239,30 @@ export function withRequiredAncestors(
   while (queue.length > 0) {
     const key = queue.pop()!;
     const draft = byKey.get(key);
-    if (!draft?.parentKey) continue;
-    const parent = byKey.get(draft.parentKey);
-    if (!parent || parent.op !== "CREATE" || resolved.has(draft.parentKey)) continue;
-    resolved.add(draft.parentKey);
-    added.push(draft.parentKey);
-    queue.push(draft.parentKey);
+    if (!draft) continue;
+    for (const needed of requiredKeys(draft)) {
+      const dependency = byKey.get(needed);
+      if (!dependency || dependency.op !== "CREATE" || resolved.has(needed)) continue;
+      resolved.add(needed);
+      added.push(needed);
+      queue.push(needed);
+    }
   }
   return { resolved, added };
+}
+
+/** The parent plus every record the draft's own patch points at. */
+function requiredKeys(draft: ContentDraft): string[] {
+  const refs = draft.op === "DELETE" ? [] : referencesOf(draft.entity, patchOf(draft));
+  return [...(draft.parentKey ? [draft.parentKey] : []), ...refs.map(refKey)];
+}
+
+function referencesOf(entity: DraftEntity, row: AnyRow): DraftRef[] {
+  return specFor(entity).refsOf?.(row) ?? [];
+}
+
+function patchOf(draft: ContentDraft): AnyRow {
+  return ((draft.patch as AnyRow | null) ?? {}) as AnyRow;
 }
 
 /**
@@ -327,6 +361,27 @@ export async function validate(
       }
     }
 
+    // Only what this draft itself sets: a reference already live was checked by
+    // the foreign key when it was written.
+    if (draft.op !== "DELETE") {
+      for (const ref of referencesOf(draft.entity, patchOf(draft))) {
+        const refSpec = specFor(ref.entity);
+        const refLive = await refSpec.delegate(db).findUnique({ where: { id: ref.entityId } });
+        const refDraft = byKey.get(refKey(ref));
+        if (!refLive && !resolved.has(refKey(ref))) {
+          blockers.push(
+            `${spec.noun} "${draft.label}" names a ${refSpec.noun.toLowerCase()} that no longer exists - pick another.`,
+          );
+        } else if (refDraft?.op === "DELETE" && resolved.has(refKey(ref))) {
+          // Deletes run before writes, so the write would point its foreign key
+          // at the row this same publish just removed.
+          blockers.push(
+            `${spec.noun} "${draft.label}" names ${refSpec.noun.toLowerCase()} "${refDraft.label}", which this publish deletes - pick another ${refSpec.noun.toLowerCase()} or leave the delete out.`,
+          );
+        }
+      }
+    }
+
     await validateEntity(draft, merged, chosen, index, blockers, warnings, db);
   }
 
@@ -380,6 +435,16 @@ async function validateEntity(
 
   if (draft.entity === "SOUND_TRACK" && draft.op !== "DELETE" && !merged.audioPath) {
     warnings.push(`Track "${draft.label}" has no audio file yet.`);
+  }
+
+  // Not a cascade (the tracks stay), so it is said here rather than as one.
+  if (draft.entity === "SOUND_TEACHER" && draft.op === "DELETE") {
+    const tracks = await p.soundTrack.count({ where: { teacherId: draft.entityId } });
+    if (tracks > 0) {
+      warnings.push(
+        `Teacher "${draft.label}" is on ${tracks} ${tracks === 1 ? "track" : "tracks"}; ${tracks === 1 ? "it stays" : "they stay"}, with no teacher.`,
+      );
+    }
   }
 
   if (draft.entity === "PLANT" && draft.op === "DELETE") {

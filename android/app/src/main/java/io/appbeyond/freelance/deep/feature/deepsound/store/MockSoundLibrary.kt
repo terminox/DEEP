@@ -2,6 +2,7 @@ package io.appbeyond.freelance.deep.feature.deepsound.store
 
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundCollection
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundShelf
+import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTeacher
 import io.appbeyond.freelance.deep.feature.deepsound.model.SoundTrack
 import io.appbeyond.freelance.deep.feature.deepsound.model.TrackKind
 import io.appbeyond.freelance.deep.feature.deepsound.model.TrackLyrics
@@ -46,9 +47,10 @@ class MockSoundLibrary(
  * Sample content for previews and for [io.appbeyond.freelance.deep.feature.playlist.store.PlaylistFixtures],
  * which saves a few of these tracks. No networking, no audio — just enough
  * shape to make the home, detail and playlist screens feel alive. Deliberately
- * smaller than `SoundLibrary.swift`'s bundled catalogue (three shelves rather
- * than five, a couple of collections each) — this only has to cover DEEP
- * Sound and Playlist's previews, not stand in for real content.
+ * smaller than `SoundLibrary.swift`'s bundled catalogue (four shelves rather
+ * than five, a couple of collections each, and one on DEEP Teacher for the
+ * teacher layer) — this only has to cover DEEP Sound and Playlist's previews,
+ * not stand in for real content.
  */
 object SoundLibraryFixtures {
 
@@ -141,9 +143,53 @@ object SoundLibraryFixtures {
     ),
   )
 
+  private val michael = SoundTeacher(
+    id = "teacher-michael",
+    name = "V. Michael",
+    bio = "A Buddhist monk who teaches meditation in plain English, for busy minds.",
+  )
+  private val nick = SoundTeacher(id = "teacher-nick", name = "V. Nick")
+
+  /** "DEEP Teacher" — guided sessions led by monks, so the teacher layer has something to show. */
+  val deepTeacher: List<SoundCollection> = listOf(
+    SoundCollection(
+      id = "col-teacher-1",
+      title = "Roots of Attention",
+      subtitle = "English sessions for a settling mind",
+      palette = "dawn",
+      imageUrl = "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=600&q=80",
+      categoryId = "deep-teacher",
+      tracks = listOf(
+        SoundTrack(
+          id = "trk-teacher-1-1",
+          title = "Arriving",
+          durationSeconds = 9 * 60 + 30,
+          kind = TrackKind.Guided,
+          teacherId = michael.id,
+        ),
+        SoundTrack(
+          id = "trk-teacher-1-2",
+          title = "Naming the Breath",
+          durationSeconds = 11 * 60 + 5,
+          kind = TrackKind.Guided,
+          teacherId = nick.id,
+        ),
+        SoundTrack(
+          id = "trk-teacher-1-3",
+          title = "Staying a While",
+          durationSeconds = 14 * 60 + 20,
+          kind = TrackKind.Guided,
+          teacherId = michael.id,
+        ),
+      ),
+      teachers = listOf(michael, nick),
+    ),
+  )
+
   val shelves: List<SoundShelf> = listOf(
     SoundShelf(id = "calm", title = "Calm", collections = calm),
     SoundShelf(id = "morning", title = "Morning", collections = morning),
     SoundShelf(id = "sleep", title = "Sleep", collections = sleep),
+    SoundShelf(id = "deep-teacher", title = "DEEP Teacher", collections = deepTeacher),
   )
 }

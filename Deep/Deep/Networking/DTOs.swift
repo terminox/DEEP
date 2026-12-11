@@ -148,6 +148,16 @@ struct TrackDTO: Decodable {
   let isLocked: Bool?
   let displayOrder: Int
   let lyricsLanguages: [String]?
+  /// An id into the collection's `teachers`. Optional so an older server,
+  /// which never sends it, still decodes.
+  let teacherId: String?
+}
+
+struct TeacherDTO: Decodable {
+  let id: String
+  let name: String
+  let bio: String?
+  let imageUrl: String?
 }
 
 struct CollectionDTO: Decodable {
@@ -165,6 +175,9 @@ struct CollectionDTO: Decodable {
   let displayOrder: Int
   let trackCount: Int?
   let tracks: [TrackDTO]?
+  /// The teachers of the visible tracks, by first appearance. Optional, as on
+  /// `TrackDTO.teacherId`.
+  let teachers: [TeacherDTO]?
 }
 
 struct CategoryDTO: Decodable {

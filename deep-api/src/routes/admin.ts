@@ -12,6 +12,7 @@ import type {
   SoundCategory,
   SoundCollection,
   SoundTrack,
+  SoundTeacher,
   TrackLyrics,
   PauseConfig,
   PauseSlot,
@@ -35,12 +36,14 @@ import {
   serializeCategory,
   serializeCollection,
   serializeTrack,
+  serializeTeacher,
   serializeLyrics,
 } from "../lib/serialize.js";
 import {
   categoryBody,
   collectionBody,
   trackBody,
+  teacherBody,
   pauseConfigBody,
   pauseSlotBody,
   welcomeMessageBody,
@@ -422,6 +425,52 @@ export async function adminRoutes(app: FastifyInstance) {
   app.post("/admin/collections/reorder", adminOnly, async (req) => {
     const { ids } = reorderBody.parse(req.body);
     await stageReorder("SOUND_COLLECTION", ids, actor(req));
+    return { ok: true };
+  });
+
+  // ---- Teachers ----
+  // Shared across collections, so they are managed on their own page and picked
+  // per track. trackCount is over the tracks as they will stand after publish
+  // (staged deletes excluded), so it says what a delete would leave without one.
+  app.get("/admin/teachers", adminOnly, async () => {
+    const [teachers, tracks] = await Promise.all([
+      prisma.soundTeacher.findMany(),
+      prisma.soundTrack.findMany(),
+    ]);
+    const resolvedTracks = (await resolveMany<SoundTrack>("SOUND_TRACK", tracks, { sort: false }))
+      .filter((t) => t.pending?.op !== "DELETE");
+    const resolved = await resolveMany<SoundTeacher>("SOUND_TEACHER", teachers, { sort: false });
+    return {
+      teachers: resolved
+        .sort((a, b) => a.row.name.localeCompare(b.row.name))
+        .map((t) =>
+          withPending(
+            {
+              ...serializeTeacher(t.row),
+              trackCount: resolvedTracks.filter((r) => r.row.teacherId === t.row.id).length,
+            },
+            t.pending,
+          ),
+        ),
+    };
+  });
+
+  app.post("/admin/teachers", adminOnly, async (req) => {
+    const body = teacherBody.parse(req.body);
+    const staged = await stageCreate<SoundTeacher>("SOUND_TEACHER", body, actor(req));
+    return { teacher: withPending(serializeTeacher(staged.row), staged.pending) };
+  });
+
+  app.patch("/admin/teachers/:id", adminOnly, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const body = teacherBody.partial().parse(req.body);
+    const staged = await stageUpdate<SoundTeacher>("SOUND_TEACHER", id, body, actor(req));
+    return { teacher: withPending(serializeTeacher(staged.row), staged.pending) };
+  });
+
+  app.delete("/admin/teachers/:id", adminOnly, async (req) => {
+    const { id } = idParam.parse(req.params);
+    await stageDelete("SOUND_TEACHER", id, actor(req));
     return { ok: true };
   });
 

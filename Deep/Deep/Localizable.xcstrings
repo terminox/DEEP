@@ -450,8 +450,30 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld tracks, %2$@"
+            "state" : "translated",
+            "value" : "%#@tracks@, %2$@"
+          },
+          "substitutions" : {
+            "tracks" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg track"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg tracks"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -682,6 +704,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แอฟริกา"
+          }
+        }
+      }
+    },
+    "All sessions" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุกเซสชัน"
           }
         }
       }
@@ -1422,6 +1454,16 @@
         }
       }
     },
+    "Shows this teacher's sessions" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงเซสชันของผู้สอนท่านนี้"
+          }
+        }
+      }
+    },
     "Steady" : {
       "comment" : "Mood tone.",
       "localizations" : {
@@ -1450,6 +1492,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เสียงและต้นไม้สำหรับ Supporter"
+          }
+        }
+      }
+    },
+    "Teachers" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้สอน"
           }
         }
       }

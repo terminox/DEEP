@@ -262,15 +262,38 @@ model SoundTrack {
   isPremium       Boolean    @default(false)
   // See SoundCategory.isActive.
   isActive        Boolean    @default(true)
+  // Optional: most collections have no teacher layer at all.
+  teacherId       String?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
   collection    SoundCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  teacher       SoundTeacher?   @relation(fields: [teacherId], references: [id], onDelete: SetNull)
   lyrics        TrackLyrics[]
   playlistItems PlaylistItem[]
 
   @@index([collectionId])
+  @@index([teacherId])
   @@map("sound_tracks")
+}
+
+// The voice behind a track: the monk or guide a listener can follow inside a
+// collection (DEEP Teacher's "English Sessions" -> V. Michael -> his sessions).
+// Shared across collections, so one teacher who teaches in two languages is one
+// row. Deliberately no isActive or displayOrder: a teacher is only ever seen
+// through visible tracks, and each collection lists its teachers in the order
+// their first track appears (see serializeCollection).
+model SoundTeacher {
+  id        String   @id @default(uuid())
+  name      String
+  bio       String?
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tracks SoundTrack[]
+
+  @@map("sound_teachers")
 }
 
 model TrackLyrics {
@@ -710,6 +733,7 @@ enum DraftEntity {
   SOUND_COLLECTION
   SOUND_TRACK
   TRACK_LYRICS
+  SOUND_TEACHER
   PLANT
   PLANT_STAGE
   PAUSE_CONFIG

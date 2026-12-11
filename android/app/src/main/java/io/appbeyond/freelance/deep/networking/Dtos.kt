@@ -80,6 +80,19 @@ data class CollectionDto(
   val displayOrder: Int = 0,
   val trackCount: Int? = null,
   val tracks: List<TrackDto>? = null,
+  val teachers: List<TeacherDto> = emptyList(),
+)
+
+/**
+ * A teacher as `serializeTeacher` writes it, riding a collection that carries
+ * its tracks. Absent on a server that predates teachers, which reads as none.
+ */
+@Serializable
+data class TeacherDto(
+  val id: String,
+  val name: String,
+  val bio: String? = null,
+  val imageUrl: String? = null,
 )
 
 /**
@@ -108,6 +121,7 @@ data class TrackDto(
   val isLocked: Boolean = false,
   val displayOrder: Int = 0,
   val lyricsLanguages: List<String> = emptyList(),
+  val teacherId: String? = null,
 )
 
 /**

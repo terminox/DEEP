@@ -6,6 +6,7 @@ import {
   deleteTrack,
   getCollection,
   listCategories,
+  listTeachers,
   reorderTracks,
   updateCollection,
   uploadMedia,
@@ -41,6 +42,12 @@ function CollectionDetailPage() {
   const categories = useQuery({
     queryKey: ['categories'],
     queryFn: () => listCategories(),
+  })
+
+  // Fetched once here and handed to every TrackCard, not per card.
+  const teachers = useQuery({
+    queryKey: ['teachers'],
+    queryFn: () => listTeachers(),
   })
 
   const [title, setTitle] = useState('')
@@ -335,6 +342,7 @@ function CollectionDetailPage() {
                 <TrackCard
                   key={track.id}
                   track={track}
+                  teachers={teachers.data ?? []}
                   index={i}
                   count={data.tracks.length}
                   onMove={(dir) => handleMove(data.tracks, i, dir)}
