@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Coordinator view for the DEEP Sound flow — the business-specific composition
-/// root. It owns navigation (home → collection detail, home → DEEP Session
+/// root. It owns navigation (home → collection detail → teacher, home → DEEP Session
 /// threshold, a locked sound → the DEEP Premium invitation), and nothing else.
 /// The mini player lives in the tab bar's bottom accessory, owned by the app
 /// shell (`MainTabController`), not by this tab.
@@ -29,6 +29,9 @@ struct DeepSoundCoordinatorView: View {
         .navigationDestination(for: SoundCollection.self) { collection in
           CollectionDetailView(collection: collection, bottomInset: .rhythm)
         }
+        .navigationDestination(for: TeacherPage.self) { page in
+          TeacherDetailView(page: page, bottomInset: .rhythm)
+        }
         .navigationDestination(for: DeepSession.self) { session in
           DeepSessionIntroView(session: session)
         }
@@ -40,6 +43,7 @@ struct DeepSoundCoordinatorView: View {
         }
     }
     .environment(\.openCollection, { collection in path.append(collection) })
+    .environment(\.openTeacher, { page in path.append(page) })
     .environment(\.openPaywall, { source in path.append(source) })
     .environment(\.openDeepSession, { session in path.append(session) })
     // Leaf play buttons drive the same shared player that feeds the shell's
@@ -62,6 +66,16 @@ extension EnvironmentValues {
   /// coordinator's single `NavigationPath`. The default is a no-op fallback that
   /// keeps previews hermetic.
   @Entry var openCollection: (SoundCollection) -> Void = { _ in }
+
+  /// Pushes one teacher's page inside a collection, the same way.
+  @Entry var openTeacher: (TeacherPage) -> Void = { _ in }
+}
+
+/// A route to one teacher's page: the teacher, and the collection whose tracks
+/// by them it lists.
+struct TeacherPage: Hashable {
+  let collection: SoundCollection
+  let teacher: SoundTeacher
 }
 
 #if DEBUG

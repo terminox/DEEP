@@ -184,6 +184,18 @@ enum SoundLibrary {
   ]
 
   /// "DEEP Teacher" — a steady voice to practice alongside.
+  /// The DEEP Teacher fixtures' teachers: one with a portrait and a bio, one
+  /// with neither, so previews show both the photo and the initial.
+  enum Teacher {
+    static let michael = SoundTeacher(
+      id: "fixture-teacher-michael",
+      name: "V. Michael",
+      bio: "A Buddhist monk who teaches meditation in plain English, for busy minds.",
+      imageURL: URL(string: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=600&q=80")
+    )
+    static let nick = SoundTeacher(id: "fixture-teacher-nick", name: "V. Nick")
+  }
+
   static let deepTeacher: [SoundCollection] = [
     SoundCollection(
       title: "Roots of Attention",
@@ -191,11 +203,17 @@ enum SoundLibrary {
       palette: .aurora,
       imageURL: URL(string: "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?w=600&q=80"),
       tracks: [
-        SoundTrack(title: "Arriving", duration: 5 * 60 + 20),
-        SoundTrack(title: "Softening the Shoulders", duration: 6 * 60 + 48),
-        SoundTrack(title: "Naming the Breath", duration: 7 * 60 + 16),
-        SoundTrack(title: "Staying a While", duration: 8 * 60 + 4)
-      ]
+        SoundTrack(title: "Arriving", duration: 5 * 60 + 20, teacherId: Teacher.michael.id),
+        SoundTrack(title: "Softening the Shoulders", duration: 6 * 60 + 48, teacherId: Teacher.nick.id),
+        SoundTrack(
+          title: "Naming the Breath",
+          duration: 7 * 60 + 16,
+          accessTier: .premium,
+          teacherId: Teacher.nick.id
+        ),
+        SoundTrack(title: "Staying a While", duration: 8 * 60 + 4, teacherId: Teacher.michael.id)
+      ],
+      teachers: [Teacher.michael, Teacher.nick]
     ),
     SoundCollection(
       title: "Letting Go",
@@ -203,10 +221,11 @@ enum SoundLibrary {
       palette: .dusk,
       imageURL: URL(string: "https://images.unsplash.com/photo-1476673160081-cf065607f449?w=600&q=80"),
       tracks: [
-        SoundTrack(title: "Setting Down the Day", duration: 6 * 60 + 30),
-        SoundTrack(title: "Unclenching", duration: 5 * 60 + 52),
-        SoundTrack(title: "The Long Exhale", duration: 7 * 60 + 38)
-      ]
+        SoundTrack(title: "Setting Down the Day", duration: 6 * 60 + 30, teacherId: Teacher.michael.id),
+        SoundTrack(title: "Unclenching", duration: 5 * 60 + 52, teacherId: Teacher.michael.id),
+        SoundTrack(title: "The Long Exhale", duration: 7 * 60 + 38, teacherId: Teacher.michael.id)
+      ],
+      teachers: [Teacher.michael]
     ),
     SoundCollection(
       title: "Body & Breath",

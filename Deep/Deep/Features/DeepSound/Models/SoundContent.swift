@@ -28,6 +28,10 @@ struct SoundTrack: Identifiable, Hashable, Codable {
   /// Optional on purpose: it is read with `decodeIfPresent`, so playlists
   /// cached without it still decode.
   var isLocked: Bool? = nil
+  /// The teacher who leads it, an id into its collection's `teachers`. `nil`
+  /// for a sound with no teacher, from an older server, or cached before the
+  /// field existed.
+  var teacherId: String? = nil
 
   init(
     id: String = UUID().uuidString,
@@ -36,7 +40,8 @@ struct SoundTrack: Identifiable, Hashable, Codable {
     kind: Kind = .instrumental,
     audioURL: URL? = nil,
     accessTier: AccessTier = .free,
-    isLocked: Bool? = nil
+    isLocked: Bool? = nil,
+    teacherId: String? = nil
   ) {
     self.id = id
     self.title = title
@@ -45,10 +50,11 @@ struct SoundTrack: Identifiable, Hashable, Codable {
     self.audioURL = audioURL
     self.accessTier = accessTier
     self.isLocked = isLocked
+    self.teacherId = teacherId
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, title, duration, kind, audioURL, accessTier, isLocked
+    case id, title, duration, kind, audioURL, accessTier, isLocked, teacherId
   }
 
   /// Read by hand so a playlist cached by an earlier build — which wrote
@@ -63,7 +69,19 @@ struct SoundTrack: Identifiable, Hashable, Codable {
     accessTier = try container.decodeIfPresent(AccessTier.self, forKey: .accessTier)
       ?? AccessTier(wire: nil, isPremium: try decoder.legacyIsPremium())
     isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked)
+    teacherId = try container.decodeIfPresent(String.self, forKey: .teacherId)
   }
+}
+
+/// Someone who leads sounds in a collection — a monk guiding a DEEP Teacher
+/// session. A collection lists the teachers of the sounds it shows.
+struct SoundTeacher: Identifiable, Hashable, Codable {
+  let id: String
+  let name: String
+  /// A few words about them. `nil` when none was written.
+  var bio: String? = nil
+  /// Their portrait. `nil` draws the palette and their initial instead.
+  var imageURL: URL? = nil
 }
 
 /// A track together with the collection it came from.
@@ -79,7 +97,6 @@ struct SoundQueueEntry: Hashable {
 }
 
 /// A collection of tracks — DEEP Sound's equivalent of an album.
-/// There is no surfaced creator; a collection stands on its own.
 struct SoundCollection: Identifiable, Hashable, Codable {
   let id: String
   let title: String
@@ -97,6 +114,10 @@ struct SoundCollection: Identifiable, Hashable, Codable {
   /// said. Optional for the same cache-compatibility reason as the track's.
   var isLocked: Bool? = nil
   let tracks: [SoundTrack]
+  /// The teachers of its tracks, in the order they first appear. Empty for a
+  /// collection with no teachers, from an older server, or cached before the
+  /// field existed — and then no teacher layer shows.
+  var teachers: [SoundTeacher] = []
 
   init(
     id: String = UUID().uuidString,
@@ -107,7 +128,8 @@ struct SoundCollection: Identifiable, Hashable, Codable {
     categoryId: String = "",
     accessTier: AccessTier = .free,
     isLocked: Bool? = nil,
-    tracks: [SoundTrack]
+    tracks: [SoundTrack],
+    teachers: [SoundTeacher] = []
   ) {
     self.id = id
     self.title = title
@@ -118,10 +140,11 @@ struct SoundCollection: Identifiable, Hashable, Codable {
     self.accessTier = accessTier
     self.isLocked = isLocked
     self.tracks = tracks
+    self.teachers = teachers
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, title, subtitle, palette, imageURL, categoryId, accessTier, isLocked, tracks
+    case id, title, subtitle, palette, imageURL, categoryId, accessTier, isLocked, tracks, teachers
   }
 
   /// Read by hand for the same reason as `SoundTrack`'s: a cached blob from an
@@ -138,10 +161,22 @@ struct SoundCollection: Identifiable, Hashable, Codable {
       ?? AccessTier(wire: nil, isPremium: try decoder.legacyIsPremium())
     isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked)
     tracks = try container.decode([SoundTrack].self, forKey: .tracks)
+    teachers = try container.decodeIfPresent([SoundTeacher].self, forKey: .teachers) ?? []
   }
 
   var trackCount: Int { tracks.count }
   var totalDuration: TimeInterval { tracks.reduce(0) { $0 + $1.duration } }
+
+  /// The teacher who leads a track here, if the collection names one.
+  func teacher(for track: SoundTrack) -> SoundTeacher? {
+    guard let id = track.teacherId else { return nil }
+    return teachers.first { $0.id == id }
+  }
+
+  /// One teacher's tracks in this collection, in collection order.
+  func tracks(by teacher: SoundTeacher) -> [SoundTrack] {
+    tracks.filter { $0.teacherId == teacher.id }
+  }
 }
 
 extension TimeInterval {

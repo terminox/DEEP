@@ -164,7 +164,17 @@ final class APISoundContentRepository: SoundContentRepository {
       categoryId: dto.categoryId,
       accessTier: AccessTier(wire: dto.accessTier, isPremium: dto.isPremium),
       isLocked: dto.isLocked,
-      tracks: (dto.tracks ?? []).map(Self.track(from:))
+      tracks: (dto.tracks ?? []).map(Self.track(from:)),
+      teachers: (dto.teachers ?? []).map(Self.teacher(from:))
+    )
+  }
+
+  static func teacher(from dto: TeacherDTO) -> SoundTeacher {
+    SoundTeacher(
+      id: dto.id,
+      name: dto.name,
+      bio: dto.bio,
+      imageURL: dto.imageUrl.flatMap(URL.init(string:))
     )
   }
 
@@ -176,7 +186,8 @@ final class APISoundContentRepository: SoundContentRepository {
       kind: dto.kind == "GUIDED" ? .guided : .instrumental,
       audioURL: dto.audioUrl.flatMap(URL.init(string:)),
       accessTier: AccessTier(wire: dto.accessTier, isPremium: dto.isPremium),
-      isLocked: dto.isLocked
+      isLocked: dto.isLocked,
+      teacherId: dto.teacherId
     )
   }
 }
