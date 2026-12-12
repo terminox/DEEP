@@ -12,7 +12,9 @@ import io.appbeyond.freelance.deep.feature.premium.model.ServerEntitlement
 import io.appbeyond.freelance.deep.networking.AuthResponseDto
 import io.appbeyond.freelance.deep.networking.AuthService
 import io.appbeyond.freelance.deep.networking.DeepApiException
+import io.appbeyond.freelance.deep.networking.ForgotPasswordRequestDto
 import io.appbeyond.freelance.deep.networking.LogInRequestDto
+import io.appbeyond.freelance.deep.networking.ResetPasswordRequestDto
 import io.appbeyond.freelance.deep.networking.SignUpRequestDto
 import io.appbeyond.freelance.deep.networking.apiCall
 import io.appbeyond.freelance.deep.networking.toAccount
@@ -139,6 +141,13 @@ class ApiAccountStore(
 
   override suspend fun logIn(email: String, password: String): Account =
     adopt(apiCall { auth.logIn(LogInRequestDto(email = email, password = password)) })
+
+  override suspend fun requestPasswordReset(email: String) {
+    apiCall { auth.forgotPassword(ForgotPasswordRequestDto(email = email)) }
+  }
+
+  override suspend fun resetPassword(email: String, code: String, newPassword: String): Account =
+    adopt(apiCall { auth.resetPassword(ResetPasswordRequestDto(email = email, code = code, password = newPassword)) })
 
   override suspend fun logOut() {
     runCatching { apiCall { auth.logOut() } }

@@ -28,6 +28,18 @@ final class MockAccountStore: AccountStore {
     account = Account(displayName: "Alex", email: email, method: .email, appleUserID: nil)
   }
 
+  /// Flip on in a preview to exercise the wrong-code path.
+  var resetCodeShouldFail = false
+
+  func requestPasswordReset(email: String) async throws {}
+
+  func resetPassword(email: String, code: String, newPassword: String) async throws {
+    if resetCodeShouldFail {
+      throw APIError.http(status: 400, code: "invalid_reset_code", message: "That code is incorrect or has expired")
+    }
+    account = Account(displayName: "Alex", email: email, method: .email, appleUserID: nil)
+  }
+
   func logOut() async {
     account = nil
   }

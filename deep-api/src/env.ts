@@ -69,6 +69,18 @@ const schema = z.object({
   // Where a Growth Passport's QR code points: the web verify page, which takes
   // the display code as its last path segment.
   PASSPORT_VERIFY_BASE_URL: z.string().url().default("https://deeppeace.space/verify"),
+  // Forgot-password email (Resend). Unset → POST /auth/password/forgot answers
+  // 503 not_configured, unless MAIL_LOG_ONLY routes mail to the server log.
+  RESEND_API_KEY: z.string().min(1).optional(),
+  // The From header of every email DEEP sends. Its domain must be verified in
+  // Resend.
+  MAIL_FROM: z.string().min(1).default("DEEP <hello@deeppeace.space>"),
+  // Dev-only: write outgoing email (reset codes included) to the server log
+  // instead of sending it. Must stay false anywhere real.
+  MAIL_LOG_ONLY: z
+    .string()
+    .optional()
+    .transform((v) => v === "true" || v === "1"),
 });
 
 export const env = schema.parse(process.env);

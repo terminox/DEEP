@@ -602,6 +602,16 @@
         }
       }
     },
+    "6-digit code" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัส 6 หลัก"
+          }
+        }
+      }
+    },
     "^[%lld heart](inflect: true) sent to ^[%lld cause](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -644,6 +654,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ตราประทับ %lld ดวงในพาสปอร์ตเล่มนี้"
+          }
+        }
+      }
+    },
+    "A new code is on its way." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสใหม่กำลังส่งไปหาคุณ"
           }
         }
       }
@@ -866,6 +886,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ตรวจสอบพาสปอร์ตนี้ได้ที่ %@"
+          }
+        }
+      }
+    },
+    "Check your email" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบอีเมลของคุณ"
           }
         }
       }
@@ -1158,6 +1188,16 @@
         }
       }
     },
+    "Enter your email and we'll send you a code to reset your password." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใส่อีเมลของคุณ แล้วเราจะส่งรหัสสำหรับตั้งรหัสผ่านใหม่ไปให้"
+          }
+        }
+      }
+    },
     "Europe" : {
       "localizations" : {
         "th" : {
@@ -1288,6 +1328,26 @@
         }
       }
     },
+    "Forgot password" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลืมรหัสผ่าน"
+          }
+        }
+      }
+    },
+    "Forgot password?" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลืมรหัสผ่าน?"
+          }
+        }
+      }
+    },
     "Forms of your %@" : {
       "localizations" : {
         "th" : {
@@ -1359,6 +1419,16 @@
         }
       }
     },
+    "If an account uses %@, a 6-digit code is on its way. Enter it below with a new password." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากมีบัญชีที่ใช้ %@ รหัส 6 หลักกำลังส่งไปถึงคุณ ใส่รหัสด้านล่างพร้อมรหัสผ่านใหม่"
+          }
+        }
+      }
+    },
     "It's part of DEEP Supporter and DEEP Premium." : {
       "localizations" : {
         "th" : {
@@ -1413,6 +1483,16 @@
         }
       }
     },
+    "New password" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสผ่านใหม่"
+          }
+        }
+      }
+    },
     "Next month" : {
       "localizations" : {
         "th" : {
@@ -1444,12 +1524,62 @@
         }
       }
     },
+    "Please wait a moment before trying again." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โปรดรอสักครู่ก่อนลองอีกครั้ง"
+          }
+        }
+      }
+    },
     "Previous month" : {
       "localizations" : {
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "เดือนก่อนหน้า"
+          }
+        }
+      }
+    },
+    "Resend code" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งรหัสอีกครั้ง"
+          }
+        }
+      }
+    },
+    "Resend code in %lld s" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งรหัสอีกครั้งได้ใน %lld วินาที"
+          }
+        }
+      }
+    },
+    "Reset password" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งรหัสผ่านใหม่"
+          }
+        }
+      }
+    },
+    "Send code" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งรหัส"
           }
         }
       }
@@ -1496,12 +1626,32 @@
         }
       }
     },
+    "Take a deep breath.\nWe're sending your code." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หายใจเข้าลึก ๆ\nเรากำลังส่งรหัสให้คุณ"
+          }
+        }
+      }
+    },
     "Teachers" : {
       "localizations" : {
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ผู้สอน"
+          }
+        }
+      }
+    },
+    "That code is incorrect or has expired." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสไม่ถูกต้องหรือหมดอายุแล้ว"
           }
         }
       }
@@ -1616,6 +1766,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "วันนี้ วันนี้เป็นอย่างไรบ้าง เลือกสีให้วันนี้ และเขียนสักสองสามคำถ้าอยากเขียน"
+          }
+        }
+      }
+    },
+    "We can't send email just now. Please try again later." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เรายังส่งอีเมลไม่ได้ในตอนนี้ โปรดลองอีกครั้งภายหลัง"
           }
         }
       }

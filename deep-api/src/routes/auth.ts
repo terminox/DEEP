@@ -8,6 +8,17 @@ import { requireAuth } from "../auth/middleware.js";
 import { serializeUser } from "../lib/serialize.js";
 import { requestEntitlement } from "../lib/entitlement.js";
 import { isRejectedText } from "../lib/contentFilter.js";
+import { Cooldown } from "../lib/rateLimit.js";
+import { mailer, type MailSending } from "../lib/mailer.js";
+import { passwordResetEmail } from "../lib/resetEmail.js";
+import { currentLanguage } from "../lib/requestLanguage.js";
+import {
+  RESET_CODE_MAX_ATTEMPTS,
+  RESET_CODE_TTL_MS,
+  generateResetCode,
+  hashResetCode,
+  resetCodeMatches,
+} from "../auth/passwordReset.js";
 
 const signupSchema = z.object({
   email: z.string().email(),
@@ -23,6 +34,30 @@ const loginSchema = z.object({
 });
 
 const refreshSchema = z.object({ refreshToken: z.string().min(1) });
+
+const forgotSchema = z.object({ email: z.string().email() });
+
+const resetSchema = z.object({
+  email: z.string().email(),
+  code: z.string().trim().regex(/^\d{6}$/),
+  password: z.string().min(8),
+});
+
+// One code email per address a minute, so the inbox can't be flooded and a
+// code can't be re-rolled faster than its five guesses are spent. The per-IP
+// window is looser: it only slows a sweep across many addresses.
+export const forgotEmailCooldown = new Cooldown(60_000);
+export const forgotIpCooldown = new Cooldown(5_000);
+
+// Every reason a reset can't go ahead answers the same, so the response never
+// says whether the address has an account.
+const invalidResetCode = () =>
+  ApiError.badRequest("That code is incorrect or has expired", "invalid_reset_code");
+
+function requireMailer(): MailSending {
+  if (!mailer) throw new ApiError(503, "not_configured", "Email is not configured");
+  return mailer;
+}
 
 function device(req: FastifyRequest) {
   return { userAgent: req.headers["user-agent"], ip: req.ip };
@@ -74,6 +109,89 @@ export async function authRoutes(app: FastifyInstance) {
   app.post("/auth/refresh", async (req) => {
     const body = refreshSchema.parse(req.body);
     return rotateSession(body.refreshToken, device(req));
+  });
+
+  // Always answers ok for a well-formed address, account or not.
+  app.post("/auth/password/forgot", async (req) => {
+    const body = forgotSchema.parse(req.body);
+    const sender = requireMailer();
+    const email = body.email.toLowerCase();
+    forgotIpCooldown.hit(req.ip);
+    forgotEmailCooldown.hit(email);
+
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) return { ok: true };
+
+    const code = generateResetCode();
+    await prisma.$transaction([
+      prisma.passwordResetCode.deleteMany({ where: { userId: user.id, consumedAt: null } }),
+      prisma.passwordResetCode.create({
+        data: {
+          userId: user.id,
+          codeHash: hashResetCode(user.id, code),
+          expiresAt: new Date(Date.now() + RESET_CODE_TTL_MS),
+        },
+      }),
+    ]);
+    try {
+      await sender.send(passwordResetEmail(user.email, user.displayName, code, currentLanguage()));
+    } catch (e) {
+      req.log.error({ err: e }, "password reset email failed");
+      throw new ApiError(502, "mail_failed", "We couldn't send the email");
+    }
+    return { ok: true };
+  });
+
+  // Sets the new password, ends every session the account had, and signs in.
+  app.post("/auth/password/reset", async (req) => {
+    const body = resetSchema.parse(req.body);
+    const user = await prisma.user.findUnique({ where: { email: body.email.toLowerCase() } });
+    if (!user) throw invalidResetCode();
+
+    const pending = await prisma.passwordResetCode.findFirst({
+      where: { userId: user.id, consumedAt: null },
+      orderBy: { createdAt: "desc" },
+    });
+    if (
+      !pending ||
+      pending.expiresAt.getTime() < Date.now() ||
+      pending.attempts >= RESET_CODE_MAX_ATTEMPTS
+    ) {
+      throw invalidResetCode();
+    }
+    if (!resetCodeMatches(user.id, body.code, pending.codeHash)) {
+      await prisma.passwordResetCode.update({
+        where: { id: pending.id },
+        data: { attempts: { increment: 1 } },
+      });
+      throw invalidResetCode();
+    }
+
+    const now = new Date();
+    const passwordHash = await hashPassword(body.password);
+    // The consume is conditional, so two requests racing with the same code
+    // can't both reset.
+    const consumed = await prisma.$transaction(async (tx) => {
+      const { count } = await tx.passwordResetCode.updateMany({
+        where: { id: pending.id, consumedAt: null },
+        data: { consumedAt: now },
+      });
+      if (count === 0) return false;
+      await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
+      await tx.authSession.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      return true;
+    });
+    if (!consumed) throw invalidResetCode();
+
+    const tokens = await createSession(user.id, user.role, device(req));
+    return {
+      user: serializeUser(user),
+      entitlement: await requestEntitlement(req, user.id),
+      ...tokens,
+    };
   });
 
   app.post("/auth/logout", { preHandler: requireAuth }, async (req) => {

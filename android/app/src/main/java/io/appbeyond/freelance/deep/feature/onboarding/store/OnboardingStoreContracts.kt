@@ -35,6 +35,15 @@ interface AccountStore {
   /** `POST /auth/login`; saves tokens; caches + publishes the account. */
   suspend fun logIn(email: String, password: String): Account
 
+  /** `POST /auth/password/forgot`; the server answers ok whether or not the account exists. */
+  suspend fun requestPasswordReset(email: String)
+
+  /**
+   * `POST /auth/password/reset` with the emailed code; same response as log-in, so it
+   * saves tokens and caches + publishes the account, signing the member in.
+   */
+  suspend fun resetPassword(email: String, code: String, newPassword: String): Account
+
   /** `POST /auth/logout` (errors ignored), then clears tokens + cache; account → null. Never throws. */
   suspend fun logOut()
 

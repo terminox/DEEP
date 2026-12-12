@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Returning-user log-in, reachable from the welcome screen. On success it pulls
-/// the user's onboarding profile from the backend and hydrates the local store;
-/// if their onboarding is already complete, `AppRootView`'s gate opens straight
-/// into the app, otherwise the flow resumes at the first question.
+/// Returning-user log-in, reachable from the welcome screen. On success
+/// `SignInResume` takes the member on: into the app, or back to the first
+/// question if their onboarding is unfinished. "Forgot password?" leads to the
+/// emailed-code reset.
 struct LogInView: View {
   @Environment(\.accountStore) private var accountStore
   @Environment(\.onboardingStore) private var onboardingStore
@@ -47,6 +47,20 @@ struct LogInView: View {
             )
           }
 
+          Button {
+            advance(.forgotPassword(email: email))
+          } label: {
+            Text("Forgot password?")
+              .underline()
+              .font(DeepType.caption)
+              .foregroundStyle(.deepPlum)
+              .frame(minHeight: 44)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .frame(maxWidth: .infinity, alignment: .trailing)
+          .padding(.vertical, -10)
+
           if let errorMessage {
             Text(errorMessage)
               .font(DeepType.caption)
@@ -82,33 +96,21 @@ struct LogInView: View {
     Task {
       // The breathing beat stays up at least this long, however fast the
       // network answers — a flash of it reads as a glitch, not a breath.
-      async let floor: Void? = try? Task.sleep(for: .breatheFloor)
+      let floor = Task { try? await Task.sleep(for: .breatheFloor) }
       do {
         try await accountStore.logIn(email: email, password: password)
-        // Reflect the server's onboarding state locally so the gate is accurate.
-        let profile = try? await onboardingRemote.fetchProfile()
-        // Awaited before hydrating: opening the gate would cut the beat short.
-        _ = await floor
-        if let profile {
-          onboardingStore.hydrate(
-            quizAnswers: profile.quizAnswers,
-            mindTree: profile.mindTree,
-            completed: profile.completed
-          )
-          if !profile.completed {
-            advance(.quiz(index: 0))
-          }
-          // When complete, AppRootView's gate opens automatically.
-        } else {
-          // Couldn't read onboarding — send them through it to be safe.
-          advance(.quiz(index: 0))
-        }
+        // Waits out the beat before the gate can open and cut it short.
+        await resume { await floor.value }
       } catch {
-        _ = await floor
+        await floor.value
         withAnimation(.exhale) { errorMessage = message(for: error) }
       }
       isSubmitting = false
     }
+  }
+
+  private var resume: SignInResume {
+    SignInResume(onboardingStore: onboardingStore, onboardingRemote: onboardingRemote, advance: advance)
   }
 
   private func message(for error: Error) -> String {

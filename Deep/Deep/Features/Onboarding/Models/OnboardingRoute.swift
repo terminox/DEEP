@@ -20,6 +20,12 @@ enum OnboardingRoute: Hashable {
   case signUp
   /// Log in — returning users, reached from the welcome screen.
   case logIn
+  /// Ask for a password reset code, reached from log in. `email` prefills the
+  /// field with whatever the member had typed there.
+  case forgotPassword(email: String)
+  /// Enter the emailed code and a new password. Success signs in and resumes
+  /// exactly like log in.
+  case resetPassword(email: String)
   /// The DEEP Premium invitation, offered once the account exists and there is
   /// something to attach a membership to. Off unless the server's remote
   /// config turns it on (`OnboardingConfig.showsPaywall`); skippable when
@@ -31,6 +37,15 @@ enum OnboardingRoute: Hashable {
 }
 
 extension OnboardingRoute {
+  /// The screens a returning member signs in from. Whatever follows them
+  /// replaces the whole stack, so going back never lands on a spent form.
+  var signsIn: Bool {
+    switch self {
+    case .logIn, .resetPassword: true
+    default: false
+    }
+  }
+
   /// Where a leaf screen's requested route actually leads. Screens ask for the
   /// next step in the full flow; the coordinator skips the steps that don't
   /// apply right now.

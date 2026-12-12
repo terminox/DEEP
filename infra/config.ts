@@ -50,13 +50,18 @@ export const config = {
     cfg.get("revenuecatSupporterEntitlementId") ?? "deep_supporter",
   revenuecatAcceptSandbox: cfg.getBoolean("revenuecatAcceptSandbox") ?? true,
 
+  // Forgot-password email: the From header. Its domain must be verified in Resend.
+  mailFrom: cfg.get("mailFrom") ?? "DEEP <hello@deeppeace.space>",
+
   // Secrets (encrypted in the stack file, materialized into Secret Manager).
   jwtSecret: cfg.requireSecret("jwtSecret"),
   adminBootstrapPassword: cfg.requireSecret("adminBootstrapPassword"),
   // Optional: while unset, the matching deep-api route answers 503
   // not_configured (see infra/README.md for how to set them).
   revenuecatWebhookAuth: cfg.getSecret("revenuecatWebhookAuth"),
-  revenuecatSecretApiKey: cfg.getSecret("revenuecatSecretApiKey")
+  revenuecatSecretApiKey: cfg.getSecret("revenuecatSecretApiKey"),
+  // Optional: while unset, POST /auth/password/forgot answers 503 not_configured.
+  resendApiKey: cfg.getSecret("resendApiKey")
 };
 
 // A provider pinned to the configured project/region so every resource lands in

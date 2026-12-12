@@ -247,9 +247,9 @@ struct OnboardingCoordinatorView: View {
       guard route != currentRoute else { return }
       navDirection = .forward
       withAnimation(.hush) {
-        if case .logIn = currentRoute, case .quiz = route {
+        if currentRoute?.signsIn == true, case .quiz = route {
           // Post-login resume: replace the stack so back from the first
-          // question returns to welcome, not a stale login form.
+          // question returns to welcome, not a stale login or reset form.
           routes = [route]
         } else {
           routes.append(route)
@@ -316,6 +316,10 @@ struct OnboardingCoordinatorView: View {
       routed(SignUpView())
     case .logIn:
       routed(LogInView())
+    case .forgotPassword(let email):
+      routed(ForgotPasswordView(initialEmail: email))
+    case .resetPassword(let email):
+      routed(ResetPasswordView(email: email))
     case .premium:
       // Not `routed`: it carries no chrome, so it needs no inset for one. The
       // way on is the screen's own "Not right now".

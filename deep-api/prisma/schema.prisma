@@ -43,6 +43,7 @@ model User {
   selectedPlant Plant? @relation("SelectedPlant", fields: [selectedPlantId], references: [id], onDelete: SetNull)
 
   sessions            AuthSession[]
+  passwordResetCodes  PasswordResetCode[]
   onboarding          OnboardingProfile?
   practiceSessions    PracticeSession[]
   peaceMessages       PeaceMessage[]
@@ -84,6 +85,26 @@ model AuthSession {
 
   @@index([userId])
   @@map("auth_sessions")
+}
+
+// A forgot-password code, emailed as six digits. Only an HMAC of it is stored
+// (see src/auth/passwordReset.ts): six digits are a million guesses, so a bare
+// hash would fall to anyone holding a database dump. A fresh request replaces
+// the member's unconsumed codes; a code dies at its expiry, its fifth wrong
+// guess, or its one successful use.
+model PasswordResetCode {
+  id         String    @id @default(uuid())
+  userId     String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_codes")
 }
 
 // Per-user onboarding answers. quizAnswers is the flat questionId -> optionId

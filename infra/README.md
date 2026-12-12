@@ -54,6 +54,23 @@ never unlocks and get each update rejected. TestFlight purchases are sandbox too
 grants ever need clearing, every row stores its environment
 (`UPDATE subscriptions SET "revokedAt" = now() WHERE environment = 'SANDBOX'`).
 
+### Forgot-password email (Resend) — optional
+
+While `deep:resendApiKey` is unset, `POST /auth/password/forgot` answers 503 `not_configured`
+and the apps say the code can't be sent right now. To turn it on:
+
+1. Create a Resend account and add the domain `deeppeace.space` (Domains → Add domain).
+2. Add the DNS records Resend lists (SPF/DKIM TXT + MX on a `send` subdomain) where
+   deeppeace.space's DNS is hosted, and wait until Resend shows the domain as Verified.
+3. Create an API key with "Sending access" for that domain, then:
+
+```bash
+pulumi config set --secret deep:resendApiKey re_...
+# Optional; this is the default. The address's domain must be the verified one.
+pulumi config set deep:mailFrom "DEEP <hello@deeppeace.space>"
+pulumi up
+```
+
 ## Deploy
 
 ```bash

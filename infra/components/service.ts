@@ -68,8 +68,10 @@ const plainEnv: gcp.types.input.cloudrunv2.ServiceTemplateContainerEnv[] = [
     name: "REVENUECAT_SUPPORTER_ENTITLEMENT_ID",
     value: config.revenuecatSupporterEntitlementId,
   },
-  { name: "REVENUECAT_ACCEPT_SANDBOX", value: String(config.revenuecatAcceptSandbox) }
-  // Deliberately unset: ALLOW_TIME_OVERRIDE and ALLOW_DEV_ENTITLEMENT (dev-only
+  { name: "REVENUECAT_ACCEPT_SANDBOX", value: String(config.revenuecatAcceptSandbox) },
+  { name: "MAIL_FROM", value: config.mailFrom }
+  // Deliberately unset: MAIL_LOG_ONLY (it would print reset codes to the log),
+  // ALLOW_TIME_OVERRIDE and ALLOW_DEV_ENTITLEMENT (dev-only
   // time-travel and premium-flip routes must not exist in prod) and
   // GEOIP_DB_PATH / MAXMIND_LICENSE_KEY (GeoIP degrades gracefully to
   // country-only presence without the mmdb).

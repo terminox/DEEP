@@ -118,6 +118,23 @@ class OnboardingNavigatorTest {
     assertEquals(NavDirection.Forward, result.direction)
   }
 
+  @Test
+  @DisplayName("advancing to Quiz from ResetPassword replaces the whole stack, so back returns to welcome")
+  fun resetPasswordToQuizReplacesStack() {
+    val nav = OnboardingNav(
+      stack = listOf(
+        OnboardingRoute.LogIn,
+        OnboardingRoute.ForgotPassword("a@b.co"),
+        OnboardingRoute.ResetPassword("a@b.co"),
+      ),
+    )
+
+    val result = OnboardingNavigator.advance(nav, to = OnboardingRoute.Quiz(0), configLoaded = true, signedIn = true)
+
+    assertEquals(listOf(OnboardingRoute.Quiz(0)), result.stack)
+    assertEquals(NavDirection.Forward, result.direction)
+  }
+
   // MARK: - advance: default push
 
   @Test
