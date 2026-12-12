@@ -89,7 +89,7 @@ All colors live within a desaturated pastel range (HSL saturation **20–45%**, 
 
 **Iconography.** Custom rounded line icons, 1.5pt stroke, soft terminals. SF Symbols are acceptable only in `.rounded` weight with reduced opacity. Icons often sit inside a soft translucent circle (their own little bubble).
 
-**Imagery.** Hand-illustrated 3D-rendered orbs containing soft characters, dream landscapes, watercolor mountains. Never photography of people's faces — photography breaks the gentle abstraction. Stock-photo realism is banned.
+**Imagery.** Hand-illustrated 3D-rendered orbs containing soft characters, dream landscapes, watercolor mountains. Never photography of people's faces — photography breaks the gentle abstraction. Stock-photo realism is banned. **One exception: DEEP Teacher portraits.** A teacher's own photo is allowed, shown only as a small round portrait inside a soft halo (the collection's portrait row and the teacher page). With no photo, the portrait falls back to the teacher's initial on a gradient. Photos stay out of heroes, cards and backgrounds.
 
 **Layout.** Vertical, single-column, generously spaced. Default vertical rhythm: **24pt**. Edge padding: **20pt**. Nothing crowds an edge. Empty space is part of the design, not waste.
 
