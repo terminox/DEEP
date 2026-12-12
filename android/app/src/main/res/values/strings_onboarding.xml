@@ -70,4 +70,22 @@
   <string name="onboarding_step_done">done</string>
   <string name="onboarding_step_in_progress">in progress</string>
 
+  <string name="onboarding_forgot_password">Forgot password?</string>
+  <string name="onboarding_forgot_title">Forgot password</string>
+  <string name="onboarding_forgot_subtitle">Enter your email and we\'ll send you a code to reset your password.</string>
+  <string name="onboarding_forgot_send">Send code</string>
+  <string name="onboarding_forgot_breathe">Take a deep breath.\nWe\'re sending your code.</string>
+  <string name="onboarding_reset_title">Check your email</string>
+  <string name="onboarding_reset_subtitle">If an account uses %1$s, a 6-digit code is on its way. Enter it below with a new password.</string>
+  <string name="onboarding_reset_field_code">6-digit code</string>
+  <string name="onboarding_reset_field_password">New password</string>
+  <string name="onboarding_reset_resend">Resend code</string>
+  <string name="onboarding_reset_resend_in">Resend code in %1$d s</string>
+  <string name="onboarding_reset_resent">A new code is on its way.</string>
+  <string name="onboarding_reset_cta">Reset password</string>
+  <string name="onboarding_reset_code_invalid">That code is incorrect or has expired.</string>
+  <string name="onboarding_reset_rate_limited">Please wait a moment before trying again.</string>
+  <string name="onboarding_reset_email_unavailable">We can\'t send email just now. Please try again later.</string>
+  <string name="onboarding_reset_failed">We couldn\'t reset your password just now. Please try again.</string>
+
 </resources>

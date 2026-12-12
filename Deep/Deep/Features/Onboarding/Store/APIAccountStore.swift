@@ -81,9 +81,7 @@ final class APIAccountStore: AccountStore {
       body: SignupRequestDTO(email: email, password: password, displayName: name),
       authorized: false
     )
-    client.tokens.save(access: resp.accessToken, refresh: resp.refreshToken)
-    adopt(Self.account(from: resp.user))
-    entitlementSink?(resp.entitlement.map(ServerEntitlement.init(dto:)))
+    signIn(with: resp)
   }
 
   func logIn(email: String, password: String) async throws {
@@ -93,9 +91,27 @@ final class APIAccountStore: AccountStore {
       body: LoginRequestDTO(email: email, password: password),
       authorized: false
     )
-    client.tokens.save(access: resp.accessToken, refresh: resp.refreshToken)
-    adopt(Self.account(from: resp.user))
-    entitlementSink?(resp.entitlement.map(ServerEntitlement.init(dto:)))
+    signIn(with: resp)
+  }
+
+  func requestPasswordReset(email: String) async throws {
+    _ = try await client.request(
+      "/auth/password/forgot",
+      method: "POST",
+      body: ForgotPasswordRequestDTO(email: email),
+      authorized: false,
+      as: OKResponseDTO.self
+    )
+  }
+
+  func resetPassword(email: String, code: String, newPassword: String) async throws {
+    let resp: AuthResponseDTO = try await client.request(
+      "/auth/password/reset",
+      method: "POST",
+      body: ResetPasswordRequestDTO(email: email, code: code, password: newPassword),
+      authorized: false
+    )
+    signIn(with: resp)
   }
 
   func logOut() async {
@@ -130,6 +146,13 @@ final class APIAccountStore: AccountStore {
   /// cache — available at launch, before `restore()` has asked the server, so
   /// the subscription store can start out speaking for the right member.
   var lastKnownUserID: String? { cachedAccount()?.userID }
+
+  /// Keeps the token pair and the identity a successful sign-in answered with.
+  private func signIn(with resp: AuthResponseDTO) {
+    client.tokens.save(access: resp.accessToken, refresh: resp.refreshToken)
+    adopt(Self.account(from: resp.user))
+    entitlementSink?(resp.entitlement.map(ServerEntitlement.init(dto:)))
+  }
 
   private func adopt(_ fresh: Account) {
     account = fresh

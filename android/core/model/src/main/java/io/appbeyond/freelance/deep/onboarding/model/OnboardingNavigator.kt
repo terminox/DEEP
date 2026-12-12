@@ -8,6 +8,12 @@ sealed interface OnboardingRoute {
   data object SignUp : OnboardingRoute
   data object LogIn : OnboardingRoute
 
+  /** Asks for the email a reset code goes to; [email] carries what the log-in form held. */
+  data class ForgotPassword(val email: String) : OnboardingRoute
+
+  /** Takes the emailed code and a new password, then signs the member in. */
+  data class ResetPassword(val email: String) : OnboardingRoute
+
   /**
    * The DEEP Premium invitation, offered once the account exists and there is
    * something to attach a membership to — when the server's remote config turns
@@ -62,8 +68,8 @@ object OnboardingNavigator {
    *  - [to] is already the top of the stack → unchanged.
    *  - [to] is CreateAccount and [signedIn] → push CraftingSpace instead (the week-2 loop
    *    fix: a signed-in member finishing the quiz never meets the account gate again).
-   *  - [to] is Quiz and the current top is LogIn → stack REPLACED with `[to]`, so back from
-   *    the first question returns to welcome rather than a stale login form.
+   *  - [to] is Quiz and the current top is LogIn or ResetPassword → stack REPLACED with `[to]`,
+   *    so back from the first question returns to welcome rather than a stale login or reset form.
    *  - otherwise: push [to].
    * Every branch but the first sets [OnboardingNav.direction] to Forward.
    */
@@ -77,7 +83,7 @@ object OnboardingNavigator {
     if (to == OnboardingRoute.CreateAccount && signedIn) {
       return nav.copy(stack = nav.stack + OnboardingRoute.CraftingSpace, direction = NavDirection.Forward)
     }
-    if (to is OnboardingRoute.Quiz && nav.current == OnboardingRoute.LogIn) {
+    if (to is OnboardingRoute.Quiz && (nav.current == OnboardingRoute.LogIn || nav.current is OnboardingRoute.ResetPassword)) {
       return nav.copy(stack = listOf(to), direction = NavDirection.Forward)
     }
     return nav.copy(stack = nav.stack + to, direction = NavDirection.Forward)

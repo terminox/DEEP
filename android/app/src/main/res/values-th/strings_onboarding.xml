@@ -70,4 +70,22 @@
   <string name="onboarding_step_done">เสร็จแล้ว</string>
   <string name="onboarding_step_in_progress">กำลังดำเนินอยู่</string>
 
+  <string name="onboarding_forgot_password">ลืมรหัสผ่าน?</string>
+  <string name="onboarding_forgot_title">ลืมรหัสผ่าน</string>
+  <string name="onboarding_forgot_subtitle">ใส่อีเมลของคุณ แล้วเราจะส่งรหัสสำหรับตั้งรหัสผ่านใหม่ไปให้</string>
+  <string name="onboarding_forgot_send">ส่งรหัส</string>
+  <string name="onboarding_forgot_breathe">หายใจเข้าลึก ๆ\nเรากำลังส่งรหัสให้คุณ</string>
+  <string name="onboarding_reset_title">ตรวจสอบอีเมลของคุณ</string>
+  <string name="onboarding_reset_subtitle">หากมีบัญชีที่ใช้ %1$s รหัส 6 หลักกำลังส่งไปถึงคุณ ใส่รหัสด้านล่างพร้อมรหัสผ่านใหม่</string>
+  <string name="onboarding_reset_field_code">รหัส 6 หลัก</string>
+  <string name="onboarding_reset_field_password">รหัสผ่านใหม่</string>
+  <string name="onboarding_reset_resend">ส่งรหัสอีกครั้ง</string>
+  <string name="onboarding_reset_resend_in">ส่งรหัสอีกครั้งได้ใน %1$d วินาที</string>
+  <string name="onboarding_reset_resent">รหัสใหม่กำลังส่งไปหาคุณ</string>
+  <string name="onboarding_reset_cta">ตั้งรหัสผ่านใหม่</string>
+  <string name="onboarding_reset_code_invalid">รหัสไม่ถูกต้องหรือหมดอายุแล้ว</string>
+  <string name="onboarding_reset_rate_limited">โปรดรอสักครู่ก่อนลองอีกครั้ง</string>
+  <string name="onboarding_reset_email_unavailable">เรายังส่งอีเมลไม่ได้ในตอนนี้ โปรดลองอีกครั้งภายหลัง</string>
+  <string name="onboarding_reset_failed">เราตั้งรหัสผ่านใหม่ไม่ได้ในตอนนี้ ลองอีกครั้งได้เลย</string>
+
 </resources>

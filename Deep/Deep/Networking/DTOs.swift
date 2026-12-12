@@ -30,6 +30,16 @@ struct LoginRequestDTO: Encodable {
   let password: String
 }
 
+struct ForgotPasswordRequestDTO: Encodable {
+  let email: String
+}
+
+struct ResetPasswordRequestDTO: Encodable {
+  let email: String
+  let code: String
+  let password: String
+}
+
 struct RefreshRequestDTO: Encodable {
   let refreshToken: String
 }

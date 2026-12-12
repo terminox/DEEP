@@ -39,5 +39,7 @@ export const secrets: AppSecret[] = [
     : []),
   ...(config.revenuecatSecretApiKey
     ? [makeSecret("REVENUECAT_SECRET_API_KEY", config.revenuecatSecretApiKey)]
-    : [])
+    : []),
+  // Optional, same pattern: forgot password answers 503 until it is set.
+  ...(config.resendApiKey ? [makeSecret("RESEND_API_KEY", config.resendApiKey)] : [])
 ];

@@ -23,7 +23,8 @@
     "verify:premium": "node --import tsx scripts/verifyPremiumContent.ts",
     "verify:report-block": "node --import tsx scripts/verifyReportBlock.ts",
     "verify:mood": "node --import tsx scripts/verifyMood.ts",
-    "verify:passport": "node --import tsx scripts/verifyPassport.ts"
+    "verify:passport": "node --import tsx scripts/verifyPassport.ts",
+    "verify:password-reset": "node --import tsx scripts/verifyPasswordReset.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -27,6 +27,16 @@ data class LogInRequestDto(
   val password: String,
 )
 
+@Serializable
+data class ForgotPasswordRequestDto(val email: String)
+
+@Serializable
+data class ResetPasswordRequestDto(
+  val email: String,
+  val code: String,
+  val password: String,
+)
+
 /**
  * The member as every auth route sends it. [role] and [createdAt] ride along
  * on the wire but map to nothing in [Account] yet — that domain type only

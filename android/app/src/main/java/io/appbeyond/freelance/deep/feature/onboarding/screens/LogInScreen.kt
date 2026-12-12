@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.Color
@@ -40,7 +41,6 @@ import io.appbeyond.freelance.deep.feature.onboarding.store.AccountStore
 import io.appbeyond.freelance.deep.feature.onboarding.store.MockAccountStore
 import io.appbeyond.freelance.deep.feature.onboarding.store.MockOnboardingProgressStore
 import io.appbeyond.freelance.deep.feature.onboarding.store.MockOnboardingRemote
-import io.appbeyond.freelance.deep.feature.onboarding.store.OnboardingProfile
 import io.appbeyond.freelance.deep.feature.onboarding.store.OnboardingProgressStore
 import io.appbeyond.freelance.deep.feature.onboarding.store.OnboardingRemote
 import io.appbeyond.freelance.deep.onboarding.model.OnboardingRoute
@@ -78,6 +78,9 @@ private val FIELD_SPACING = 14.dp
  * A wrong password arrives as `DeepApiException.Http` carrying the server's
  * "Incorrect email or password", shown verbatim.
  *
+ * The tail after the account exists is shared with [ResetPasswordScreen] — see
+ * [signInAndResume].
+ *
  * While the request is in flight, back is held and the coordinator's chrome
  * hidden — see [AuthRequestGuard].
  */
@@ -109,32 +112,12 @@ fun LogInScreen(
     errorMessage = null
     scope.launch {
       try {
-        val profile: OnboardingProfile? = heldForBreatheFloor {
-          val local = onboardingStore.state.value
-          if (local.hasCompletedOnboarding) {
-            onboardingStore.hydrate(local.quizAnswers, local.mindTree, completed = false)
-          }
+        val staysHeld = signInAndResume(onboardingStore, remote, onAdvance) {
           accountStore.logIn(email = email.trim(), password = password)
-          try {
-            remote.fetchProfile()
-          } catch (e: CancellationException) {
-            throw e
-          } catch (e: Exception) {
-            null
-          }
         }
-
-        if (profile?.completed == true) {
-          // The root gate opens on this write. The beat stays up so the
-          // hand-off crossfades breath → app rather than breath → form → app.
-          onboardingStore.hydrate(profile.quizAnswers, profile.mindTree, completed = true)
-          return@launch
-        }
-
-        val answers = profile?.quizAnswers ?: onboardingStore.state.value.quizAnswers
-        val tree = if (profile != null) profile.mindTree else onboardingStore.state.value.mindTree
-        onboardingStore.hydrate(answers, tree, completed = false)
-        onAdvance(OnboardingRoute.Quiz(0))
+        // The root gate opens on a completed profile; the beat stays up so the
+        // hand-off crossfades breath → app rather than breath → form → app.
+        if (staysHeld) return@launch
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
@@ -196,6 +179,11 @@ fun LogInScreen(
             imeAction = ImeAction.Go,
             onImeAction = ::submit,
             contentType = ContentType.Password,
+          )
+          AuthTextLink(
+            text = stringResource(R.string.onboarding_forgot_password),
+            onClick = { onAdvance(OnboardingRoute.ForgotPassword(email.trim())) },
+            modifier = Modifier.align(Alignment.End),
           )
         }
 

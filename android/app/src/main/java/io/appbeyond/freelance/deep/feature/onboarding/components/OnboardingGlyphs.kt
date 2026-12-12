@@ -42,7 +42,7 @@ import io.appbeyond.freelance.deep.theme.moonCream
  * `Icon` at the call site.
  *
  * iOS reaches for SF Symbols here (`chevron.backward`, `envelope`, `lock`,
- * `eye`, `eye.slash`). The app ships no Material icon set, and DESIGN.md asks
+ * `eye`, `eye.slash`, `number`). The app ships no Material icon set, and DESIGN.md asks
  * for custom rounded line icons anyway — so these are the same shapes, redrawn
  * in the tab bar's hand. The person glyph is [DeepIcons.Person] itself, not a
  * second copy.
@@ -90,6 +90,18 @@ internal object OnboardingGlyphs {
     curveTo(8.25f, 5.5f, 9.9f, 3.75f, 12f, 3.75f)
     curveTo(14.1f, 3.75f, 15.75f, 5.5f, 15.75f, 7.75f)
     lineTo(15.75f, 10.75f)
+  }
+
+  /** `number`: a hash sign, its verticals leaning like the SF Symbol's. */
+  val Number: ImageVector = lineGlyph("OnboardingNumber") {
+    moveTo(10f, 4.5f)
+    lineTo(8.5f, 19.5f)
+    moveTo(15.5f, 4.5f)
+    lineTo(14f, 19.5f)
+    moveTo(5f, 9.25f)
+    lineTo(19.5f, 9.25f)
+    moveTo(4.5f, 14.75f)
+    lineTo(19f, 14.75f)
   }
 
   /** `eye`: the almond and its iris. */

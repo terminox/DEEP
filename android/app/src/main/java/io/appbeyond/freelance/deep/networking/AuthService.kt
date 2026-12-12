@@ -17,6 +17,14 @@ interface AuthService {
   @POST("auth/login")
   suspend fun logIn(@Body body: LogInRequestDto): AuthResponseDto
 
+  /** Always `{ ok: true }` for a well-formed email, whether or not an account exists. */
+  @POST("auth/password/forgot")
+  suspend fun forgotPassword(@Body body: ForgotPasswordRequestDto): OkResponseDto
+
+  /** Same response as [logIn]: the member is signed in. A bad code is 400 `invalid_reset_code`. */
+  @POST("auth/password/reset")
+  suspend fun resetPassword(@Body body: ResetPasswordRequestDto): AuthResponseDto
+
   /** Bearer-authorized when a session exists; no body either way. */
   @POST("auth/logout")
   suspend fun logOut(): OkResponseDto

@@ -23,6 +23,7 @@ struct OnboardingRouteTests {
     "Every other step passes through untouched",
     arguments: [
       OnboardingRoute.quiz(index: 0), .quiz(index: 3), .mindTree, .signUp, .logIn, .craftingSpace,
+      .forgotPassword(email: "a@deep.app"), .resetPassword(email: "a@deep.app"),
     ]
   )
   func otherRoutesPassThrough(route: OnboardingRoute) {
@@ -31,6 +32,15 @@ struct OnboardingRouteTests {
         #expect(route.resolved(isSignedIn: signedIn, showsPaywall: showsPaywall) == route)
       }
     }
+  }
+
+  @Test("Only log in and password reset sign a returning member in")
+  func signInRoutes() {
+    #expect(OnboardingRoute.logIn.signsIn)
+    #expect(OnboardingRoute.resetPassword(email: "a@deep.app").signsIn)
+    #expect(!OnboardingRoute.forgotPassword(email: "a@deep.app").signsIn)
+    #expect(!OnboardingRoute.signUp.signsIn)
+    #expect(!OnboardingRoute.quiz(index: 0).signsIn)
   }
 
   @Test("No config yet reads as no paywall")

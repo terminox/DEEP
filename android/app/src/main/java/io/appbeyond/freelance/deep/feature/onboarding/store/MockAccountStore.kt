@@ -31,6 +31,14 @@ class MockAccountStore(account: Account? = null) : AccountStore {
     return fresh
   }
 
+  override suspend fun requestPasswordReset(email: String) {}
+
+  override suspend fun resetPassword(email: String, code: String, newPassword: String): Account {
+    val fresh = Account(id = "mock", email = email, displayName = "Alex")
+    _account.value = fresh
+    return fresh
+  }
+
   override suspend fun logOut() {
     _account.value = null
   }

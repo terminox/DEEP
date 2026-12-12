@@ -25,6 +25,12 @@ enum APIError: LocalizedError, Equatable {
         return String(localized: "Incorrect email or password", bundle: .app, locale: .app)
       case "email_taken":
         return String(localized: "Email already registered", bundle: .app, locale: .app)
+      case "invalid_reset_code":
+        return String(localized: "That code is incorrect or has expired.", bundle: .app, locale: .app)
+      case "rate_limited":
+        return String(localized: "Please wait a moment before trying again.", bundle: .app, locale: .app)
+      case "mail_failed":
+        return String(localized: "We can't send email just now. Please try again later.", bundle: .app, locale: .app)
       default:
         return message
       }

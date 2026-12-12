@@ -46,9 +46,11 @@ import io.appbeyond.freelance.deep.feature.onboarding.components.OnboardingChrom
 import io.appbeyond.freelance.deep.feature.onboarding.components.OnboardingChromeHeight
 import io.appbeyond.freelance.deep.feature.onboarding.screens.CraftingSpaceScreen
 import io.appbeyond.freelance.deep.feature.onboarding.screens.CreateAccountScreen
+import io.appbeyond.freelance.deep.feature.onboarding.screens.ForgotPasswordScreen
 import io.appbeyond.freelance.deep.feature.onboarding.screens.LogInScreen
 import io.appbeyond.freelance.deep.feature.onboarding.screens.MindTreePickerScreen
 import io.appbeyond.freelance.deep.feature.onboarding.screens.QuizScreen
+import io.appbeyond.freelance.deep.feature.onboarding.screens.ResetPasswordScreen
 import io.appbeyond.freelance.deep.feature.onboarding.screens.SignUpScreen
 import io.appbeyond.freelance.deep.feature.onboarding.screens.WelcomeConfigState
 import io.appbeyond.freelance.deep.feature.onboarding.screens.WelcomeScreen
@@ -140,7 +142,7 @@ fun OnboardingCoordinator(
   var instantSwap by remember { mutableStateOf(false) }
   val frameGrabber = remember { LoopingVideoFrameGrabber() }
   val touch = remember { RippleTouchTracker() }
-  // True while SignUp / LogIn has a request in flight. The chrome's back button
+  // True while SignUp / LogIn / ForgotPassword / ResetPassword has a request in flight. The chrome's back button
   // floats above their breathe overlay, so it is hidden and back is held until
   // the request settles (system back is consumed by the screen itself).
   var authInFlight by remember { mutableStateOf(false) }
@@ -312,6 +314,26 @@ fun OnboardingCoordinator(
 
           OnboardingRoute.LogIn -> Routed {
             LogInScreen(
+              accountStore = accountStore,
+              onboardingStore = onboardingStore,
+              remote = remote,
+              onAdvance = ::advance,
+              onSubmittingChange = { authInFlight = it },
+            )
+          }
+
+          is OnboardingRoute.ForgotPassword -> Routed {
+            ForgotPasswordScreen(
+              email = route.email,
+              accountStore = accountStore,
+              onAdvance = ::advance,
+              onSubmittingChange = { authInFlight = it },
+            )
+          }
+
+          is OnboardingRoute.ResetPassword -> Routed {
+            ResetPasswordScreen(
+              email = route.email,
               accountStore = accountStore,
               onboardingStore = onboardingStore,
               remote = remote,

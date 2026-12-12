@@ -19,6 +19,12 @@ protocol AccountStore: AnyObject, Observable {
   func restore() async
   func signUp(name: String, email: String, password: String) async throws
   func logIn(email: String, password: String) async throws
+  /// Ask the backend to email a six-digit reset code. Succeeds whether or not
+  /// the address has an account, so the answer never reveals which do.
+  func requestPasswordReset(email: String) async throws
+  /// Set a new password with the emailed code. Signs in on success, exactly
+  /// like `logIn`, and every other session the account had is ended.
+  func resetPassword(email: String, code: String, newPassword: String) async throws
   func logOut() async
   /// Permanently delete the account server-side, then clear local session state.
   /// Throws without clearing anything if the backend call fails, so the user
@@ -49,6 +55,12 @@ final class PreviewAccountStore: AccountStore {
   }
 
   func logIn(email: String, password: String) async throws {
+    account = Account(displayName: "Friend", email: email, method: .email, appleUserID: nil)
+  }
+
+  func requestPasswordReset(email: String) async throws {}
+
+  func resetPassword(email: String, code: String, newPassword: String) async throws {
     account = Account(displayName: "Friend", email: email, method: .email, appleUserID: nil)
   }
 
