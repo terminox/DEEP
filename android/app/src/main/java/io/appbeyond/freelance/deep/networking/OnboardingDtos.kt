@@ -51,6 +51,8 @@ data class OnboardingConfigDto(
   val mindTrees: List<MindTreeDto> = emptyList(),
   /** Remote toggle for the DEEP Premium step; an older server omits it ⇒ off. */
   val showPaywall: Boolean = false,
+  /** Remote toggle for "Forgot password?" on log in; an older server omits it ⇒ hidden. */
+  val showForgotPassword: Boolean = false,
 )
 
 /** `GET /me/onboarding`, and the reply from `PUT /me/onboarding`. */
@@ -73,6 +75,7 @@ fun OnboardingConfigDto.toDomain(): OnboardingConfig = OnboardingConfig(
   questions = questions.map { it.toDomain() },
   mindTrees = mindTrees.map { it.toDomain() },
   showsPaywall = showPaywall,
+  showsForgotPassword = showForgotPassword,
 )
 
 private fun QuizQuestionDto.toDomain(): QuizQuestion = QuizQuestion(

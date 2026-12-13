@@ -133,6 +133,8 @@ struct OnboardingConfigDTO: Decodable {
   /// Optional so an app on a server older than the switch still decodes; a
   /// missing value means no paywall step.
   let showPaywall: Bool?
+  /// Same reasoning: missing means "Forgot password?" stays hidden.
+  let showForgotPassword: Bool?
 }
 
 struct OnboardingProfileDTO: Decodable {

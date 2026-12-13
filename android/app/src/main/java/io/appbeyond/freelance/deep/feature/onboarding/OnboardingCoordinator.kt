@@ -317,6 +317,7 @@ fun OnboardingCoordinator(
               accountStore = accountStore,
               onboardingStore = onboardingStore,
               remote = remote,
+              showsForgotPassword = config.showsForgotPassword,
               onAdvance = ::advance,
               onSubmittingChange = { authInFlight = it },
             )

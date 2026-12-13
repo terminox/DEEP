@@ -467,14 +467,24 @@ export async function deleteLyrics(
 }
 
 // ---- Remote config ----
-export async function getRemoteConfig(): Promise<RemoteConfig> {
-  const { data } = await http.get<{ config: RemoteConfig }>('/admin/remote-config')
-  return data.config
+export type RemoteConfigState = {
+  config: RemoteConfig
+  // Whether the API can send email (reset codes). Absent on an older API.
+  emailConfigured: boolean
 }
 
-export type RemoteConfigInput = {
-  onboardingPaywall: boolean
+export async function getRemoteConfig(): Promise<RemoteConfigState> {
+  const { data } = await http.get<{ config: RemoteConfig; emailConfigured?: boolean }>(
+    '/admin/remote-config'
+  )
+  return { config: data.config, emailConfigured: data.emailConfigured ?? false }
 }
+
+// Each panel saves only its own switch; the API keeps the rest as they are.
+export type RemoteConfigInput = Partial<{
+  onboardingPaywall: boolean
+  passwordReset: boolean
+}>
 
 export async function updateRemoteConfig(
   body: RemoteConfigInput

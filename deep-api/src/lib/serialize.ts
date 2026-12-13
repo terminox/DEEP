@@ -202,11 +202,13 @@ export function serializeOnboardingConfig(
   questions: (QuizQuestion & { options: QuizOption[] })[],
   trees: Plant[],
   // From RemoteConfig. The apps read a missing field as false too, so an app
-  // talking to a server older than this field also skips the paywall step.
-  switches: { showPaywall: boolean },
+  // talking to a server older than this field also skips the paywall step, and
+  // hides "Forgot password?".
+  switches: { showPaywall: boolean; showForgotPassword: boolean },
 ) {
   return {
     showPaywall: switches.showPaywall,
+    showForgotPassword: switches.showForgotPassword,
     questions: questions.map((q) => ({
       id: q.id,
       prompt: translate("QUIZ_QUESTION", q.id, "prompt", q.prompt),

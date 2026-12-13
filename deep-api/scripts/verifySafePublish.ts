@@ -701,6 +701,56 @@ async function main() {
   assert.equal(await onboardingPaywall(), false, "switched back off once published");
   pass("11. the onboarding paywall switch reaches the app only through Publish");
 
+  // ---- 11b. Remote config: the forgot-password switch, saved on its own ----
+  const forgotPassword = async () =>
+    (await json(await app.inject({ method: "GET", url: "/onboarding/config" })))
+      .showForgotPassword;
+  assert.equal(await forgotPassword(), false, "off by default");
+
+  const adminConfig = await json(
+    await app.inject({ method: "GET", url: "/admin/remote-config", headers: auth() }),
+  );
+  assert.equal(typeof adminConfig.emailConfigured, "boolean", "admin is told whether email works");
+
+  // Each admin panel sends only its own switch: one must not reset the other.
+  const publishRemote = () =>
+    app.inject({
+      method: "POST",
+      url: "/admin/changes/publish",
+      headers: auth(),
+      payload: { refs: ["REMOTE_CONFIG:1"] },
+    });
+  await app.inject({
+    method: "PUT",
+    url: "/admin/remote-config",
+    headers: auth(),
+    payload: { passwordReset: true },
+  });
+  assert.equal(await forgotPassword(), false, "a staged switch does not reach the app");
+  await publishRemote();
+  assert.equal(await forgotPassword(), true, "published: the app shows the link");
+  assert.equal(await onboardingPaywall(), false, "the paywall switch kept its value");
+
+  await app.inject({
+    method: "PUT",
+    url: "/admin/remote-config",
+    headers: auth(),
+    payload: { onboardingPaywall: true },
+  });
+  await publishRemote();
+  assert.equal(await forgotPassword(), true, "saving the paywall panel keeps forgot password");
+  assert.equal(await onboardingPaywall(), true);
+
+  await app.inject({
+    method: "PUT",
+    url: "/admin/remote-config",
+    headers: auth(),
+    payload: { passwordReset: false, onboardingPaywall: false },
+  });
+  await publishRemote();
+  assert.equal(await forgotPassword(), false, "switched back off once published");
+  pass("11b. the forgot-password switch publishes on its own, leaving the paywall switch alone");
+
   // ---- 12. A track's new teacher publishes with the track ----
   // The track references the teacher without belonging to it, so the parent
   // walk alone would insert the track's foreign key against nothing.

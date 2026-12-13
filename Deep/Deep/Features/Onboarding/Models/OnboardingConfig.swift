@@ -18,6 +18,9 @@ struct OnboardingConfig: Equatable {
   /// switch an admin publishes, off unless the server says otherwise: premium
   /// is offered where it's needed, on a locked sound or plant.
   var showsPaywall = false
+  /// Whether log in offers "Forgot password?". Off until an admin publishes it,
+  /// which they do once the server can actually email a reset code.
+  var showsForgotPassword = false
 
   /// No content — what the flow shows before the backend answers.
   static let empty = OnboardingConfig(questions: [], mindTrees: [])

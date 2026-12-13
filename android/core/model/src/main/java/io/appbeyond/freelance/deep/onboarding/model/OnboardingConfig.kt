@@ -34,6 +34,8 @@ data class OnboardingConfig(
   val mindTrees: List<MindTree>,
   /** Whether onboarding offers the DEEP Premium step after sign-up. Off unless the server turns it on. */
   val showsPaywall: Boolean = false,
+  /** Whether log in offers "Forgot password?". Off until an admin publishes it, once reset email works. */
+  val showsForgotPassword: Boolean = false,
 ) {
   companion object {
     val Empty = OnboardingConfig(emptyList(), emptyList())

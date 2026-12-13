@@ -67,7 +67,8 @@ final class APIOnboardingRemote: OnboardingRemote {
     return OnboardingConfig(
       questions: questions,
       mindTrees: trees,
-      showsPaywall: dto.showPaywall ?? false
+      showsPaywall: dto.showPaywall ?? false,
+      showsForgotPassword: dto.showForgotPassword ?? false
     )
   }
 

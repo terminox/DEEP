@@ -48,6 +48,7 @@ export async function onboardingRoutes(app: FastifyInstance) {
     ]);
     return serializeOnboardingConfig(questions, trees, {
       showPaywall: remote?.onboardingPaywall ?? false,
+      showForgotPassword: remote?.passwordReset ?? false,
     });
   });
 

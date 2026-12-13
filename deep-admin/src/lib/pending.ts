@@ -56,6 +56,7 @@ const FIELD_LABELS: Record<string, string> = {
   accessTier: 'Access',
   isDefault: 'Onboarding default',
   onboardingPaywall: 'Paywall in onboarding',
+  passwordReset: 'Forgot password',
   categoryId: 'Category',
   collectionId: 'Collection',
   plantId: 'Plant',

@@ -64,4 +64,26 @@ struct OnboardingRouteTests {
       #expect(dto.showPaywall == value)
     }
   }
+
+  @Test("No config yet hides Forgot password")
+  func emptyConfigHidesForgotPassword() {
+    #expect(OnboardingConfig.empty.showsForgotPassword == false)
+    #expect(OnboardingConfig.fixture.showsForgotPassword == false)
+  }
+
+  @Test("A server older than the forgot-password switch decodes as hidden")
+  func olderServerHidesForgotPassword() throws {
+    let json = Data(#"{"questions":[],"mindTrees":[],"showPaywall":false}"#.utf8)
+    let dto = try JSONDecoder().decode(OnboardingConfigDTO.self, from: json)
+    #expect(dto.showForgotPassword == nil)
+  }
+
+  @Test("The forgot-password switch decodes either way")
+  func forgotPasswordSwitchDecodes() throws {
+    for value in [false, true] {
+      let json = Data(#"{"questions":[],"mindTrees":[],"showForgotPassword":\#(value)}"#.utf8)
+      let dto = try JSONDecoder().decode(OnboardingConfigDTO.self, from: json)
+      #expect(dto.showForgotPassword == value)
+    }
+  }
 }

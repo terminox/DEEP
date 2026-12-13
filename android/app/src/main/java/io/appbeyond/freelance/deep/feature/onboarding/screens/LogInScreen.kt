@@ -91,6 +91,7 @@ fun LogInScreen(
   remote: OnboardingRemote,
   onAdvance: (OnboardingRoute) -> Unit,
   modifier: Modifier = Modifier,
+  showsForgotPassword: Boolean = false,
   onSubmittingChange: (Boolean) -> Unit = {},
 ) {
   var email by rememberSaveable { mutableStateOf("") }
@@ -180,11 +181,13 @@ fun LogInScreen(
             onImeAction = ::submit,
             contentType = ContentType.Password,
           )
-          AuthTextLink(
-            text = stringResource(R.string.onboarding_forgot_password),
-            onClick = { onAdvance(OnboardingRoute.ForgotPassword(email.trim())) },
-            modifier = Modifier.align(Alignment.End),
-          )
+          if (showsForgotPassword) {
+            AuthTextLink(
+              text = stringResource(R.string.onboarding_forgot_password),
+              onClick = { onAdvance(OnboardingRoute.ForgotPassword(email.trim())) },
+              modifier = Modifier.align(Alignment.End),
+            )
+          }
         }
 
         AnimatedVisibility(visible = errorMessage != null, enter = fadeIn(exhale()), exit = fadeOut(exhale())) {
@@ -217,6 +220,20 @@ private fun LogInScreenPreview() {
       onboardingStore = MockOnboardingProgressStore.fresh,
       remote = MockOnboardingRemote(),
       onAdvance = {},
+    )
+  }
+}
+
+@Preview(showBackground = true, name = "Log in, forgot password on")
+@Composable
+private fun LogInScreenForgotPasswordPreview() {
+  OnboardingPreviewBackdrop {
+    LogInScreen(
+      accountStore = MockAccountStore.signedOut,
+      onboardingStore = MockOnboardingProgressStore.fresh,
+      remote = MockOnboardingRemote(),
+      onAdvance = {},
+      showsForgotPassword = true,
     )
   }
 }
