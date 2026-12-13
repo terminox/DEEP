@@ -213,6 +213,13 @@ class OnboardingNavigatorTest {
   }
 
   @Test
+  @DisplayName("Forgot password is hidden by default in the onboarding config")
+  fun showsForgotPasswordDefaultsOff() {
+    assertEquals(false, OnboardingConfig.Empty.showsForgotPassword)
+    assertEquals(false, OnboardingConfig(questions = emptyList(), mindTrees = emptyList()).showsForgotPassword)
+  }
+
+  @Test
   @DisplayName("showsChrome is false on the Premium invitation")
   fun showsChromeFalseOnPremium() {
     val nav = OnboardingNav(stack = listOf(OnboardingRoute.SignUp, OnboardingRoute.Premium))

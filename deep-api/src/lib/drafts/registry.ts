@@ -163,10 +163,12 @@ export const pauseConfigBody = z.object({
   meditationDurationSeconds: z.number().int().positive().optional(),
 });
 
-// Server-side switches the apps read. Every field is required: the admin
-// always sends the whole form, so a staged create is a complete row.
+// Server-side switches the apps read. Each admin panel saves only its own
+// switch, so every field is optional and a missing one keeps its live value;
+// the registry's `defaults` complete a staged create.
 export const remoteConfigBody = z.object({
-  onboardingPaywall: z.boolean(),
+  onboardingPaywall: z.boolean().optional(),
+  passwordReset: z.boolean().optional(),
 });
 
 // One daily session, times only. Nothing else belongs here: the timezone, both
@@ -338,6 +340,7 @@ export const REGISTRY: Record<DraftEntity, EntitySpec> = {
     area: "app",
     delegate: (db) => db.remoteConfig as never,
     createSchema: remoteConfigBody,
+    defaults: { onboardingPaywall: false, passwordReset: false },
     label: () => "Remote config",
     parentOf: () => null,
     versioned: true,

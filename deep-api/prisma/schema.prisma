@@ -556,6 +556,11 @@ model RemoteConfig {
   // tapping a locked sound or plant — instead of up front. Sent to the apps as
   // `showPaywall` on GET /onboarding/config.
   onboardingPaywall Boolean  @default(false)
+  // Shows "Forgot password?" on log in. Off until reset email can actually be
+  // sent (RESEND_API_KEY set in production); while off the apps hide the link
+  // rather than offer a code that never arrives. Sent to the apps as
+  // `showForgotPassword` on GET /onboarding/config.
+  passwordReset     Boolean  @default(false)
   updatedAt         DateTime @updatedAt
 
   @@map("remote_config")

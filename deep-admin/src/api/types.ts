@@ -272,6 +272,8 @@ export type RemoteConfig = Pending & {
   id: number
   // Shows the DEEP Premium paywall as an onboarding step after sign-up.
   onboardingPaywall: boolean
+  // Shows "Forgot password?" on log in. Needs reset email set up on the API.
+  passwordReset: boolean
   updatedAt: string
 }
 

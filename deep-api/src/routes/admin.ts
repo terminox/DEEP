@@ -31,6 +31,7 @@ import { ADMIN_ACCESS } from "../lib/premiumContent.js";
 import { serializeEntitlement } from "../lib/entitlement.js";
 import { MEDIA_RULES, requireUploadedFile, saveUploadedMedia } from "../lib/upload.js";
 import { readAudioDurationSeconds } from "../lib/audioDuration.js";
+import { mailer } from "../lib/mailer.js";
 import {
   serializeUser,
   serializeCategory,
@@ -580,7 +581,12 @@ export async function adminRoutes(app: FastifyInstance) {
     // shipped behaviour either way.
     await prisma.remoteConfig.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
     const resolved = await resolveOne<RemoteConfig>("REMOTE_CONFIG", "1");
-    return { config: withPending(resolved!.row, resolved!.pending) };
+    return {
+      config: withPending(resolved!.row, resolved!.pending),
+      // Whether this server can send reset email, so the admin can warn before
+      // "Forgot password?" is switched on for a code that would never arrive.
+      emailConfigured: mailer !== null,
+    };
   });
 
   app.put("/admin/remote-config", adminOnly, async (req) => {

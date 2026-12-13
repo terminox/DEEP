@@ -3,12 +3,13 @@ import SwiftUI
 /// Returning-user log-in, reachable from the welcome screen. On success
 /// `SignInResume` takes the member on: into the app, or back to the first
 /// question if their onboarding is unfinished. "Forgot password?" leads to the
-/// emailed-code reset.
+/// emailed-code reset, and shows only while the remote config turns it on.
 struct LogInView: View {
   @Environment(\.accountStore) private var accountStore
   @Environment(\.onboardingStore) private var onboardingStore
   @Environment(\.onboardingRemote) private var onboardingRemote
   @Environment(\.onboardingAdvance) private var advance
+  @Environment(\.onboardingConfig) private var config
 
   @State private var email = ""
   @State private var password = ""
@@ -47,19 +48,21 @@ struct LogInView: View {
             )
           }
 
-          Button {
-            advance(.forgotPassword(email: email))
-          } label: {
-            Text("Forgot password?")
-              .underline()
-              .font(DeepType.caption)
-              .foregroundStyle(.deepPlum)
-              .frame(minHeight: 44)
-              .contentShape(Rectangle())
+          if config.showsForgotPassword {
+            Button {
+              advance(.forgotPassword(email: email))
+            } label: {
+              Text("Forgot password?")
+                .underline()
+                .font(DeepType.caption)
+                .foregroundStyle(.deepPlum)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.vertical, -10)
           }
-          .buttonStyle(.plain)
-          .frame(maxWidth: .infinity, alignment: .trailing)
-          .padding(.vertical, -10)
 
           if let errorMessage {
             Text(errorMessage)
@@ -122,4 +125,10 @@ struct LogInView: View {
 #Preview("Log in") {
   LogInView()
     .environment(\.accountStore, PreviewAccountStore())
+}
+
+#Preview("Log in, forgot password on") {
+  LogInView()
+    .environment(\.accountStore, PreviewAccountStore())
+    .environment(\.onboardingConfig, OnboardingConfig(questions: [], mindTrees: [], showsForgotPassword: true))
 }

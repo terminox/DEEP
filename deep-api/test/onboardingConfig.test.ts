@@ -6,12 +6,27 @@ import assert from "node:assert/strict";
 process.env.PUBLIC_BASE_URL = "https://deep.example.com";
 const { serializeOnboardingConfig } = await import("../src/lib/serialize.js");
 
+const off = { showPaywall: false, showForgotPassword: false };
+
 test("onboarding config carries the paywall switch it is given", () => {
-  assert.equal(serializeOnboardingConfig([], [], { showPaywall: false }).showPaywall, false);
-  assert.equal(serializeOnboardingConfig([], [], { showPaywall: true }).showPaywall, true);
+  assert.equal(serializeOnboardingConfig([], [], off).showPaywall, false);
+  assert.equal(serializeOnboardingConfig([], [], { ...off, showPaywall: true }).showPaywall, true);
 });
 
-test("the switch sits beside the content, which is unchanged", () => {
-  const config = serializeOnboardingConfig([], [], { showPaywall: false });
-  assert.deepEqual(Object.keys(config).sort(), ["mindTrees", "questions", "showPaywall"]);
+test("onboarding config carries the forgot-password switch it is given", () => {
+  assert.equal(serializeOnboardingConfig([], [], off).showForgotPassword, false);
+  assert.equal(
+    serializeOnboardingConfig([], [], { ...off, showForgotPassword: true }).showForgotPassword,
+    true,
+  );
+});
+
+test("the switches sit beside the content, which is unchanged", () => {
+  const config = serializeOnboardingConfig([], [], off);
+  assert.deepEqual(Object.keys(config).sort(), [
+    "mindTrees",
+    "questions",
+    "showForgotPassword",
+    "showPaywall",
+  ]);
 });
