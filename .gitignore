@@ -86,7 +86,7 @@ Deep/**/*.swo
 # true as it is on macOS, this also swallowed every feature's `Resources/`
 # folder — so a bundled clip could only be added with `git add -f`, which is
 # how the four already in the tree got there.
-/resources/
+# /resources/
 handover/
 
 # DJ Fuku masters: ~70 MB of 11 Mbps HEVC and the two unmixed lounge stems.
