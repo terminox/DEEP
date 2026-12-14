@@ -11,6 +11,11 @@ extension EnvironmentValues {
   /// `GlobalPauseCoordinatorController`; no-op default keeps previews hermetic.
   @Entry var openFukuLounge: () -> Void = {}
 
+  /// The link the lounge's share pill sends. Injected by
+  /// `GlobalPauseCoordinatorController` from the build config; the default is
+  /// the shipping link, so a missed injection still shares something real.
+  @Entry var loungeURL: URL = DeepLink.loungePlaceholder
+
   /// The lounge's radio. The coordinator owns the live one and injects it, so
   /// it can also silence it when the meditation takes the room; the default
   /// here is inert until something calls `join`, and previews replace it with

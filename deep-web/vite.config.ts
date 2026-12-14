@@ -27,6 +27,10 @@ function rewriteVerify(
   if (/^\/verify(\/[^/]+)?$/.test(path) && path !== '/verify/index.html') {
     req.url = `/verify/index.html${query === undefined ? '' : `?${query}`}`
   }
+  // Vercel serves /lounge from lounge/index.html; the dev and preview servers need the slash.
+  if (path === '/lounge') {
+    req.url = `/lounge/index.html${query === undefined ? '' : `?${query}`}`
+  }
   next()
 }
 
@@ -40,6 +44,7 @@ export default defineConfig({
         terms: page('terms/index.html'),
         deleteAccount: page('delete-account/index.html'),
         verify: page('verify/index.html'),
+        lounge: page('lounge/index.html'),
       },
     },
   },

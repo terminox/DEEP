@@ -1,18 +1,19 @@
 // The way in: Apple's and Google's official store badges, used unmodified as their guidelines
 // require. A section sizes the pair by setting `--badge` (the artwork height) on or above it.
 import type { CSSProperties } from 'react'
+import { appStoreURL, playStoreURL } from '../../stores.ts'
 import './StoreBadges.css'
 
 const stores = [
   {
     id: 'app-store',
-    href: 'https://apps.apple.com/us/app/deep-peace-mental-wellness/id6834457133',
+    href: appStoreURL,
     badge: '/badges/app-store.svg',
     label: 'Download DEEP on the App Store',
   },
   {
     id: 'google-play',
-    href: 'https://play.google.com/store/apps/details?id=space.deeppeace.app',
+    href: playStoreURL,
     badge: '/badges/google-play.png',
     label: 'Get DEEP on Google Play',
   },

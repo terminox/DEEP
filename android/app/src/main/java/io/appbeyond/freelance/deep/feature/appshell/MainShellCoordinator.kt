@@ -88,6 +88,8 @@ import java.time.Clock
 import java.time.ZoneId
 import io.appbeyond.freelance.deep.feature.playlist.store.MockPlaylistStore
 import io.appbeyond.freelance.deep.feature.playlist.store.PlaylistStore
+import io.appbeyond.freelance.deep.deeplink.DeepLink
+import io.appbeyond.freelance.deep.deeplink.DeepLinkInbox
 import io.appbeyond.freelance.deep.shared.components.LocalMiniPlayerClearance
 import io.appbeyond.freelance.deep.shared.components.LocalTabReselection
 import io.appbeyond.freelance.deep.shared.localization.AppLanguage
@@ -270,6 +272,8 @@ fun MainShellCoordinator(
   flushBeforeLogOut: suspend () -> Boolean,
   resetAccountState: suspend () -> Unit,
   modifier: Modifier = Modifier,
+  deepLinks: DeepLinkInbox = remember { DeepLinkInbox() },
+  globalPauseOpen: Boolean = false,
   onBeginDeepSession: (DeepSession) -> Unit = {},
   deepSessionRunning: Boolean = false,
   homeContent: @Composable (actions: HomeActions) -> Unit = {},
@@ -361,6 +365,23 @@ fun MainShellCoordinator(
       openFukuLounge = { push(DeepTab.Home, DeepRoute.FukuLounge) },
       openPaywall = { source -> openPaywall(DeepTab.Home, source) },
     )
+  }
+
+  // An opened lounge link: consumed once, and only acted on when the member is
+  // not mid-practice (the live meditation or a DEEP Session) — then it only
+  // opens the app. Lands on Home with the lounge pushed, unless already there.
+  val openedLink by deepLinks.pending.collectAsStateWithLifecycle()
+  val practising by rememberUpdatedState(globalPauseOpen || deepSessionRunning)
+  LaunchedEffect(openedLink) {
+    if (openedLink != DeepLink.FukuLounge) return@LaunchedEffect
+    deepLinks.clear()
+    if (practising) return@LaunchedEffect
+    selected = DeepTab.Home
+    val home = stacks.getValue(DeepTab.Home)
+    if (home.last().route !is DeepRoute.FukuLounge) {
+      dropAbove(DeepTab.Home, 0)
+      push(DeepTab.Home, DeepRoute.FukuLounge)
+    }
   }
 
   // Read through `derivedStateOf`, so the shell recomposes only as the pill

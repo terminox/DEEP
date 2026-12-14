@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.appbeyond.freelance.deep.auth.TokenRefresher
+import io.appbeyond.freelance.deep.deeplink.DeepLinkInbox
 import io.appbeyond.freelance.deep.feature.deepsession.model.DeepSession
 import io.appbeyond.freelance.deep.feature.globalpause.currentCardLift
 import io.appbeyond.freelance.deep.feature.deepsound.player.MockSoundPlayer
@@ -164,6 +166,7 @@ private object Handoff {
 @Composable
 fun AppRoot(
   accountStore: AccountStore,
+  deepLinks: DeepLinkInbox = remember { DeepLinkInbox() },
   onboardingStore: OnboardingProgressStore,
   onboardingRemote: OnboardingRemote,
   awaitOnboardingLoaded: suspend () -> Unit,
@@ -210,6 +213,9 @@ fun AppRoot(
     signedIn = account != null,
     completedOnboarding = onboarding.hasCompletedOnboarding,
   )
+
+  // Signed out, a link just opens the app. While restoring it stays pending.
+  if (phase == RootPhase.Flow) SideEffect { deepLinks.clear() }
 
   LaunchedEffect(Unit) {
     if (beatAlreadyPlayed) return@LaunchedEffect
@@ -336,6 +342,8 @@ fun AppRoot(
             }
             MainShellCoordinator(
               accountStore = accountStore,
+              deepLinks = deepLinks,
+              globalPauseOpen = pauseOpen,
               onboardingStore = onboardingStore,
               language = language,
               reminderStore = reminderStore,

@@ -50,6 +50,8 @@ final class AppDependencies {
   let pauseSession: GlobalPauseSession
   /// Reporting and blocking peace messages, and the member's block list.
   let moderationStore: ModerationStore
+  /// The link the app was opened with, waiting for the shell to follow it.
+  let deepLinks: DeepLinkInbox
   let imageLoader: any ImageLoading
   /// The same disk cache decoded at screen size, for the one photograph that
   /// fills the whole screen (Now Playing). Kept apart so a full-size decode
@@ -64,6 +66,7 @@ final class AppDependencies {
     let client = APIClient(baseURL: config.apiBaseURL, tokens: KeychainTokenStore())
     self.config = config
     self.apiClient = client
+    self.deepLinks = DeepLinkInbox(loungeURL: config.loungeURL)
     self.languageStore = LanguageStore()
     let reminderStore = ReminderStore()
     self.reminderStore = reminderStore

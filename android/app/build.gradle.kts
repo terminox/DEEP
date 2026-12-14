@@ -115,6 +115,8 @@ android {
     // the paywall's fine print can never link different pages.
     buildConfigField("String", "TERMS_URL", "\"https://deeppeace.space/terms\"")
     buildConfigField("String", "PRIVACY_URL", "\"https://deeppeace.space/privacy\"")
+    // What the lounge's share pill sends; the manifest's App Link opens it.
+    buildConfigField("String", "LOUNGE_URL", "\"https://deeppeace.space/lounge\"")
   }
 
   // One dimension, four environments — the Gradle shape of the xcconfig chain in

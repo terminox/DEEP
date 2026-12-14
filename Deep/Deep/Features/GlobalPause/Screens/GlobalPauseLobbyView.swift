@@ -95,12 +95,17 @@ struct GlobalPauseLobbyView: View {
         StretchyHero(media: heroMedia, height: heroHeight)
 
         VStack(alignment: .leading, spacing: .rhythm) {
-          // Follows what the room is actually doing rather than the clock, so
-          // the badge never claims a set that failed to load or that the member
-          // has taken back with their own music.
-          if stage != .off {
-            onAir
+          HStack {
+            // Follows what the room is actually doing rather than the clock, so
+            // the badge never claims a set that failed to load or that the
+            // member has taken back with their own music.
+            if stage != .off {
+              onAir
+            }
+            LoungeShareButton()
+              .frame(maxWidth: .infinity, alignment: .trailing)
           }
+          .padding(.horizontal, .edge)
 
           if let card {
             GlobalPauseCardSlot(card: card, role: .home)
@@ -215,7 +220,6 @@ struct GlobalPauseLobbyView: View {
       isMuted.toggle()
       radio.setMuted(isMuted)
     }
-    .padding(.horizontal, .edge)
   }
 
   // MARK: - The broadcast

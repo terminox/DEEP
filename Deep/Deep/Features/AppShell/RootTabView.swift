@@ -33,6 +33,7 @@ struct RootTabView: UIViewControllerRepresentable {
   let imageLoader: any ImageLoading
   let fullScreenImageLoader: any ImageLoading
   let videoCache: VideoCache?
+  let deepLinks: DeepLinkInbox
 
   func makeUIViewController(context: Context) -> MainTabController {
     MainTabController(
@@ -58,7 +59,8 @@ struct RootTabView: UIViewControllerRepresentable {
       moderationStore: moderationStore,
       imageLoader: imageLoader,
       fullScreenImageLoader: fullScreenImageLoader,
-      videoCache: videoCache
+      videoCache: videoCache,
+      deepLinks: deepLinks
     )
   }
 
@@ -92,7 +94,8 @@ struct RootTabView: UIViewControllerRepresentable {
     moderationStore: ModerationStore(remote: MockModerationRemote()),
     imageLoader: FixtureImageLoader(),
     fullScreenImageLoader: FixtureImageLoader(),
-    videoCache: nil
+    videoCache: nil,
+    deepLinks: DeepLinkInbox(loungeURL: DeepLink.loungePlaceholder)
   )
   .ignoresSafeArea()
 }

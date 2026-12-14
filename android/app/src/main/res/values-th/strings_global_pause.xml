@@ -24,6 +24,9 @@
 
   <!-- Fuku's Lounge -->
   <string name="pause_lounge_title">เลานจ์ของ Fuku</string>
+  <string name="pause_lounge_share">แชร์</string>
+  <string name="pause_lounge_share_a11y">แชร์เลานจ์ของ Fuku</string>
+  <string name="pause_lounge_share_message">มาหยุดพักไปด้วยกันที่เลานจ์ของ DJ Fuku บน DEEP</string>
   <string name="pause_messages_title">ข้อความแห่งสันติ</string> <!-- no iOS Thai -->
   <string name="pause_message_quoted">“%1$s”</string>
   <string name="pause_message_a11y_from">จาก %1$s</string> <!-- no iOS Thai -->

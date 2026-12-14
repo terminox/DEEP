@@ -49,9 +49,7 @@ struct OnAirPill: View {
           .accessibilityHidden(true)
       }
     }
-    .padding(.horizontal, 9)
-    .padding(.vertical, 5)
-    .background(.white.opacity(0.5), in: Capsule())
+    .loungePill()
     .animation(.exhale, value: isMuted)
     .onAppear { breathe() }
     .onChange(of: isMuted) { _, _ in breathe() }
@@ -67,6 +65,16 @@ struct OnAirPill: View {
     withAnimation(.exhale.repeatForever(autoreverses: true)) {
       dotDimmed = true
     }
+  }
+}
+
+extension View {
+  /// The lounge's small-capsule recipe (the `FeatureCard` duration pill): the
+  /// ON AIR badge and the SHARE pill beside it wear the same one.
+  func loungePill() -> some View {
+    padding(.horizontal, 9)
+      .padding(.vertical, 5)
+      .background(.white.opacity(0.5), in: Capsule())
   }
 }
 

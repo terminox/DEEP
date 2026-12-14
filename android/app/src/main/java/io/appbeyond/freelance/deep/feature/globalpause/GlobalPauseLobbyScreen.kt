@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -73,6 +75,7 @@ import io.appbeyond.freelance.deep.feature.deepsound.SoundIcons
 import io.appbeyond.freelance.deep.feature.deepsound.player.MockSoundPlayer
 import io.appbeyond.freelance.deep.feature.deepsound.player.SoundPlaying
 import io.appbeyond.freelance.deep.feature.globalpause.components.GlobalPauseCard
+import io.appbeyond.freelance.deep.feature.globalpause.components.LoungeSharePill
 import io.appbeyond.freelance.deep.feature.globalpause.components.OnAirPill
 import io.appbeyond.freelance.deep.feature.globalpause.components.PeaceMessageCard
 import io.appbeyond.freelance.deep.feature.globalpause.components.PeaceMessageCardActions
@@ -339,15 +342,21 @@ fun GlobalPauseLobbyScreen(
             Modifier.offset(y = -HERO_OVERLAP),
             verticalArrangement = Arrangement.spacedBy(Dp.rhythm),
           ) {
-            if (stage != LoungeBroadcast.Stage.Off) {
-              OnAirPill(
-                isMuted = isMuted,
-                onTap = {
-                  isMuted = !isMuted
-                  radio.setMuted(isMuted)
-                },
-                modifier = Modifier.padding(horizontal = Dp.edge),
-              )
+            Row(
+              Modifier.fillMaxWidth().padding(horizontal = Dp.edge),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              if (stage != LoungeBroadcast.Stage.Off) {
+                OnAirPill(
+                  isMuted = isMuted,
+                  onTap = {
+                    isMuted = !isMuted
+                    radio.setMuted(isMuted)
+                  },
+                )
+              }
+              Spacer(Modifier.weight(1f))
+              LoungeSharePill()
             }
             GlobalPauseCard(
               state = pause.cardState,

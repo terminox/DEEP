@@ -36,12 +36,17 @@ final class GlobalPauseCoordinatorController: UIViewController {
   private let pauseRepository: any PauseEventRepository
   private let moderationStore: ModerationStore
   private let imageLoader: any ImageLoading
+  /// What the lounge's share pill sends.
+  private let loungeURL: URL
   private let scene = GlobalPauseEarthScene()
   private let navigation = UINavigationController()
   /// Pushed screens that draw their own top (the paywall), so the system bar
   /// stays hidden over them as it does over the root feed. Weak, so a popped
   /// screen leaves on its own.
   private let barlessScreens = NSHashTable<UIViewController>.weakObjects()
+  /// The lounge while it is on the stack, so a link into it can tell it is
+  /// already there.
+  private weak var lobbyHost: UIViewController?
 
   /// The session audio, alive only while the experience is presented.
   private var sessionAudio: GlobalPauseAudioPlayer?
@@ -85,7 +90,8 @@ final class GlobalPauseCoordinatorController: UIViewController {
     pauseSession: GlobalPauseSession,
     pauseRepository: any PauseEventRepository,
     moderationStore: ModerationStore,
-    imageLoader: any ImageLoading
+    imageLoader: any ImageLoading,
+    loungeURL: URL
   ) {
     self.player = soundPlayer
     self.soundRepository = soundRepository
@@ -103,6 +109,7 @@ final class GlobalPauseCoordinatorController: UIViewController {
     self.pauseRepository = pauseRepository
     self.moderationStore = moderationStore
     self.imageLoader = imageLoader
+    self.loungeURL = loungeURL
     super.init(nibName: nil, bundle: nil)
   }
 
@@ -241,12 +248,18 @@ final class GlobalPauseCoordinatorController: UIViewController {
 
   /// - Parameter showsNavigationBar: `false` for a screen that draws its own
   ///   top, like the paywall; the delegate keeps the bar hidden over it.
-  private func push(_ leaf: some View, showsNavigationBar: Bool = true) {
+  @discardableResult
+  private func push(
+    _ leaf: some View,
+    showsNavigationBar: Bool = true,
+    animated: Bool = true
+  ) -> UIViewController {
     let host = UIHostingController(rootView: leaf.preferredColorScheme(.light))
     host.view.backgroundColor = .clear
     // Before the push: the delegate's `willShow` runs inside it.
     if !showsNavigationBar { barlessScreens.add(host) }
-    navigation.pushViewController(host, animated: true)
+    navigation.pushViewController(host, animated: animated)
+    return host
   }
 
   /// The DEEP Premium invitation, pushed like the Sounds and You tabs push it.
@@ -271,9 +284,10 @@ final class GlobalPauseCoordinatorController: UIViewController {
   /// Fuku's Lounge rides the system push (the card-lift into the session is
   /// the tab's one hero transition). The lounge is the card's only seat now,
   /// so pushing here adopts it directly.
-  private func showLobby() {
-    push(
+  private func showLobby(animated: Bool = true) {
+    lobbyHost = push(
       GlobalPauseLobbyView(card: card)
+        .environment(\.loungeURL, loungeURL)
         .environment(\.globalPauseSession, pauseSession)
         .environment(\.pauseEventRepository, pauseRepository)
         // Report and Block are offered only to a signed-in member.
@@ -281,8 +295,20 @@ final class GlobalPauseCoordinatorController: UIViewController {
         .environment(\.moderationStore, moderationStore)
         .environment(\.loungeRadio, loungeRadio)
         .environment(\.soundPlayer, player)
-        .modifier(hostedEnvironment)
+        .modifier(hostedEnvironment),
+      animated: animated
     )
+  }
+
+  /// Opens Fuku's Lounge from a link: straight from the root, whatever this
+  /// tab had open, unless the lounge is already what the member sees. Without
+  /// a window (a cold launch, before the shell is on screen) it is simply
+  /// there when the tab first appears.
+  func openLounge() {
+    loadViewIfNeeded()
+    if let lobbyHost, navigation.topViewController === lobbyHost { return }
+    navigation.popToRootViewController(animated: false)
+    showLobby(animated: view.window != nil)
   }
 
   /// The DEEP Session threshold rides the system push like any other leaf, so

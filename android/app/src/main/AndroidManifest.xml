@@ -45,6 +45,17 @@
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <!--
+        Fuku's Lounge share link. The domain's proof is
+        deep-web/public/.well-known/assetlinks.json.
+      -->
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" android:host="deeppeace.space" android:path="/lounge" />
+        <data android:scheme="https" android:host="deeppeace.space" android:path="/lounge/" />
+      </intent-filter>
     </activity>
 
     <!--

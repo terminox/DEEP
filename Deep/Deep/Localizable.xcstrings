@@ -612,6 +612,39 @@
         }
       }
     },
+    "Come pause with me in DJ Fuku's Lounge on DEEP." : {
+      "comment" : "The message sent with the lounge link from the share sheet.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มาหยุดพักไปด้วยกันที่เลานจ์ของ DJ Fuku บน DEEP"
+          }
+        }
+      }
+    },
+    "SHARE" : {
+      "comment" : "The lounge's share pill, beside ON AIR. All caps, like ON AIR.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แชร์"
+          }
+        }
+      }
+    },
+    "Share Fuku's Lounge" : {
+      "comment" : "Accessibility label for the lounge's share pill.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แชร์เลานจ์ของ Fuku"
+          }
+        }
+      }
+    },
     "^[%lld heart](inflect: true) sent to ^[%lld cause](inflect: true)" : {
       "localizations" : {
         "en" : {
