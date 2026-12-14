@@ -1,0 +1,23 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "space.deeppeace.app",
+      "sha256_cert_fingerprints": [
+        "68:AD:9E:64:16:E1:01:D7:3A:FF:79:EA:0D:FF:6E:57:75:7A:73:D0:6F:53:9E:09:1F:4A:79:51:9F:61:32:BE",
+        "91:22:01:D4:E0:A7:18:21:A7:E3:6D:08:C7:63:06:06:7F:AA:1C:61:22:AD:29:79:3C:D6:78:DB:31:7C:00:15"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "space.deeppeace.app.dev",
+      "sha256_cert_fingerprints": [
+        "C4:11:41:29:26:AD:C8:04:38:C4:0A:D1:C7:12:C8:3A:0F:39:E3:91:1C:59:EE:24:11:BF:A4:F7:E7:2E:5F:EF"
+      ]
+    }
+  }
+]

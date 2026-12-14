@@ -23,6 +23,9 @@
 
   <!-- Fuku's Lounge -->
   <string name="pause_lounge_title">Fuku\'s Lounge</string>
+  <string name="pause_lounge_share">SHARE</string>
+  <string name="pause_lounge_share_a11y">Share Fuku\'s Lounge</string>
+  <string name="pause_lounge_share_message">Come pause with me in DJ Fuku\'s Lounge on DEEP.</string>
   <string name="pause_messages_title">Peace messages</string>
   <!-- A message, in curly quotes. -->
   <string name="pause_message_quoted">“%1$s”</string>

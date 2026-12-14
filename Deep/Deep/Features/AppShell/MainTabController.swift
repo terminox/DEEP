@@ -92,6 +92,12 @@ final class MainTabController: UITabBarController {
     case home, sounds, garden, compassion, you
   }
 
+  /// The link the app was opened with. The shell exists only for a signed-in
+  /// member, so whatever reaches it here is followed.
+  private let deepLinks: DeepLinkInbox
+  /// The Home tab's coordinator, kept to route a link into Fuku's Lounge.
+  private weak var globalPause: GlobalPauseCoordinatorController?
+
   private var composedItems: [ComposedTabItem] = []
   private var isTabBarMinimized = false
   /// True only while `setTabItemsIconOnly(_:)` reasserts `selectedIndex` for
@@ -122,7 +128,8 @@ final class MainTabController: UITabBarController {
     moderationStore: ModerationStore,
     imageLoader: any ImageLoading,
     fullScreenImageLoader: any ImageLoading,
-    videoCache: VideoCache? = nil
+    videoCache: VideoCache? = nil,
+    deepLinks: DeepLinkInbox
   ) {
     self.onboardingStore = onboardingStore
     self.accountStore = accountStore
@@ -147,6 +154,7 @@ final class MainTabController: UITabBarController {
     self.imageLoader = imageLoader
     self.fullScreenImageLoader = fullScreenImageLoader
     self.videoCache = videoCache
+    self.deepLinks = deepLinks
     super.init(nibName: nil, bundle: nil)
   }
 
@@ -169,6 +177,7 @@ final class MainTabController: UITabBarController {
     // minimize-on-scroll only while a track is loaded — see the note there.
     tabBarMinimizeBehavior = .never
     observeHasTrack()
+    observeDeepLinks()
   }
 
   private func configureChildren() {
@@ -190,8 +199,10 @@ final class MainTabController: UITabBarController {
       pauseSession: pauseSession,
       pauseRepository: pauseRepository,
       moderationStore: moderationStore,
-      imageLoader: imageLoader
+      imageLoader: imageLoader,
+      loungeURL: deepLinks.loungeURL
     )
+    self.globalPause = globalPause
     globalPause.tabBarItem = tabItem(title: String(localized: "Home", bundle: .app, locale: .app), systemImage: "globe.americas.fill")
 
     // While a track is loaded, the shared player surfaces globally as the tab
@@ -224,6 +235,37 @@ final class MainTabController: UITabBarController {
     )
 
     viewControllers = [globalPause, sounds, garden, portfolio, you]
+  }
+
+  // MARK: - Links into the app
+
+  /// Follows a waiting link, now (a cold launch parks it before the shell
+  /// exists) and whenever another arrives, via the `observeHasTrack` re-arming
+  /// pattern.
+  private func observeDeepLinks() {
+    let pending = withObservationTracking {
+      deepLinks.pending
+    } onChange: { [weak self] in
+      Task { @MainActor [weak self] in self?.observeDeepLinks() }
+    }
+    guard pending != nil else { return }
+    follow(deepLinks.take())
+  }
+
+  private func follow(_ link: DeepLink?) {
+    guard case .fukuLounge = link else { return }
+    // Something over the shell — a meditation, a DEEP Session, Now Playing —
+    // is the member in the middle of something. The link only opens the app.
+    guard !isCoveredByPresentation else { return }
+    selectedIndex = Tab.home.rawValue
+    globalPause?.openLounge()
+  }
+
+  /// Presentations from inside a tab land on whichever controller defines the
+  /// presentation context, usually the window's SwiftUI root, so ask there too.
+  private var isCoveredByPresentation: Bool {
+    presentedViewController != nil
+      || view.window?.rootViewController?.presentedViewController != nil
   }
 
   // MARK: - Bottom accessory (mini player)

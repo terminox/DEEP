@@ -90,7 +90,8 @@ struct AppRootView: View {
           moderationStore: deps.moderationStore,
           imageLoader: deps.imageLoader,
           fullScreenImageLoader: deps.fullScreenImageLoader,
-          videoCache: deps.videoCache
+          videoCache: deps.videoCache,
+          deepLinks: deps.deepLinks
         )
         .ignoresSafeArea()
         .transition(.opacity)
@@ -135,6 +136,14 @@ struct AppRootView: View {
     .environment(\.imageLoader, deps.imageLoader)
     .environment(\.videoCache, deps.videoCache)
     .task { await bootstrap() }
+    // Universal links (`deeppeace.space/lounge`) arrive here, warm or cold. The
+    // signed-in shell follows a waiting link; onboarding has nowhere to take it,
+    // so a link that finds the member signed out just opens the app. While the
+    // session is still restoring it waits for the answer.
+    .onOpenURL { url in
+      deps.deepLinks.receive(url)
+      if phase == .flow { deps.deepLinks.discard() }
+    }
     // Returning to the foreground retries the practice journal's and the
     // listen reporter's offline queues, picks up sessions recorded on other
     // installs, and re-pulls the garden (plant + sunlight + wallet) and the
@@ -179,6 +188,7 @@ struct AppRootView: View {
     // a just-picked Mind Tree is already the server's selected plant. Launch
     // itself arrives restoring → main and is refreshed by `bootstrap()`.
     .onChange(of: phase) { old, new in
+      if new == .flow { deps.deepLinks.discard() }
       guard old == .flow, new == .main else { return }
       Task {
         async let garden: Void = deps.gardenStore.refresh()

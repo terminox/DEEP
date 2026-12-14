@@ -1,6 +1,7 @@
 package io.appbeyond.freelance.deep
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import io.appbeyond.freelance.deep.deeplink.DeepLink
 import io.appbeyond.freelance.deep.feature.appshell.AppRoot
 import io.appbeyond.freelance.deep.feature.appshell.PreferenceActions
 import io.appbeyond.freelance.deep.feature.compassion.CompassionCategoryScreen
@@ -121,6 +123,9 @@ class MainActivity : ComponentActivity() {
     // session — so the member's remembered DEEP Premium answer is read in time.
     dependencies.startPremium()
 
+    // A cold start by link. Not on a recreate, which would replay it.
+    if (savedInstanceState == null) offerDeepLink(intent)
+
     // From 33 a language picked in the system's per-app settings reaches a
     // running process as a configuration change ([onConfigurationChanged]);
     // one picked while DEEP was not running is adopted here. Either way the
@@ -183,6 +188,7 @@ class MainActivity : ComponentActivity() {
       ) {
         AppRoot(
           accountStore = dependencies.accountStore,
+          deepLinks = dependencies.deepLinks,
           onboardingStore = dependencies.onboardingStore,
           onboardingRemote = dependencies.onboardingRemote,
           awaitOnboardingLoaded = dependencies::awaitOnboardingLoaded,
@@ -341,6 +347,19 @@ class MainActivity : ComponentActivity() {
         )
       }
     }
+  }
+
+  /** A link opened while DEEP is already running (launchMode singleTop). */
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    offerDeepLink(intent)
+  }
+
+  private fun offerDeepLink(intent: Intent) {
+    val uri = intent.data ?: return
+    val link = DeepLink.parse(uri.scheme, uri.host, uri.path) ?: return
+    (application as DeepApplication).dependencies.deepLinks.offer(link)
   }
 
   /**

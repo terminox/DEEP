@@ -1,0 +1,18 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "C7Y8F84JCQ.space.deeppeace.app",
+          "C7Y8F84JCQ.space.deeppeace.app.dev",
+          "C7Y8F84JCQ.space.deeppeace.app.staging",
+          "C7Y8F84JCQ.space.deeppeace.app.pilot"
+        ],
+        "components": [
+          { "/": "/lounge", "comment": "DJ Fuku's Lounge" },
+          { "/": "/lounge/", "comment": "DJ Fuku's Lounge" }
+        ]
+      }
+    ]
+  }
+}

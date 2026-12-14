@@ -1,0 +1,36 @@
+.lounge {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 48px var(--edge) 64px;
+  text-align: center;
+  background-image: var(--atmosphere);
+  color: var(--deep-plum);
+  font-family: var(--sans);
+  --badge: 44px;
+}
+
+.lounge-poster {
+  width: min(100%, 320px);
+  height: auto;
+  border-radius: var(--card);
+  box-shadow: var(--bloom-shadow);
+}
+
+.lounge h1 {
+  max-width: 14em;
+  margin: 8px 0 0;
+  font: 300 var(--h1) / 1.25 var(--serif);
+}
+
+.lounge p {
+  max-width: 28em;
+  margin: 0 0 8px;
+  font-size: var(--body);
+  line-height: 1.6;
+  color: var(--drift-grey);
+}

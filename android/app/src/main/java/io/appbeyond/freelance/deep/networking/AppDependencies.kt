@@ -1,5 +1,6 @@
 package io.appbeyond.freelance.deep.networking
 
+import io.appbeyond.freelance.deep.deeplink.DeepLinkInbox
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import androidx.annotation.RawRes
@@ -271,6 +272,9 @@ class AppDependencies(context: Context) {
   )
 
   val accountStore: AccountStore = apiAccountStore
+
+  /** An opened `deeppeace.space` link, from the activity to the signed-in shell. */
+  val deepLinks = DeepLinkInbox()
 
   val onboardingRemote: OnboardingRemote =
     ApiOnboardingRemote(retrofit.create(OnboardingService::class.java))

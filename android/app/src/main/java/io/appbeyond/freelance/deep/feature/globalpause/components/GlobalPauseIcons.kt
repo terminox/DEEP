@@ -81,6 +81,15 @@ object GlobalPauseIcons {
     }
   }
 
+  /** `square.and.arrow.up` — the lounge's share pill. */
+  val Share: ImageVector = glyph("PauseShare") {
+    line {
+      moveTo(12f, 15f); lineTo(12f, 3.5f)
+      moveTo(8f, 7.5f); lineTo(12f, 3.5f); lineTo(16f, 7.5f)
+      moveTo(8.5f, 10.5f); lineTo(6f, 10.5f); lineTo(6f, 20.5f); lineTo(18f, 20.5f); lineTo(18f, 10.5f); lineTo(15.5f, 10.5f)
+    }
+  }
+
   private class Layers(val builder: ImageVector.Builder) {
     fun solid(path: PathBuilder.() -> Unit) {
       builder.addPath(
