@@ -242,6 +242,10 @@ grep -q 'beta-reports-active' <<<"$ENTS" || die "not a TestFlight-capable signat
 tr -d ' \n\t' <<<"$ENTS" | grep -q '<key>get-task-allow</key><false/>' \
   || die "get-task-allow is true — a development signature, not a distribution one"
 grep -q "$TEAM_ID" <<<"$ENTS" || die "the signature isn't from team $TEAM_ID"
+# Without it, deeppeace.space/lounge opens a web page instead of the app. A profile minted
+# before Associated Domains was enabled on the App ID signs the build but silently drops it.
+grep -q 'applinks:deeppeace.space' <<<"$ENTS" \
+  || die "no applinks:deeppeace.space entitlement — regenerate the \"DEEP App Store\" profile"
 ok "distribution signature for team $TEAM_ID, TestFlight enabled"
 codesign -dvvv "$APP" 2>&1 | sed -n 's/^Authority=/  · /p' | head -1
 

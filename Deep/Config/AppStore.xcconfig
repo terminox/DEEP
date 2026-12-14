@@ -17,8 +17,9 @@ CURRENT_PROJECT_VERSION = 1797121865
 
 // ---- Signing ----
 // Manual signing with a profile minted through the App Store Connect API (no Apple ID is
-// signed into Xcode on the release Mac, so Xcode can't manage one). No entitlements file:
-// the app uses no capability that needs one.
+// signed into Xcode on the release Mac, so Xcode can't manage one). The entitlements file
+// comes from Base (Config/Deep.entitlements: Associated Domains for deeppeace.space), so the
+// profile must carry that capability — scripts/archive-app-store.sh checks it did.
 CODE_SIGN_STYLE = Manual
 CODE_SIGN_IDENTITY = Apple Distribution
 PROVISIONING_PROFILE_SPECIFIER = DEEP App Store
