@@ -4,7 +4,7 @@ import { getRemoteConfig, updateRemoteConfig } from '../api/endpoints'
 import { apiErrorMessage } from '../api/errors'
 import { PendingBar } from '../components/PendingBar'
 
-type SwitchField = 'onboardingPaywall' | 'passwordReset'
+type SwitchField = 'onboardingPaywall' | 'passwordReset' | 'inviteHearts'
 
 type SwitchPanelProps = {
   title: string
@@ -141,6 +141,19 @@ function RemoteConfigPage() {
                 code right now”.
               </>
             )
+          }
+        />
+        <SwitchPanel
+          title="Invites"
+          field="inviteHearts"
+          label="Hearts for invites"
+          hint={
+            <>
+              On by default. When on, a new member and the friend who invited
+              them each receive 5 hearts after the new member’s first practice.
+              Turning it off affects friends who practise from then on. Takes
+              effect after you publish it.
+            </>
           }
         />
       </div>

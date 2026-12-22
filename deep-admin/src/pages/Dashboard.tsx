@@ -1,5 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { listCategories, listCollections, listUsers } from '../api/endpoints'
+import {
+  getInviteStats,
+  listCategories,
+  listCollections,
+  listUsers,
+} from '../api/endpoints'
 
 function StatCard({ label, value }: { label: string; value: number | string }) {
   return (
@@ -21,6 +26,13 @@ function DashboardPage() {
   })
   const users = useQuery({ queryKey: ['users'], queryFn: () => listUsers() })
 
+  // Left out of `loading`: an older API has no invite stats, and the rest of the
+  // dashboard must still show.
+  const invites = useQuery({
+    queryKey: ['invites', 'stats'],
+    queryFn: () => getInviteStats(),
+  })
+
   const loading =
     categories.isLoading || collections.isLoading || users.isLoading
 
@@ -40,6 +52,11 @@ function DashboardPage() {
           <StatCard label="Categories" value={categories.data?.length ?? 0} />
           <StatCard label="Collections" value={collections.data?.length ?? 0} />
           <StatCard label="Users" value={users.data?.length ?? 0} />
+          <StatCard label="Friends joined" value={invites.data?.joined ?? '—'} />
+          <StatCard
+            label="Friends who practised"
+            value={invites.data?.practised ?? '—'}
+          />
         </div>
       )}
     </div>
