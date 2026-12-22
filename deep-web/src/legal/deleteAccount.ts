@@ -5,7 +5,7 @@ import { site, type Localized } from './document.ts'
 export const deleteAccount: Localized = {
   en: {
     title: 'Delete your DEEP account',
-    updated: 'Last updated: 5 December 2026',
+    updated: 'Last updated: 23 December 2026',
     intro: 'You can delete your DEEP account and its data at any time, with or without the app.',
     sections: [
       {
@@ -28,11 +28,13 @@ export const deleteAccount: Localized = {
           'Your account: email, display name, password and sessions.',
           'Your onboarding answers, practice history, mood and intention notes, playlists, Mind Garden, hearts and sunlight.',
           'Your peace messages.',
+          'Your invite code, and your connection to whoever invited you and anyone who joined through you.',
         ],
       },
       {
         heading: 'What is kept, and for how long',
         bullets: [
+          'If someone joined through your invite, a hidden record that they used an invite, without you in it. It is deleted with their account.',
           `Copies in backups, which expire within ${site.backupDays} days.`,
           'Purchase and subscription records, kept for accounting, refunds and disputes for as long as the law requires.',
         ],
@@ -47,7 +49,7 @@ export const deleteAccount: Localized = {
   },
   th: {
     title: 'ลบบัญชี DEEP ของคุณ',
-    updated: 'ปรับปรุงล่าสุด: 5 ธันวาคม 2569',
+    updated: 'ปรับปรุงล่าสุด: 23 ธันวาคม 2569',
     intro: 'คุณลบบัญชี DEEP และข้อมูลได้ทุกเมื่อ ไม่ว่าจะมีแอปอยู่หรือไม่',
     sections: [
       {
@@ -66,11 +68,13 @@ export const deleteAccount: Localized = {
           'บัญชีของคุณ: อีเมล ชื่อที่แสดง รหัสผ่าน และเซสชัน',
           'คำตอบตอนเริ่มใช้งาน ประวัติการฝึก บันทึกอารมณ์และความตั้งใจ เพลย์ลิสต์ Mind Garden หัวใจและแสงแดด',
           'ข้อความแห่งสันติของคุณ',
+          'รหัสคำเชิญของคุณ และการเชื่อมต่อของคุณกับผู้ที่เชิญคุณและผู้ที่เข้าร่วมผ่านคำเชิญของคุณ',
         ],
       },
       {
         heading: 'ข้อมูลที่ยังเก็บไว้ และระยะเวลา',
         bullets: [
+          'หากมีคนเข้าร่วมผ่านคำเชิญของคุณ เราเก็บบันทึกที่ซ่อนไว้ว่าเขาใช้คำเชิญแล้ว โดยไม่มีข้อมูลของคุณ และจะลบพร้อมกับบัญชีของเขา',
           `สำเนาในข้อมูลสำรอง ซึ่งจะหมดอายุภายใน ${site.backupDays} วัน`,
           'บันทึกการซื้อและการสมัครสมาชิก เก็บไว้เพื่อการทำบัญชี การคืนเงิน และข้อพิพาท ตามระยะเวลาที่กฎหมายกำหนด',
         ],
