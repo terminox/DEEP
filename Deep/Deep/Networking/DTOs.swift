@@ -135,6 +135,8 @@ struct OnboardingConfigDTO: Decodable {
   let showPaywall: Bool?
   /// Same reasoning: missing means "Forgot password?" stays hidden.
   let showForgotPassword: Bool?
+  /// Same reasoning: missing means sign-up doesn't mention hearts for invites.
+  let inviteHearts: Bool?
 }
 
 struct OnboardingProfileDTO: Decodable {
@@ -420,6 +422,27 @@ struct BlockAuthorResponseDTO: Decodable {
 
 struct BlockedMembersResponseDTO: Decodable {
   let blocks: [BlockedMemberDTO]
+}
+
+// MARK: - Invites
+
+struct InviteAcceptRequestDTO: Encodable {
+  let code: String
+}
+
+struct FriendDTO: Decodable {
+  let id: String
+  let displayName: String
+  let joinedAt: String
+}
+
+struct FriendCircleDTO: Decodable {
+  let code: String
+  let giftHearts: Int
+  let heartsReceived: Int
+  let canAcceptInvite: Bool
+  let invitedBy: FriendDTO?
+  let friends: [FriendDTO]
 }
 
 // MARK: - Garden & rewards

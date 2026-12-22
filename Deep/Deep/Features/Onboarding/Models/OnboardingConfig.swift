@@ -21,6 +21,9 @@ struct OnboardingConfig: Equatable {
   /// Whether log in offers "Forgot password?". Off until an admin publishes it,
   /// which they do once the server can actually email a reset code.
   var showsForgotPassword = false
+  /// Whether joining through a friend brings both people hearts, so sign-up can
+  /// say so.
+  var giftsInviteHearts = false
 
   /// No content — what the flow shows before the backend answers.
   static let empty = OnboardingConfig(questions: [], mindTrees: [])

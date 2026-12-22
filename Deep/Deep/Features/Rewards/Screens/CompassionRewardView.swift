@@ -56,9 +56,7 @@ struct CompassionRewardView: View {
     }
     .scrollIndicators(.hidden)
     .safeAreaInset(edge: .bottom) {
-      RewardContinueButton(verbatim: buttonTitle, isFinal: isFinal, action: onContinue)
-        .padding(.horizontal, .edge)
-        .padding(.bottom, .rhythm)
+      RewardFooter(buttonTitle: buttonTitle, isFinal: isFinal, onContinue: onContinue)
     }
     .animation(.bloom, value: hasArrived)
     .task { await playEntrance() }

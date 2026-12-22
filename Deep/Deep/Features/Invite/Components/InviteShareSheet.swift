@@ -1,0 +1,70 @@
+import LinkPresentation
+import SwiftUI
+import UIKit
+
+struct InviteShareSheet: UIViewControllerRepresentable {
+  let invite: SharedInvite
+
+  func makeUIViewController(context: Context) -> UIActivityViewController {
+    UIActivityViewController(activityItems: invite.activityItems, applicationActivities: nil)
+  }
+
+  func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+struct SharedInvite: Identifiable {
+  let id = UUID()
+  let title: String
+  let url: URL
+  /// Nil if the card couldn't be drawn. The link still goes.
+  let card: UIImage?
+
+  var activityItems: [Any] {
+    guard let card else { return [url] }
+    return [InviteCardItem(card: card, title: title, url: url), url]
+  }
+}
+
+/// The card, for every app that can carry a picture and a link together.
+final class InviteCardItem: NSObject, UIActivityItemSource {
+  /// LINE's share extension. Whether it keeps both the picture and the link is
+  /// unconfirmed, and a card without its link invites nobody, so LINE gets the
+  /// link alone and draws the card's art from the page's preview.
+  private static let linkOnlyApps = ["jp.naver.line"]
+
+  private let card: UIImage
+  private let title: String
+  private let url: URL
+
+  init(card: UIImage, title: String, url: URL) {
+    self.card = card
+    self.title = title
+    self.url = url
+  }
+
+  func activityViewControllerPlaceholderItem(_ controller: UIActivityViewController) -> Any {
+    card
+  }
+
+  func activityViewController(
+    _ controller: UIActivityViewController,
+    itemForActivityType activityType: UIActivity.ActivityType?
+  ) -> Any? {
+    guard let app = activityType?.rawValue.lowercased() else { return card }
+    return Self.linkOnlyApps.contains { app.hasPrefix($0) } ? nil : card
+  }
+
+  func activityViewControllerLinkMetadata(_ controller: UIActivityViewController) -> LPLinkMetadata? {
+    let metadata = LPLinkMetadata()
+    metadata.title = title
+    metadata.originalURL = url
+    metadata.iconProvider = NSItemProvider(object: card)
+    return metadata
+  }
+}
+
+#Preview("Share an invite") {
+  InviteShareSheet(
+    invite: SharedInvite(title: "Breathe with me", url: InviteLink.basePlaceholder, card: nil)
+  )
+}

@@ -43,9 +43,11 @@ TERMS_URL = https:/$()/deeppeace.space/terms
 PRIVACY_URL = https:/$()/deeppeace.space/privacy
 
 // ---- Links into the app ----
-// The link Fuku's Lounge shares, and the one link the app opens itself at. Its host must match
-// the `applinks:` entry in Config/Deep.entitlements.
+// The link Fuku's Lounge shares, and what every invite starts with. The app opens itself at both.
+// Their host must match the `applinks:` entry in Config/Deep.entitlements, and their paths the
+// web's apple-app-site-association.
 LOUNGE_URL = https:/$()/deeppeace.space/lounge
+INVITE_URL = https:/$()/deeppeace.space/invite
 
 // ---- RevenueCat ----
 // The public SDK key of the DEEP Premium project's App Store app — public by

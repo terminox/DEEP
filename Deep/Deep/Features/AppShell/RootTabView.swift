@@ -30,6 +30,7 @@ struct RootTabView: UIViewControllerRepresentable {
   let pauseSession: GlobalPauseSession
   let pauseRepository: any PauseEventRepository
   let moderationStore: ModerationStore
+  let inviteStore: InviteStore
   let imageLoader: any ImageLoading
   let fullScreenImageLoader: any ImageLoading
   let videoCache: VideoCache?
@@ -57,6 +58,7 @@ struct RootTabView: UIViewControllerRepresentable {
       pauseSession: pauseSession,
       pauseRepository: pauseRepository,
       moderationStore: moderationStore,
+      inviteStore: inviteStore,
       imageLoader: imageLoader,
       fullScreenImageLoader: fullScreenImageLoader,
       videoCache: videoCache,
@@ -92,10 +94,14 @@ struct RootTabView: UIViewControllerRepresentable {
     ),
     pauseRepository: FixturePauseEventRepository(),
     moderationStore: ModerationStore(remote: MockModerationRemote()),
+    inviteStore: .preview(),
     imageLoader: FixtureImageLoader(),
     fullScreenImageLoader: FixtureImageLoader(),
     videoCache: nil,
-    deepLinks: DeepLinkInbox(loungeURL: DeepLink.loungePlaceholder)
+    deepLinks: DeepLinkInbox(
+      loungeURL: DeepLink.loungePlaceholder,
+      inviteURL: InviteLink.basePlaceholder
+    )
   )
   .ignoresSafeArea()
 }

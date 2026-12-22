@@ -147,6 +147,12 @@ private enum DeepTypePalette {
     weight: .light, uiWeight: .light,
     italic: true
   )
+  /// The one line an invite card says, large enough to read in a chat thumbnail.
+  static let invitation = DeepTypeToken(
+    style: .largeTitle, uiStyle: .largeTitle,
+    design: .serif, uiDesign: .serif,
+    weight: .light, uiWeight: .light
+  )
 }
 
 // MARK: - SwiftUI fonts
@@ -164,6 +170,7 @@ enum DeepType {
   static let bigNumber: Font = DeepTypePalette.bigNumber.font
   static let heroNumber: Font = DeepTypePalette.heroNumber.font
   static let revealTitle: Font = DeepTypePalette.revealTitle.font
+  static let invitation: Font = DeepTypePalette.invitation.font
 }
 
 // MARK: - UIKit fonts

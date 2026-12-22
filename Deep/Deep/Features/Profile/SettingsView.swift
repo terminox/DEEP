@@ -32,6 +32,7 @@ struct SettingsView: View {
   @Environment(\.openPaywall) private var openPaywall
   @Environment(\.openBlockedMembers) private var openBlockedMembers
   @Environment(\.moderationStore) private var moderationStore
+  @Environment(\.inviteStore) private var inviteStore
   @Environment(\.legalLinks) private var legalLinks
 
   @State private var showLogoutConfirm = false
@@ -437,6 +438,7 @@ struct SettingsView: View {
     playlistStore.resetLocalState()
     moodStore.resetLocalState()
     moderationStore.resetLocalState()
+    inviteStore.resetLocalState()
     // The nudge is about practice, and practice leaves with the account —
     // so the queue goes too. The *language* stays: what you read in
     // belongs to the phone, not to whoever is signed into it.
@@ -461,6 +463,7 @@ struct SettingsView: View {
         playlistStore.resetLocalState()
         moodStore.resetLocalState()
         moderationStore.resetLocalState()
+        inviteStore.resetLocalState()
         // The nudge is about practice, and practice leaves with the account —
         // so the queue goes too. The *language* stays: what you read in
         // belongs to the phone, not to whoever is signed into it.

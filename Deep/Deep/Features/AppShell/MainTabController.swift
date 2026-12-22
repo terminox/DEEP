@@ -59,6 +59,7 @@ final class MainTabController: UITabBarController {
   /// Reporting, blocking and the block list — the lounge's cards and the You
   /// tab's Settings must share one store, so a block in one is seen in both.
   private let moderationStore: ModerationStore
+  private let inviteStore: InviteStore
 
   /// The shared artwork cache, injected into every hosted tab so all tiles
   /// draw from one memory/disk store.
@@ -126,6 +127,7 @@ final class MainTabController: UITabBarController {
     pauseSession: GlobalPauseSession,
     pauseRepository: any PauseEventRepository,
     moderationStore: ModerationStore,
+    inviteStore: InviteStore,
     imageLoader: any ImageLoading,
     fullScreenImageLoader: any ImageLoading,
     videoCache: VideoCache? = nil,
@@ -151,6 +153,7 @@ final class MainTabController: UITabBarController {
     self.pauseSession = pauseSession
     self.pauseRepository = pauseRepository
     self.moderationStore = moderationStore
+    self.inviteStore = inviteStore
     self.imageLoader = imageLoader
     self.fullScreenImageLoader = fullScreenImageLoader
     self.videoCache = videoCache
@@ -178,6 +181,7 @@ final class MainTabController: UITabBarController {
     tabBarMinimizeBehavior = .never
     observeHasTrack()
     observeDeepLinks()
+    observeInviteOffer()
   }
 
   private func configureChildren() {
@@ -199,6 +203,7 @@ final class MainTabController: UITabBarController {
       pauseSession: pauseSession,
       pauseRepository: pauseRepository,
       moderationStore: moderationStore,
+      inviteStore: inviteStore,
       imageLoader: imageLoader,
       loungeURL: deepLinks.loungeURL
     )
@@ -253,12 +258,65 @@ final class MainTabController: UITabBarController {
   }
 
   private func follow(_ link: DeepLink?) {
-    guard case .fukuLounge = link else { return }
+    guard let link else { return }
+    if case .invite(let invite) = link, let code = invite.code {
+      inviteStore.keep(code)
+      // Only the server knows whether this member can still accept one.
+      Task { await inviteStore.refresh() }
+    }
     // Something over the shell — a meditation, a DEEP Session, Now Playing —
     // is the member in the middle of something. The link only opens the app.
     guard !isCoveredByPresentation else { return }
-    selectedIndex = Tab.home.rawValue
-    globalPause?.openLounge()
+    switch link {
+    case .fukuLounge:
+      selectedIndex = Tab.home.rawValue
+      globalPause?.openLounge()
+    case .invite(let invite):
+      open(invite.destination)
+    }
+  }
+
+  /// Shows what a friend shared. Nothing starts by itself.
+  private func open(_ destination: InviteDestination) {
+    switch destination {
+    case .session:
+      selectedIndex = Tab.home.rawValue
+      globalPause?.openDeepSession()
+    case .garden:
+      selectedIndex = Tab.garden.rawValue
+    case .home:
+      selectedIndex = Tab.home.rawValue
+      globalPause?.openHome()
+    }
+  }
+
+  /// Asks a new member about an invite they haven't answered, via the
+  /// `observeHasTrack` re-arming pattern. In the middle of something they
+  /// aren't asked; the invite waits for the next launch.
+  private func observeInviteOffer() {
+    let offer = withObservationTracking {
+      inviteStore.offer
+    } onChange: { [weak self] in
+      Task { @MainActor [weak self] in self?.observeInviteOffer() }
+    }
+    guard let offer, !isCoveredByPresentation else { return }
+    presentInviteOffer(offer)
+  }
+
+  private func presentInviteOffer(_ code: InviteCode) {
+    let root = InviteOfferSheet(code: code) { [weak self] in
+      self?.dismiss(animated: true)
+    }
+    .environment(\.inviteStore, inviteStore)
+    .environment(\.locale, languageStore.locale)
+    // iOS 26 hands a hosted SwiftUI tree a disabled environment when UIKit
+    // presents it, which leaves its buttons dead.
+    .environment(\.isEnabled, true)
+    .preferredColorScheme(.light)
+    let host = UIHostingController(rootView: root)
+    host.sheetPresentationController?.detents = [.medium(), .large()]
+    host.sheetPresentationController?.prefersGrabberVisible = true
+    present(host, animated: true)
   }
 
   /// Presentations from inside a tab land on whichever controller defines the
@@ -402,6 +460,7 @@ final class MainTabController: UITabBarController {
       .environment(\.moodStore, moodStore)
       .environment(\.continuityWitness, continuityWitness)
       .environment(\.moderationStore, moderationStore)
+      .environment(\.inviteStore, inviteStore)
       // The SwiftUI environment does not survive the UIKit boundary, so the
       // locale `AppRootView` set never reaches a hosted tab. Re-apply it here
       // or every screen inside the shell silently resolves its copy against

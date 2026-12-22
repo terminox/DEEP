@@ -68,7 +68,8 @@ final class APIOnboardingRemote: OnboardingRemote {
       questions: questions,
       mindTrees: trees,
       showsPaywall: dto.showPaywall ?? false,
-      showsForgotPassword: dto.showForgotPassword ?? false
+      showsForgotPassword: dto.showForgotPassword ?? false,
+      giftsInviteHearts: dto.inviteHearts ?? false
     )
   }
 

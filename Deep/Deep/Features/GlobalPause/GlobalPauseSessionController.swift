@@ -21,6 +21,7 @@ final class GlobalPauseSessionController: UIViewController {
   /// The reflection's composer heads its card with the member's own name, so
   /// they see who they are posting as before they commit.
   private let accountStore: any AccountStore
+  private let inviteStore: InviteStore
   /// The reward ritual draws the plant's mascot artwork; without the real
   /// loader it reaches the throwaway default and falls back to a gradient.
   private let imageLoader: any ImageLoading
@@ -83,6 +84,7 @@ final class GlobalPauseSessionController: UIViewController {
     gardenStore: GardenStore,
     continuityWitness: ContinuityWitness,
     accountStore: any AccountStore,
+    inviteStore: InviteStore,
     imageLoader: any ImageLoading,
     locale: Locale,
     onClose: @escaping () -> Void
@@ -95,6 +97,7 @@ final class GlobalPauseSessionController: UIViewController {
     self.gardenStore = gardenStore
     self.continuityWitness = continuityWitness
     self.accountStore = accountStore
+    self.inviteStore = inviteStore
     self.imageLoader = imageLoader
     self.locale = locale
     self.onClose = onClose
@@ -540,6 +543,7 @@ final class GlobalPauseSessionController: UIViewController {
         .environment(\.practiceStore, practiceStore)
         .environment(\.continuityWitness, continuityWitness)
         .environment(\.accountStore, accountStore)
+        .environment(\.inviteStore, inviteStore)
         .environment(\.imageLoader, imageLoader)
         .environment(\.locale, locale)
         // Same iOS 26 re-enable as the meditation overlay.
@@ -704,6 +708,7 @@ final class GlobalPauseSessionController: UIViewController {
     gardenStore: .sample,
     continuityWitness: .unwitnessed,
     accountStore: PreviewAccountStore(),
+    inviteStore: .preview(),
     imageLoader: FixtureImageLoader(),
     locale: Locale(identifier: "en"),
     onClose: {}

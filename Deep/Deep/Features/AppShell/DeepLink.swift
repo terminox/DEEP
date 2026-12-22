@@ -8,15 +8,22 @@ import Observation
 enum DeepLink: Equatable {
   /// Fuku's Lounge, the link the lounge's own share pill sends.
   case fukuLounge
+  /// An invite from a friend.
+  case invite(InviteLink)
 
   /// What `LoungeURL` ships as, for a build that somehow lacks the key — the
   /// same reasoning as `LegalLinks.placeholder`.
   static let loungePlaceholder = URL(string: "https://deeppeace.space/lounge")!
 
-  /// Reads `url` against the lounge link the build shares. Only that link
-  /// matches: same host, same path with or without a trailing slash. The query
-  /// and fragment are ignored, so a link a messenger has tagged still opens.
-  init?(url: URL, loungeURL: URL) {
+  /// Reads `url` against the links the build shares: an invite, or the lounge.
+  /// The lounge matches on the same host and the same path, with or without a
+  /// trailing slash. The query and fragment are ignored, so a link a messenger
+  /// has tagged still opens.
+  init?(url: URL, loungeURL: URL, inviteURL: URL) {
+    if let invite = InviteLink(url: url, baseURL: inviteURL) {
+      self = .invite(invite)
+      return
+    }
     guard url.scheme?.lowercased() == "https",
           let host = url.host()?.lowercased(),
           host == loungeURL.host()?.lowercased(),
@@ -35,24 +42,33 @@ enum DeepLink: Equatable {
 /// A link can land before the app knows who is using it: on a cold launch
 /// `AppRootView` is still restoring the session. So the link waits here, and
 /// whoever settles the question either follows it (`MainTabController`, once
-/// the signed-in shell is up) or drops it (`AppRootView`, when the answer is
-/// onboarding — a signed-out link just opens the app).
+/// the signed-in shell is up) or takes it out (`AppRootView`, when the answer is
+/// onboarding: an invite is kept for afterwards, and any other link just opens
+/// the app).
 @MainActor
 @Observable
 final class DeepLinkInbox {
   /// The link the lounge shares — the same value links are matched against,
   /// so what one member sends is exactly what another member's app opens.
   let loungeURL: URL
+  private let inviteURL: URL
   private(set) var pending: DeepLink?
 
-  init(loungeURL: URL) {
+  init(loungeURL: URL, inviteURL: URL) {
     self.loungeURL = loungeURL
+    self.inviteURL = inviteURL
   }
 
   /// Keeps `url` if it is one of the app's links; anything else is ignored and
   /// leaves an earlier link in place.
   func receive(_ url: URL) {
-    guard let link = DeepLink(url: url, loungeURL: loungeURL) else { return }
+    guard let link = DeepLink(url: url, loungeURL: loungeURL, inviteURL: inviteURL) else { return }
+    pending = link
+  }
+
+  /// Leaves a link the app itself wants followed, like an invite that waited
+  /// for onboarding to finish.
+  func open(_ link: DeepLink) {
     pending = link
   }
 
@@ -60,9 +76,5 @@ final class DeepLinkInbox {
   func take() -> DeepLink? {
     defer { pending = nil }
     return pending
-  }
-
-  func discard() {
-    pending = nil
   }
 }

@@ -88,6 +88,7 @@ struct AppRootView: View {
           pauseSession: deps.pauseSession,
           pauseRepository: deps.pauseRepository,
           moderationStore: deps.moderationStore,
+          inviteStore: deps.inviteStore,
           imageLoader: deps.imageLoader,
           fullScreenImageLoader: deps.fullScreenImageLoader,
           videoCache: deps.videoCache,
@@ -133,16 +134,17 @@ struct AppRootView: View {
     .environment(\.gardenStore, deps.gardenStore)
     .environment(\.playlistStore, deps.playlistStore)
     .environment(\.moodStore, deps.moodStore)
+    .environment(\.inviteStore, deps.inviteStore)
     .environment(\.imageLoader, deps.imageLoader)
     .environment(\.videoCache, deps.videoCache)
     .task { await bootstrap() }
-    // Universal links (`deeppeace.space/lounge`) arrive here, warm or cold. The
-    // signed-in shell follows a waiting link; onboarding has nowhere to take it,
-    // so a link that finds the member signed out just opens the app. While the
-    // session is still restoring it waits for the answer.
+    // Universal links (`deeppeace.space/lounge`, `/invite/…`) arrive here, warm
+    // or cold. The signed-in shell follows a waiting link. Onboarding has nowhere
+    // to take one, so it keeps an invite for afterwards and any other link just
+    // opens the app. While the session is still restoring it waits for the answer.
     .onOpenURL { url in
       deps.deepLinks.receive(url)
-      if phase == .flow { deps.deepLinks.discard() }
+      if phase == .flow { setLinkAside() }
     }
     // Returning to the foreground retries the practice journal's and the
     // listen reporter's offline queues, picks up sessions recorded on other
@@ -169,11 +171,13 @@ struct AppRootView: View {
         async let garden: Void = deps.gardenStore.refresh()
         async let playlist: Void = deps.playlistStore.refresh()
         async let mood: Void = deps.moodStore.refresh()
+        async let friends: Void = deps.inviteStore.refresh()
         async let listens: Void = deps.listenReporter.flush()
         await deps.practiceStore.refresh()
         await garden
         await playlist
         await mood
+        await friends
         await listens
         // Practice may have arrived from another install, settling whether
         // today's goal is met — so the window is rebuilt on the fresh answer.
@@ -188,20 +192,31 @@ struct AppRootView: View {
     // a just-picked Mind Tree is already the server's selected plant. Launch
     // itself arrives restoring → main and is refreshed by `bootstrap()`.
     .onChange(of: phase) { old, new in
-      if new == .flow { deps.deepLinks.discard() }
+      if new == .flow { setLinkAside() }
       guard old == .flow, new == .main else { return }
+      if let landing = deps.inviteStore.takeLanding() {
+        deps.deepLinks.open(.invite(InviteLink(destination: landing)))
+      }
       Task {
         async let garden: Void = deps.gardenStore.refresh()
         async let playlist: Void = deps.playlistStore.refresh()
         async let mood: Void = deps.moodStore.refresh()
+        async let friends: Void = deps.inviteStore.refresh()
         async let listens: Void = deps.listenReporter.flush()
         await deps.practiceStore.refresh()
         await garden
         await playlist
         await mood
+        await friends
         await listens
       }
     }
+  }
+
+  /// Takes the waiting link out while onboarding is on screen. An invite is
+  /// kept for sign-up to ask about, and for where to land afterwards.
+  private func setLinkAside() {
+    if case .invite(let link) = deps.deepLinks.take() { deps.inviteStore.keepForLater(link) }
   }
 
   /// Rebuilds the reminder window against today's practice. The store owns the
@@ -227,6 +242,7 @@ struct AppRootView: View {
       async let gardenRefreshed: Void = deps.gardenStore.refresh()
       async let playlistRefreshed: Void = deps.playlistStore.refresh()
       async let moodRefreshed: Void = deps.moodStore.refresh()
+      async let friendsRefreshed: Void = deps.inviteStore.refresh()
       // Listens finished offline (or cut off by a kill) go out on launch.
       async let listensFlushed: Void = deps.listenReporter.flush()
       // The session restore's `/me` usually carried the DEEP Premium answer
@@ -243,6 +259,7 @@ struct AppRootView: View {
       await gardenRefreshed
       await playlistRefreshed
       await moodRefreshed
+      await friendsRefreshed
       await listensFlushed
       await premiumAnswered
     }

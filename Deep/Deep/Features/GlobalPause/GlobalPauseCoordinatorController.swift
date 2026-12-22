@@ -35,6 +35,7 @@ final class GlobalPauseCoordinatorController: UIViewController {
   private let pauseSession: GlobalPauseSession
   private let pauseRepository: any PauseEventRepository
   private let moderationStore: ModerationStore
+  private let inviteStore: InviteStore
   private let imageLoader: any ImageLoading
   /// What the lounge's share pill sends.
   private let loungeURL: URL
@@ -47,6 +48,8 @@ final class GlobalPauseCoordinatorController: UIViewController {
   /// The lounge while it is on the stack, so a link into it can tell it is
   /// already there.
   private weak var lobbyHost: UIViewController?
+  /// The DEEP Session start screen while it is on the stack, on the same terms.
+  private weak var sessionHost: UIViewController?
 
   /// The session audio, alive only while the experience is presented.
   private var sessionAudio: GlobalPauseAudioPlayer?
@@ -90,6 +93,7 @@ final class GlobalPauseCoordinatorController: UIViewController {
     pauseSession: GlobalPauseSession,
     pauseRepository: any PauseEventRepository,
     moderationStore: ModerationStore,
+    inviteStore: InviteStore,
     imageLoader: any ImageLoading,
     loungeURL: URL
   ) {
@@ -108,6 +112,7 @@ final class GlobalPauseCoordinatorController: UIViewController {
     self.pauseSession = pauseSession
     self.pauseRepository = pauseRepository
     self.moderationStore = moderationStore
+    self.inviteStore = inviteStore
     self.imageLoader = imageLoader
     self.loungeURL = loungeURL
     super.init(nibName: nil, bundle: nil)
@@ -315,8 +320,8 @@ final class GlobalPauseCoordinatorController: UIViewController {
   /// the tab bar, mini player and back chevron stay with it; the practice
   /// itself lifts up over the whole shell from there. The environment is
   /// re-injected because SwiftUI's can't cross the UIKit boundary.
-  private func showDeepSession(_ session: DeepSession) {
-    push(
+  private func showDeepSession(_ session: DeepSession, animated: Bool = true) {
+    sessionHost = push(
       DeepSessionIntroView(session: session)
         .environment(\.soundPlayer, player)
         .environment(\.practiceStore, practiceStore)
@@ -324,8 +329,25 @@ final class GlobalPauseCoordinatorController: UIViewController {
         .environment(\.gardenStore, gardenStore)
         .environment(\.continuityWitness, continuityWitness)
         .environment(\.accountStore, accountStore)
-        .modifier(hostedEnvironment)
+        .environment(\.inviteStore, inviteStore)
+        .modifier(hostedEnvironment),
+      animated: animated
     )
+  }
+
+  /// Opens the DEEP Session start screen from a link, the way `openLounge`
+  /// opens the lounge. The practice waits for the member to begin it.
+  func openDeepSession() {
+    loadViewIfNeeded()
+    if let sessionHost, navigation.topViewController === sessionHost { return }
+    navigation.popToRootViewController(animated: false)
+    showDeepSession(DeepSessionLibrary.balancingBreath, animated: view.window != nil)
+  }
+
+  /// Returns to the feed, whatever this tab had open.
+  func openHome() {
+    loadViewIfNeeded()
+    navigation.popToRootViewController(animated: view.window != nil)
   }
 
   private func presentSession() {
@@ -391,6 +413,7 @@ final class GlobalPauseCoordinatorController: UIViewController {
       gardenStore: gardenStore,
       continuityWitness: continuityWitness,
       accountStore: accountStore,
+      inviteStore: inviteStore,
       imageLoader: imageLoader,
       locale: languageStore.locale
     ) { [weak self, weak presenter] in

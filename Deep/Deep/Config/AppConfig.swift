@@ -37,8 +37,8 @@ struct LegalLinks: Equatable, Sendable {
 /// Read-only, typed projection of the per-environment build configuration.
 ///
 /// Values arrive from the active `.xcconfig` → `Config/Info.plist` (`APIBaseURL`,
-/// `AppEnvironment`, `TermsURL`, `PrivacyURL`, `LoungeURL`, `RevenueCatAPIKey`) and are read
-/// once at launch. This
+/// `AppEnvironment`, `TermsURL`, `PrivacyURL`, `LoungeURL`, `InviteURL`,
+/// `RevenueCatAPIKey`) and are read once at launch. This
 /// mirrors the `DeepTheme` token pattern: one source of truth, surfaced as
 /// first-class typed values — never a bag of stringly-typed lookups scattered
 /// across the app.
@@ -46,9 +46,11 @@ struct AppConfig {
   let environment: AppEnvironment
   let apiBaseURL: URL
   let legal: LegalLinks
-  /// The link Fuku's Lounge shares, and the one link this app opens itself at
-  /// (see `DeepLink`). One value for both, so a shared link always routes.
+  /// The link Fuku's Lounge shares, and one this app opens itself at (see
+  /// `DeepLink`). One value for both, so a shared link always routes.
   let loungeURL: URL
+  /// What every invite link starts with, on the same terms.
+  let inviteURL: URL
   /// RevenueCat's public SDK key, or nil when this environment has none — which
   /// the subscription store reads as "not subscribed", never as a crash.
   let revenueCatAPIKey: String?
@@ -72,6 +74,7 @@ struct AppConfig {
       privacy: Self.url(bundle, "PrivacyURL") ?? LegalLinks.placeholder.privacy
     )
     self.loungeURL = Self.url(bundle, "LoungeURL") ?? DeepLink.loungePlaceholder
+    self.inviteURL = Self.url(bundle, "InviteURL") ?? InviteLink.basePlaceholder
 
     let key = (bundle.object(forInfoDictionaryKey: "RevenueCatAPIKey") as? String)?
       .trimmingCharacters(in: .whitespacesAndNewlines)

@@ -3,11 +3,13 @@ import SwiftUI
 enum YouSubtab: CaseIterable, Hashable {
   case mood
   case playlist
+  case friends
 
   var title: LocalizedStringKey {
     switch self {
     case .mood: "Mood"
     case .playlist: "Playlist"
+    case .friends: "Friends"
     }
   }
 }
@@ -20,12 +22,22 @@ struct YouSubtabPicker: View {
   @Binding var selection: YouSubtab
 
   var body: some View {
+    ViewThatFits(in: .horizontal) {
+      pills
+      // Large text can make the row wider than the screen.
+      ScrollView(.horizontal) { pills }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+    }
+    .sensoryFeedback(.selection, trigger: selection)
+  }
+
+  private var pills: some View {
     HStack(spacing: 8) {
       ForEach(YouSubtab.allCases, id: \.self) { subtab in
         pill(subtab)
       }
     }
-    .sensoryFeedback(.selection, trigger: selection)
   }
 
   private func pill(_ subtab: YouSubtab) -> some View {
@@ -34,6 +46,8 @@ struct YouSubtabPicker: View {
       withAnimation(.exhale) { selection = subtab }
     } label: {
       Text(subtab.title)
+        .lineLimit(1)
+        .fixedSize()
         .font(DeepType.body.weight(isSelected ? .medium : .regular))
         .foregroundStyle(isSelected ? Color.deepPlum : Color.driftGrey)
         .padding(.horizontal, 16)
@@ -56,4 +70,12 @@ struct YouSubtabPicker: View {
     AtmosphereBackground()
     YouSubtabPicker(selection: $selection)
   }
+}
+
+#Preview("You subtab pills — Thai, large type") {
+  @Previewable @State var selection = YouSubtab.mood
+  YouSubtabPicker(selection: $selection)
+    .padding(.horizontal, .edge)
+    .environment(\.locale, Locale(identifier: "th"))
+    .environment(\.dynamicTypeSize, .accessibility2)
 }
