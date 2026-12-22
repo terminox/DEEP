@@ -27,7 +27,8 @@ delete process.env.PASSPORT_VERIFY_BASE_URL;
 
 const { buildApp } = await import("../src/app.js");
 const { prisma } = await import("../src/prisma.js");
-const { generateCode } = await import("../src/lib/passport/code.js");
+const { generateCode } = await import("../src/lib/shortCode.js");
+const { CODE_LENGTH } = await import("../src/lib/passport/code.js");
 
 const pass = (msg: string) => console.log(`  ok  ${msg}`);
 const json = (res: { body: string }) => JSON.parse(res.body);
@@ -269,8 +270,8 @@ async function main() {
   pass("8. the public route serves the frozen record after live data changes and premium is revoked");
 
   const malformed = await verify("not-a-code");
-  let unknown = generateCode();
-  while (unknown === first.code || unknown === named.code || unknown === changed.code) unknown = generateCode();
+  let unknown = generateCode(CODE_LENGTH);
+  while (unknown === first.code || unknown === named.code || unknown === changed.code) unknown = generateCode(CODE_LENGTH);
   const missing = await verify(unknown);
   assert.equal(malformed.statusCode, 404);
   assert.equal(missing.statusCode, 404);

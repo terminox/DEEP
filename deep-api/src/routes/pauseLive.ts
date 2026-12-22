@@ -21,6 +21,7 @@ import {
 import { loadPauseConfig, loadPauseSchedule } from "../lib/pauseSlots.js";
 import { attendanceTarget, coveredOccurrence } from "../lib/awardRules.js";
 import { grantAward } from "../lib/awards.js";
+import { settleInvitationsQuietly } from "../lib/invites.js";
 import { requestTimezone, rememberTimezone, userDayKey } from "../lib/clientDay.js";
 import { rewardSnapshot } from "../lib/rewardPayload.js";
 import { serializeAwardOutcome } from "../lib/serialize.js";
@@ -354,6 +355,7 @@ export async function pauseLiveRoutes(app: FastifyInstance) {
           timezone: tz,
         })
       : null;
+    await settleInvitationsQuietly(userId, req.log);
 
     const snapshot = await rewardSnapshot(userId, userDayKey(now, tz));
     return {

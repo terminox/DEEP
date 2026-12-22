@@ -9,9 +9,8 @@ process.env.JWT_SECRET ??= "test-secret";
 process.env.DATABASE_URL ??= "postgresql://test@localhost:5432/test";
 const { buildPassport, localDay, resolveTimeZone, causeLabel, passportSnapshotSchema, servePassport, cleanHolderName } =
   await import("../src/lib/passport/record.js");
-const { generateCode, normalizeCode, displayCode, contentHash, CODE_LENGTH } = await import(
-  "../src/lib/passport/code.js"
-);
+const { contentHash, CODE_LENGTH } = await import("../src/lib/passport/code.js");
+const { generateCode, normalizeCode, displayCode } = await import("../src/lib/shortCode.js");
 type PassportSource = import("../src/lib/passport/record.js").PassportSource;
 type LedgerAward = import("../src/lib/passport/record.js").LedgerAward;
 
@@ -319,25 +318,25 @@ test("servePassport swaps every stage art path for its URL and nothing else", ()
 
 test("generated codes are 12 Crockford characters and normalize to themselves", () => {
   for (let i = 0; i < 200; i += 1) {
-    const code = generateCode();
+    const code = generateCode(CODE_LENGTH);
     assert.equal(code.length, CODE_LENGTH);
     assert.match(code, /^[0-9A-HJKMNP-TV-Z]{12}$/);
-    assert.equal(normalizeCode(code), code);
-    assert.equal(normalizeCode(displayCode(code)), code);
+    assert.equal(normalizeCode(code, CODE_LENGTH), code);
+    assert.equal(normalizeCode(displayCode(code), CODE_LENGTH), code);
   }
 });
 
 test("normalizeCode forgives case, hyphens, spaces and look-alikes, and rejects the rest", () => {
-  assert.equal(normalizeCode("k7m2-q9xh-4tab"), "K7M2Q9XH4TAB");
-  assert.equal(normalizeCode(" K7M2 Q9XH 4TAB "), "K7M2Q9XH4TAB");
-  assert.equal(normalizeCode("IL0O-0000-0000"), "110000000000");
-  assert.equal(normalizeCode("il00-0000-000o"), "110000000000");
-  assert.equal(normalizeCode("K7M2-Q9XH-4TA"), null, "too short");
-  assert.equal(normalizeCode("K7M2-Q9XH-4TABC"), null, "too long");
-  assert.equal(normalizeCode("K7M2-Q9XH-4TAU"), null, "U is not Crockford");
-  assert.equal(normalizeCode("K7M2_Q9XH_4TAB"), null, "underscore");
-  assert.equal(normalizeCode("../../etc/passw"), null);
-  assert.equal(normalizeCode(""), null);
+  assert.equal(normalizeCode("k7m2-q9xh-4tab", CODE_LENGTH), "K7M2Q9XH4TAB");
+  assert.equal(normalizeCode(" K7M2 Q9XH 4TAB ", CODE_LENGTH), "K7M2Q9XH4TAB");
+  assert.equal(normalizeCode("IL0O-0000-0000", CODE_LENGTH), "110000000000");
+  assert.equal(normalizeCode("il00-0000-000o", CODE_LENGTH), "110000000000");
+  assert.equal(normalizeCode("K7M2-Q9XH-4TA", CODE_LENGTH), null, "too short");
+  assert.equal(normalizeCode("K7M2-Q9XH-4TABC", CODE_LENGTH), null, "too long");
+  assert.equal(normalizeCode("K7M2-Q9XH-4TAU", CODE_LENGTH), null, "U is not Crockford");
+  assert.equal(normalizeCode("K7M2_Q9XH_4TAB", CODE_LENGTH), null, "underscore");
+  assert.equal(normalizeCode("../../etc/passw", CODE_LENGTH), null);
+  assert.equal(normalizeCode("", CODE_LENGTH), null);
 });
 
 test("displayCode groups in fours", () => {

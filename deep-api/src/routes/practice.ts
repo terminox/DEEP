@@ -5,6 +5,7 @@ import { prisma } from "../prisma.js";
 import { requireAuth } from "../auth/middleware.js";
 import { activityDayKeys, sessionAwardDayKey } from "../lib/awardRules.js";
 import { grantAward } from "../lib/awards.js";
+import { settleInvitationsQuietly } from "../lib/invites.js";
 import { requestTimezone, rememberTimezone, userDayKey } from "../lib/clientDay.js";
 import { rewardSnapshot } from "../lib/rewardPayload.js";
 import { resolveNow } from "../lib/pauseSchedule.js";
@@ -104,6 +105,8 @@ export async function practiceRoutes(app: FastifyInstance) {
       });
       awards.push(serializeAwardOutcome(outcome));
     }
+
+    await settleInvitationsQuietly(userId, req.log);
 
     // Wallet + plant fetched fresh AFTER the grants so they include them.
     const snapshot = await rewardSnapshot(userId, userDayKey(resolveNow(), tz));

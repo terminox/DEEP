@@ -49,6 +49,12 @@ DEEP Premium: `POST /webhooks/revenuecat` (RevenueCat only; static `Authorizatio
 `POST /me/entitlement/refresh` (auth; re-reads RevenueCat server-side, one per user per 30s);
 dev only, with `ALLOW_DEV_ENTITLEMENT`: `POST /dev/premium { userId | email, active }`
 Onboarding: `GET /onboarding/config`, `GET /me/onboarding`, `PUT /me/onboarding`
+Share & Invite: `GET /me/friends` (the member's code, who invited them, who joined through them, and whether they
+can still accept an invite), `POST /me/invite/accept { code }` (within seven days of signing up; accepting the same
+code again is a no-op), `DELETE /me/friends/:id` (hides the connection from both people, for good). There is no public
+code lookup, so a link never says whose it is. Both people receive 5 hearts after the new member's first practice,
+once per invite, while the `inviteHearts` remote switch is on (`src/lib/invites.ts`).
+
 Growth Passport (DEEP Premium; 403 `premium_locked` otherwise): `GET /me/passport` (the live record plus
 `latestIssue`), `POST /me/passport/issues { holderName? }` (freezes the record under a 12-character code; 200 with
 the latest issue when nothing changed, 201 for a new one, 429 `rate_limited` past 20 new issues per rolling 24h);
@@ -64,4 +70,4 @@ Auth is JWT access token + rotating refresh session (reuse detection revokes the
 
 ## Scripts
 `dev` · `start` · `build` · `typecheck` · `test` · `db:up` · `db:down` · `db:migrate` · `db:reset` · `db:seed` · `geoip:update` ·
-`verify:safe-publish` · `verify:revenuecat` · `verify:mood` · `verify:passport` (all end-to-end against a throwaway `*_verify` database — see the header of each script)
+`verify:safe-publish` · `verify:revenuecat` · `verify:mood` · `verify:passport` · `verify:invites` (all end-to-end against a throwaway `*_verify` database — see the header of each script)

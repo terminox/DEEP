@@ -79,15 +79,17 @@ REGION=asia-southeast1; PROJECT=graphite-girder-509905-i2; SHA=$(git rev-parse -
 IMAGE=$REGION-docker.pkg.dev/$PROJECT/backend/api:$SHA
 docker buildx build --platform linux/amd64 -t $IMAGE --push deep-api
 
-# 2. Point the stack at the new image and apply.
+# 2. Migrate with the new image BEFORE it serves traffic. A revision that reads
+#    a column the database doesn't have yet answers 500, sign-in included. (The
+#    job name is Pulumi-generated — always resolve it from the stack output.)
 cd infra
+JOB=$(pulumi stack output migrateJob)
+gcloud run jobs update "$JOB" --image $IMAGE --region $REGION --project $PROJECT
+gcloud run jobs execute "$JOB" --region $REGION --project $PROJECT --wait
+
+# 3. Point the stack at the new image and apply.
 pulumi config set deep:image $IMAGE
 pulumi up
-
-# 3. Run migrations BEFORE trusting the new revision. (The job name is
-#    Pulumi-generated — always resolve it from the stack output.)
-gcloud run jobs execute "$(pulumi stack output migrateJob)" \
-  --region $REGION --project $PROJECT --wait
 
 # 4. Smoke check.
 curl -fsS "$(pulumi stack output apiEndpoint)/health"

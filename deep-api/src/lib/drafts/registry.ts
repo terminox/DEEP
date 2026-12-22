@@ -169,6 +169,7 @@ export const pauseConfigBody = z.object({
 export const remoteConfigBody = z.object({
   onboardingPaywall: z.boolean().optional(),
   passwordReset: z.boolean().optional(),
+  inviteHearts: z.boolean().optional(),
 });
 
 // One daily session, times only. Nothing else belongs here: the timezone, both
@@ -340,7 +341,7 @@ export const REGISTRY: Record<DraftEntity, EntitySpec> = {
     area: "app",
     delegate: (db) => db.remoteConfig as never,
     createSchema: remoteConfigBody,
-    defaults: { onboardingPaywall: false, passwordReset: false },
+    defaults: { onboardingPaywall: false, passwordReset: false, inviteHearts: true },
     label: () => "Remote config",
     parentOf: () => null,
     versioned: true,

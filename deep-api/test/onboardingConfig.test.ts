@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 process.env.PUBLIC_BASE_URL = "https://deep.example.com";
 const { serializeOnboardingConfig } = await import("../src/lib/serialize.js");
 
-const off = { showPaywall: false, showForgotPassword: false };
+const off = { showPaywall: false, showForgotPassword: false, inviteHearts: false };
 
 test("onboarding config carries the paywall switch it is given", () => {
   assert.equal(serializeOnboardingConfig([], [], off).showPaywall, false);
@@ -21,9 +21,15 @@ test("onboarding config carries the forgot-password switch it is given", () => {
   );
 });
 
+test("onboarding config carries the hearts-for-invites switch it is given", () => {
+  assert.equal(serializeOnboardingConfig([], [], off).inviteHearts, false);
+  assert.equal(serializeOnboardingConfig([], [], { ...off, inviteHearts: true }).inviteHearts, true);
+});
+
 test("the switches sit beside the content, which is unchanged", () => {
   const config = serializeOnboardingConfig([], [], off);
   assert.deepEqual(Object.keys(config).sort(), [
+    "inviteHearts",
     "mindTrees",
     "questions",
     "showForgotPassword",
