@@ -27,10 +27,14 @@ struct SharedInvite: Identifiable {
 
 /// The card, for every app that can carry a picture and a link together.
 final class InviteCardItem: NSObject, UIActivityItemSource {
-  /// LINE's share extension. Whether it keeps both the picture and the link is
-  /// unconfirmed, and a card without its link invites nobody, so LINE gets the
-  /// link alone and draws the card's art from the page's preview.
-  private static let linkOnlyApps = ["jp.naver.line"]
+  /// Where the link goes alone, because a card without its link invites nobody.
+  /// Whether LINE's share extension keeps both is unconfirmed, and it draws the
+  /// card's art from the page's preview. Copy would put the picture first, and
+  /// many apps paste only the first thing they find.
+  private static let linkOnly = [
+    "jp.naver.line",
+    UIActivity.ActivityType.copyToPasteboard.rawValue.lowercased()
+  ]
 
   private let card: UIImage
   private let title: String
@@ -51,7 +55,7 @@ final class InviteCardItem: NSObject, UIActivityItemSource {
     itemForActivityType activityType: UIActivity.ActivityType?
   ) -> Any? {
     guard let app = activityType?.rawValue.lowercased() else { return card }
-    return Self.linkOnlyApps.contains { app.hasPrefix($0) } ? nil : card
+    return Self.linkOnly.contains { app.hasPrefix($0) } ? nil : card
   }
 
   func activityViewControllerLinkMetadata(_ controller: UIActivityViewController) -> LPLinkMetadata? {

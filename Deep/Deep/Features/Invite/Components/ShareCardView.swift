@@ -13,6 +13,7 @@ import UIKit
 /// already loaded.
 struct ShareCardView: View {
   private static let haloDiameter: CGFloat = 236
+  private static let wordmarkHeight: CGFloat = 42
   /// Exports at 1080 pixels wide.
   private static let exportScale: CGFloat = 3
 
@@ -29,15 +30,18 @@ struct ShareCardView: View {
         halo
           .frame(width: Self.haloDiameter, height: Self.haloDiameter)
         Spacer(minLength: 0)
-        invitation
-        Spacer(minLength: 0)
-      } else {
-        invitation
-          .padding(.bottom, .edge)
       }
+      // The art does the inviting, so the line is quiet and the mark signs.
+      Text(destination.invitation)
+        .font(DeepType.invitation)
+        .foregroundStyle(.deepPlum)
+        .multilineTextAlignment(.center)
+        .minimumScaleFactor(0.8)
+        .lineLimit(2)
+        .padding(.bottom, 14)
       lockup
     }
-    .padding(.vertical, 32)
+    .padding(.vertical, 28)
     .padding(.horizontal, .edge)
     .frame(width: size.width, height: size.height)
     .background {
@@ -49,15 +53,6 @@ struct ShareCardView: View {
     .dynamicTypeSize(.large)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(destination.invitation))
-  }
-
-  private var invitation: some View {
-    Text(destination.invitation)
-      .font(DeepType.invitation)
-      .foregroundStyle(.deepPlum)
-      .multilineTextAlignment(.center)
-      .minimumScaleFactor(0.8)
-      .lineLimit(2)
   }
 
   private func landscape(_ scene: UIImage) -> some View {
@@ -73,8 +68,8 @@ struct ShareCardView: View {
       .mask {
         LinearGradient(
           stops: [
-            .init(color: .black, location: 0.66),
-            .init(color: .black.opacity(0.5), location: 0.74),
+            .init(color: .black, location: 0.68),
+            .init(color: .black.opacity(0.5), location: 0.75),
             .init(color: .black.opacity(0.1), location: 0.8),
             .init(color: .clear, location: 0.86)
           ],
@@ -125,10 +120,13 @@ struct ShareCardView: View {
   }
 
   private var lockup: some View {
-    HStack(spacing: 8) {
-      DeepLogoMark(size: 24, tint: .irisDusk, isGlowing: false)
-      PassportWordmark(height: 15)
+    HStack(spacing: 13) {
+      DeepLogoMark(size: 38, tint: .irisDusk, isGlowing: false)
+      PassportWordmark(height: Self.wordmarkHeight)
         .foregroundStyle(.irisDusk)
+        // The artwork is padded at both sides, which would set the word adrift
+        // from the mark and the pair off centre.
+        .padding(.horizontal, -0.79 * Self.wordmarkHeight)
     }
   }
 

@@ -286,13 +286,14 @@ struct ShareCardTests {
     return Array(rgba.prefix(3))
   }
 
-  @Test func lineGetsTheLinkAlone() {
+  @Test func lineAndCopyGetTheLinkAlone() {
     let item = InviteCardItem(card: UIImage(), title: "", url: InviteLink.basePlaceholder)
     let controller = UIActivityViewController(activityItems: [], applicationActivities: nil)
     func sent(to app: String) -> Any? {
       item.activityViewController(controller, itemForActivityType: .init(app))
     }
     #expect(sent(to: "jp.naver.line.Share") == nil)
+    #expect(sent(to: UIActivity.ActivityType.copyToPasteboard.rawValue) == nil)
     #expect(sent(to: UIActivity.ActivityType.message.rawValue) is UIImage)
   }
 }

@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// The invite card, held up before it is sent: what the friend will see, one way
-/// to share it, and the bare link for anywhere else.
+/// The invite card, held up before it is sent: what the friend will see, and
+/// one way to share it. The share sheet's own Copy takes the link.
 struct ShareCardSheet: View {
   let destination: InviteDestination
 
@@ -13,7 +13,6 @@ struct ShareCardSheet: View {
 
   @State private var scene: UIImage?
   @State private var shared: SharedInvite?
-  @State private var didCopy = false
 
   var body: some View {
     card
@@ -49,40 +48,19 @@ struct ShareCardSheet: View {
   }
 
   private var actions: some View {
-    VStack(spacing: 8) {
+    VStack(spacing: 16) {
       if let hearts = store.circle?.giftHearts, hearts > 0 {
         Text("You both receive \(hearts) hearts after their first practice.")
           .font(DeepType.caption)
           .foregroundStyle(.driftGrey)
           .multilineTextAlignment(.center)
-          .padding(.bottom, 8)
           .transition(.opacity)
       }
       RewardContinueButton("Share", accessibilityHint: "Opens the share sheet", action: share)
-      Button(action: copyLink) {
-        HStack(spacing: 8) {
-          Image(systemName: didCopy ? "checkmark" : "link")
-            .contentTransition(.symbolEffect(.replace))
-            .accessibilityHidden(true)
-          Text("Copy link")
-        }
-        .font(DeepType.body)
-        .foregroundStyle(.driftGrey)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.softPress)
-      .sensoryFeedback(.success, trigger: didCopy) { _, copied in copied }
     }
     .padding(.horizontal, .edge)
     .padding(.bottom, 12)
     .animation(.bloom, value: store.circle?.giftHearts)
-    .task(id: didCopy) {
-      guard didCopy else { return }
-      try? await Task.sleep(for: .seconds(2))
-      guard !Task.isCancelled else { return }
-      withAnimation(.exhale) { didCopy = false }
-    }
   }
 
   private func share() {
@@ -91,14 +69,6 @@ struct ShareCardSheet: View {
       url: store.url(to: destination),
       card: ShareCardView.image(for: destination, scene: scene, locale: locale)
     )
-  }
-
-  private func copyLink() {
-    UIPasteboard.general.url = store.url(to: destination)
-    withAnimation(.exhale) { didCopy = true }
-    AccessibilityNotification.Announcement(
-      String(localized: "Link copied", bundle: .app, locale: .app)
-    ).post()
   }
 
   /// The plant as it stands today, in its scene. A garden still loading, or a

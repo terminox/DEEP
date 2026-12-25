@@ -693,16 +693,6 @@
         }
       }
     },
-    "Copy link" : {
-      "localizations" : {
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คัดลอกลิงก์"
-          }
-        }
-      }
-    },
     "Did a friend invite you?" : {
       "localizations" : {
         "th" : {
@@ -829,16 +819,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เข้าร่วมเมื่อ %@"
-          }
-        }
-      }
-    },
-    "Link copied" : {
-      "localizations" : {
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คัดลอกลิงก์แล้ว"
           }
         }
       }

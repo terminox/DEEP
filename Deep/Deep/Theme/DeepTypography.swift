@@ -147,11 +147,11 @@ private enum DeepTypePalette {
     weight: .light, uiWeight: .light,
     italic: true
   )
-  /// The one line an invite card says, large enough to read in a chat thumbnail.
+  /// The one line an invite card says, kept quiet beneath its art.
   static let invitation = DeepTypeToken(
-    style: .largeTitle, uiStyle: .largeTitle,
+    style: .body, uiStyle: .body,
     design: .serif, uiDesign: .serif,
-    weight: .light, uiWeight: .light
+    weight: .regular, uiWeight: .regular
   )
 }
 
