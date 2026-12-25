@@ -16,9 +16,15 @@ struct GivingThanksView: View {
 
   var body: some View {
     VStack(spacing: 22) {
-      CompassionMotif(symbol: category.symbol, palette: category.palette, cornerRadius: .tile)
-        .frame(width: 88, height: 88)
-        .overlay { if halo { HaloPulse() } }
+      #if DEBUG
+      switch MekhaPrototype.shared.variant {
+      case .today: motif
+      case .skies: MekhaThanksSky()
+      case .perch: MekhaThanksPerch { motif }
+      }
+      #else
+      motif
+      #endif
 
       VStack(spacing: 8) {
         Text("Thank you for giving to \(category.name)")
@@ -61,6 +67,12 @@ struct GivingThanksView: View {
       try? await Task.sleep(for: .seconds(0.3))
       halo = true
     }
+  }
+
+  private var motif: some View {
+    CompassionMotif(symbol: category.symbol, palette: category.palette, cornerRadius: .tile)
+      .frame(width: 88, height: 88)
+      .overlay { if halo { HaloPulse() } }
   }
 
   @ViewBuilder

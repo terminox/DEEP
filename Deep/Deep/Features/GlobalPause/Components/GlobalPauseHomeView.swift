@@ -29,6 +29,9 @@ struct GlobalPauseHomeView: View {
             .padding(.horizontal, .edge)
 
           DeepSessionEntryCard(session: DeepSessionLibrary.balancingBreath)
+            #if DEBUG
+            .mekhaPerch("session", pose: .calm, air: 0)
+            #endif
             .padding(.horizontal, .edge)
 
           feedContent
@@ -40,7 +43,13 @@ struct GlobalPauseHomeView: View {
         }
         .padding(.top, -heroOverlap)
       }
+      #if DEBUG
+      .mekhaPerchHost()
+      #endif
     }
+    #if DEBUG
+    .mekhaTuningRoom(cardOffset: 300)
+    #endif
     .scrollIndicators(.hidden)
     .scrollBounceBehavior(.always)
     .ignoresSafeArea(edges: .top)
@@ -49,6 +58,9 @@ struct GlobalPauseHomeView: View {
       title: "Home",
       subtitle: "Take a breath with the world today"
     )
+    #if DEBUG
+    .mekhaSwitcher()
+    #endif
     // Keyed on the premium answer changing, like the Sounds home: the feed's collections
     // carry the server's withheld-audio verdicts.
     .task(id: premiumAccess.contentEpoch) { await load() }

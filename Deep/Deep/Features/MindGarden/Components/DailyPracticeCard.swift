@@ -36,29 +36,57 @@ struct DailyPracticeCard: View {
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: 16) {
-        VStack(alignment: .leading, spacing: 5) {
-          Text("TODAY’S PRACTICE")
-            .font(DeepType.micro)
-            .tracking(.microTracking)
-            .foregroundStyle(.driftGrey)
-          Text(headline)
-            .font(DeepType.displayTitle)
-            .foregroundStyle(.deepPlum)
-          Text(subtitle)
-            .font(DeepType.caption)
-            .foregroundStyle(.driftGrey)
-            .fixedSize(horizontal: false, vertical: true)
+      #if DEBUG
+      if MekhaPrototype.shared.variant == .skies {
+        MekhaSkyCard(
+          eyebrow: Text("TODAY’S PRACTICE"),
+          title: Text(headline),
+          subtitle: Text(subtitle),
+          pose: mekhaPose,
+          mood: state.minutesRemaining == 0 ? .night : .dusk
+        ) {
+          MekhaSkyAction(
+            symbol: state.minutesRemaining == 0 ? "checkmark" : "play.fill",
+            progress: state.progress,
+            caption: Text("\(state.minutesToday) of \(state.dailyGoalMinutes) min")
+          )
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-        progressDial
+      } else {
+        card
       }
-      .padding(20)
-      .frostedCard()
+      #else
+      card
+      #endif
     }
     .buttonStyle(.softPress)
     .accessibilityLabel(accessibilitySummary)
+  }
+
+  #if DEBUG
+  private var mekhaPose: MekhaPose { state.minutesRemaining == 0 ? .sleep : .calm }
+  #endif
+
+  private var card: some View {
+    HStack(spacing: 16) {
+      VStack(alignment: .leading, spacing: 5) {
+        Text("TODAY’S PRACTICE")
+          .font(DeepType.micro)
+          .tracking(.microTracking)
+          .foregroundStyle(.driftGrey)
+        Text(headline)
+          .font(DeepType.displayTitle)
+          .foregroundStyle(.deepPlum)
+        Text(subtitle)
+          .font(DeepType.caption)
+          .foregroundStyle(.driftGrey)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      progressDial
+    }
+    .padding(20)
+    .frostedCard()
   }
 
   /// The play button inside today's ring, minutes beneath — one column that

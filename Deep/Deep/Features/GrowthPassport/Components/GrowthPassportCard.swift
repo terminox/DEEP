@@ -6,32 +6,58 @@ struct GrowthPassportCard: View {
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: 16) {
-        VStack(alignment: .leading, spacing: 5) {
-          Text("GROWTH PASSPORT")
-            .font(DeepType.micro)
-            .tracking(.microTracking)
-            .foregroundStyle(.driftGrey)
-          Text("Your Growth Passport")
-            .font(DeepType.displayTitle)
-            .foregroundStyle(.deepPlum)
-          Text("Every form, cause and pause, stamped and ready to share")
-            .font(DeepType.caption)
-            .foregroundStyle(.driftGrey)
-            .fixedSize(horizontal: false, vertical: true)
+      #if DEBUG
+      if MekhaPrototype.shared.variant == .skies {
+        MekhaSkyCard(
+          eyebrow: Text("GROWTH PASSPORT"),
+          title: Text("Your Growth Passport"),
+          subtitle: Text("Every form, cause and pause, stamped and ready to share"),
+          pose: .point,
+          mood: .dawn,
+          mirrored: true
+        ) {
+          MekhaSkyAction(symbol: "book.closed.fill")
+            .premiumLockBadge(isLocked, diameter: 24, inset: -4)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-        bookCircle
-          .premiumLockBadge(isLocked, diameter: 24, inset: -4)
+      } else {
+        card
       }
-      .padding(20)
-      .frostedCard()
+      #else
+      card
+      #endif
     }
     .buttonStyle(.softPress)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(isLocked ? "Growth Passport, part of DEEP Premium" : "Open your Growth Passport"))
     .accessibilityAddTraits(.isButton)
+  }
+
+  private var card: some View {
+    HStack(spacing: 16) {
+      VStack(alignment: .leading, spacing: 5) {
+        Text("GROWTH PASSPORT")
+          .font(DeepType.micro)
+          .tracking(.microTracking)
+          .foregroundStyle(.driftGrey)
+        Text("Your Growth Passport")
+          .font(DeepType.displayTitle)
+          .foregroundStyle(.deepPlum)
+        Text("Every form, cause and pause, stamped and ready to share")
+          .font(DeepType.caption)
+          .foregroundStyle(.driftGrey)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      lockableBook
+    }
+    .padding(20)
+    .frostedCard()
+  }
+
+  private var lockableBook: some View {
+    bookCircle
+      .premiumLockBadge(isLocked, diameter: 24, inset: -4)
   }
 
   private var bookCircle: some View {

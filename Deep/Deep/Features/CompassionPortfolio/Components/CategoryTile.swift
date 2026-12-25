@@ -37,7 +37,19 @@ struct CategoryTile: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
+      #if DEBUG
+      if MekhaPrototype.shared.variant == .skies {
+        MekhaCauseBanner(category: live)
+          .frame(height: bannerHeight)
+          .clipShape(UnevenRoundedRectangle(
+            topLeadingRadius: .card, topTrailingRadius: .card, style: .continuous
+          ))
+      } else {
+        banner
+      }
+      #else
       banner
+      #endif
 
       VStack(alignment: .leading, spacing: 4) {
         Text(live.name)

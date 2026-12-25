@@ -21,8 +21,18 @@ struct CommunityPoolCard: View {
         .tracking(.microTracking)
         .foregroundStyle(.driftGrey)
 
+      #if DEBUG
+      if MekhaPrototype.shared.variant == .skies {
+        MekhaPoolSky { ring }
+      } else {
+        ring
+          .padding(.bottom, 2)
+          .frame(maxWidth: .infinity)
+      }
+      #else
       ring
         .padding(.bottom, 2)
+      #endif
 
       legend
 

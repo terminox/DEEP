@@ -95,6 +95,9 @@ struct MindGardenHomeView: View {
           DailyPracticeCard(state: state, plantName: gardenStore.growth?.plant.name) {
             openDeepSession(DeepSessionLibrary.balancingBreath)
           }
+          #if DEBUG
+          .mekhaPerch("practice", pose: state.minutesRemaining == 0 ? .sleep : .calm)
+          #endif
           .padding(.horizontal, .edge)
 
           GrowthPassportCard(isLocked: isPassportLocked) {
@@ -104,12 +107,18 @@ struct MindGardenHomeView: View {
               openGrowthPassport()
             }
           }
+          #if DEBUG
+          .mekhaPerch("passport", pose: .point, mirrored: true)
+          #endif
           .padding(.horizontal, .edge)
 
           Color.clear.frame(height: bottomInset)
         }
         .padding(.top, -heroOverlap)
       }
+      #if DEBUG
+      .mekhaPerchHost()
+      #endif
     }
     .scrollIndicators(.hidden)
     .scrollBounceBehavior(.always)
@@ -119,6 +128,9 @@ struct MindGardenHomeView: View {
       title: "Mind Garden",
       subtitle: "Tend to your calm"
     )
+    #if DEBUG
+    .mekhaSwitcher()
+    #endif
   }
 
   private var isPassportLocked: Bool {

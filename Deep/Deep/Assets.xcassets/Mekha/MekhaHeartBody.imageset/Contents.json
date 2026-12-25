@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "MekhaHeartBody.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

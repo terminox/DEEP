@@ -16,6 +16,9 @@ struct DeepApp: App {
   var body: some Scene {
     WindowGroup {
       #if DEBUG && EXPERIMENTS
+      if MekhaPrototype.shared.isHarness {
+        MekhaPrototypeCoordinatorView()
+      } else
       // QA and recordings: `-experiment demo.lantern` (or sit.aurora, …) opens one
       // straight away, no account needed.
       if let launch = ExperimentLaunch.fromLaunchArguments {

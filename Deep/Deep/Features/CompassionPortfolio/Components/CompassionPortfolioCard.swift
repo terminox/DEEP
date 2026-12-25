@@ -16,6 +16,43 @@ struct CompassionPortfolioCard: View {
   let ledger: HeartLedger
 
   var body: some View {
+    #if DEBUG
+    if MekhaPrototype.shared.variant == .skies { sky } else { card }
+    #else
+    card
+    #endif
+  }
+
+  #if DEBUG
+  static func mekhaPose(for ledger: HeartLedger) -> MekhaPose {
+    if ledger.isTodayFull { return .cheer }
+    return ledger.canGive || ledger.heartsGiven > 0 ? .heart : .awe
+  }
+
+  private var sky: some View {
+    MekhaSkyCard(
+      eyebrow: Text("MY HEARTS"),
+      title: Text(headline),
+      subtitle: ledger.heartsGiven > 0
+        ? Text(ledger.heartsGiven.formatted()) + Text(" given")
+        : Text(verbatim: ""),
+      pose: Self.mekhaPose(for: ledger),
+      mood: .dawn
+    ) {
+      MekhaSkyAction(
+        symbol: "heart.fill",
+        progress: todayProgress,
+        caption: ledger.isTodayFull
+          ? Text("today is full")
+          : Text(ledger.heartsEarnedToday.formatted()) + Text(" of \(HeartLedger.dailyEarnCeiling) today")
+      )
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(summary)
+  }
+  #endif
+
+  private var card: some View {
     HStack(spacing: 16) {
       HeartDayHalo(
         progress: todayProgress,
@@ -184,21 +221,25 @@ private struct HeartDayHalo: View {
       // A closed day settles into a glow rather than announcing itself.
       .shadow(color: isFull ? Color.blushPowder.opacity(0.55) : .clear, radius: 7)
 
-      // `.dusk` rather than `.bloom`: the artwork lays a plum vignette across its
-      // bottom-trailing corner, and blush-into-lilac greys out under it. Lavender
-      // into blush stays chromatic, and its mid-tone leading edge is what lets the
-      // white glyph read.
-      CompassionMotif(
-        symbol: "heart.fill",
-        palette: .dusk,
-        cornerRadius: .chip,
-        symbolScale: 0.4
-      )
-      .padding(ringGap + ringWidth)
+      motif
     }
     .frame(width: totalDiameter, height: totalDiameter)
     .animation(.exhale, value: progress)
     .accessibilityHidden(true)
+  }
+
+  private var motif: some View {
+    // `.dusk` rather than `.bloom`: the artwork lays a plum vignette across its
+    // bottom-trailing corner, and blush-into-lilac greys out under it. Lavender
+    // into blush stays chromatic, and its mid-tone leading edge is what lets the
+    // white glyph read.
+    CompassionMotif(
+      symbol: "heart.fill",
+      palette: .dusk,
+      cornerRadius: .chip,
+      symbolScale: 0.4
+    )
+    .padding(ringGap + ringWidth)
   }
 }
 

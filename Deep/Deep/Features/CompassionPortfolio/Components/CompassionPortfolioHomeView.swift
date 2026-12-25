@@ -34,22 +34,34 @@ struct CompassionPortfolioHomeView: View {
           // Mine, then ours. The two cards' blooms overlap at `.rhythm`, which is
           // what makes them read as one pair rather than two tallies.
           CompassionPortfolioCard(ledger: ledger)
+            #if DEBUG
+            .mekhaPerch("hearts", pose: CompassionPortfolioCard.mekhaPose(for: ledger), air: 0)
+            #endif
             .padding(.horizontal, .edge)
 
           CommunityPoolCard(
             categories: ledger.categories,
             peopleReached: ledger.peopleReached
           )
+          #if DEBUG
+          .mekhaPerch("pool", pose: .cheer)
+          #endif
           .padding(.horizontal, .edge)
 
           CausesSection(categories: ledger.categories)
 
           FieldReportsSection(reports: ledger.reports)
+            #if DEBUG
+            .mekhaPerch("field", pose: .heart, air: 28)
+            #endif
 
           Color.clear.frame(height: bottomInset)
         }
         .padding(.top, -heroOverlap)
       }
+      #if DEBUG
+      .mekhaPerchHost()
+      #endif
     }
     .scrollIndicators(.hidden)
     .scrollBounceBehavior(.always)
@@ -62,6 +74,9 @@ struct CompassionPortfolioHomeView: View {
       title: "Compassion",
       subtitle: "Turn practice into giving"
     )
+    #if DEBUG
+    .mekhaSwitcher()
+    #endif
     .heroRefreshable { await gardenStore.refresh() }
   }
 }
