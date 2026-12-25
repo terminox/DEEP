@@ -1,40 +1,48 @@
 import SwiftUI
 import UIKit
 
-/// The invitation a member sends: art in a halo, one line, the DEEP mark. It
-/// says nothing about the sender, their minutes or their counts.
+/// The invitation a member sends: art, one line, the DEEP mark. It says nothing
+/// about the sender, their minutes or their counts.
+///
+/// A garden fills its card with the plant's scene, melting into the sky at the
+/// foot as `StretchyHero` does at the top of Mind Garden. The others hold their
+/// art in a halo.
 ///
 /// It is drawn to be exported (`image(…)`), so it holds still, uses no
-/// materials, which `ImageRenderer` can't draw, and takes its plant as an image
+/// materials, which `ImageRenderer` can't draw, and takes its scene as an image
 /// already loaded.
 struct ShareCardView: View {
-  /// A portrait 4:5, which chats and feeds show uncropped.
-  static let size = CGSize(width: 360, height: 450)
   private static let haloDiameter: CGFloat = 236
   /// Exports at 1080 pixels wide.
   private static let exportScale: CGFloat = 3
 
   let destination: InviteDestination
-  var plant: UIImage? = nil
+  /// The garden's plant in its 9:16 scene. Without one the garden breathes.
+  var scene: UIImage? = nil
+
+  private var size: CGSize { destination.cardSize }
 
   var body: some View {
     VStack(spacing: 0) {
       Spacer(minLength: 0)
-      halo
-        .frame(width: Self.haloDiameter, height: Self.haloDiameter)
-      Spacer(minLength: 0)
-      Text(destination.invitation)
-        .font(DeepType.invitation)
-        .foregroundStyle(.deepPlum)
-        .multilineTextAlignment(.center)
-        .minimumScaleFactor(0.8)
-        .lineLimit(2)
-      Spacer(minLength: 0)
+      if scene == nil {
+        halo
+          .frame(width: Self.haloDiameter, height: Self.haloDiameter)
+        Spacer(minLength: 0)
+        invitation
+        Spacer(minLength: 0)
+      } else {
+        invitation
+          .padding(.bottom, .edge)
+      }
       lockup
     }
     .padding(.vertical, 32)
     .padding(.horizontal, .edge)
-    .frame(width: Self.size.width, height: Self.size.height)
+    .frame(width: size.width, height: size.height)
+    .background {
+      if let scene { landscape(scene) }
+    }
     .background { sky }
     .environment(\.colorScheme, .light)
     // A sent card doesn't follow the sender's text size.
@@ -43,24 +51,44 @@ struct ShareCardView: View {
     .accessibilityLabel(Text(destination.invitation))
   }
 
+  private var invitation: some View {
+    Text(destination.invitation)
+      .font(DeepType.invitation)
+      .foregroundStyle(.deepPlum)
+      .multilineTextAlignment(.center)
+      .minimumScaleFactor(0.8)
+      .lineLimit(2)
+  }
+
+  private func landscape(_ scene: UIImage) -> some View {
+    Image(uiImage: scene)
+      .resizable()
+      .scaledToFill()
+      // Every scene seats its plant just below the middle, on open ground. Most
+      // of the crop comes off the sky, which keeps the tallest crown whole and
+      // the largest plant's feet above the words.
+      .alignmentGuide(.top) { ($0.height - size.height) * 0.77 }
+      .frame(width: size.width, height: size.height, alignment: .top)
+      .clipped()
+      .mask {
+        LinearGradient(
+          stops: [
+            .init(color: .black, location: 0.66),
+            .init(color: .black.opacity(0.5), location: 0.74),
+            .init(color: .black.opacity(0.1), location: 0.8),
+            .init(color: .clear, location: 0.86)
+          ],
+          startPoint: .top,
+          endPoint: .bottom
+        )
+      }
+  }
+
   @ViewBuilder
   private var halo: some View {
     switch destination {
-    case .session:
+    case .session, .garden:
       BreathingOrb(swell: 0.72)
-    case .garden:
-      if let plant {
-        ring {
-          Image(uiImage: plant)
-            .resizable()
-            .scaledToFit()
-            // Plant art ships on opaque white. Multiplied, the white is gone.
-            .blendMode(.multiply)
-            .padding(34)
-        }
-      } else {
-        BreathingOrb(swell: 0.72)
-      }
     case .home:
       ring {
         Image("InviteSunrise")
@@ -128,11 +156,11 @@ struct ShareCardView: View {
   @MainActor
   static func image(
     for destination: InviteDestination,
-    plant: UIImage? = nil,
+    scene: UIImage? = nil,
     locale: Locale
   ) -> UIImage? {
     let renderer = ImageRenderer(
-      content: ShareCardView(destination: destination, plant: plant)
+      content: ShareCardView(destination: destination, scene: scene)
         .environment(\.locale, locale)
     )
     renderer.scale = exportScale
@@ -142,6 +170,15 @@ struct ShareCardView: View {
 }
 
 extension InviteDestination {
+  /// Chats show both shapes uncropped. The garden is taller, so a whole plant
+  /// and its sky fit above the words.
+  var cardSize: CGSize {
+    switch self {
+    case .session, .home: CGSize(width: 360, height: 450)
+    case .garden: CGSize(width: 360, height: 540)
+    }
+  }
+
   /// The card's one line, which the web page repeats when the link is opened.
   var invitation: LocalizedStringKey {
     switch self {
@@ -165,8 +202,11 @@ extension InviteDestination {
   ScrollView {
     VStack(spacing: .rhythm) {
       ForEach(InviteDestination.allCases) { destination in
-        ShareCardView(destination: destination, plant: UIImage(named: "DJFukuHero"))
-          .clipShape(RoundedRectangle(cornerRadius: .card, style: .continuous))
+        ShareCardView(
+          destination: destination,
+          scene: destination == .garden ? UIImage(named: "DJFukuHero") : nil
+        )
+        .clipShape(RoundedRectangle(cornerRadius: .card, style: .continuous))
       }
     }
     .padding(.edge)

@@ -64,7 +64,8 @@ final class MainTabController: UITabBarController {
   /// The shared artwork cache, injected into every hosted tab so all tiles
   /// draw from one memory/disk store.
   private let imageLoader: any ImageLoading
-  /// Screen-size decodes for Now Playing's full-bleed photograph.
+  /// Screen-size decodes, for Now Playing's full-bleed photograph and the
+  /// garden's invite card.
   private let fullScreenImageLoader: any ImageLoading
 
   /// The hero-footage disk cache, injected the same way — nil in previews,
@@ -469,6 +470,7 @@ final class MainTabController: UITabBarController {
       .environment(\.languageStore, languageStore)
       .environment(\.reminderStore, reminderStore)
       .environment(\.imageLoader, imageLoader)
+      .environment(\.fullScreenImageLoader, fullScreenImageLoader)
       .environment(\.videoCache, videoCache)
     let controller = UIHostingController(rootView: rootView)
     controller.view.backgroundColor = .clear

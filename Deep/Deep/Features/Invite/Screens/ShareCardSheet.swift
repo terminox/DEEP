@@ -8,10 +8,10 @@ struct ShareCardSheet: View {
 
   @Environment(\.inviteStore) private var store
   @Environment(\.gardenStore) private var gardenStore
-  @Environment(\.imageLoader) private var imageLoader
+  @Environment(\.fullScreenImageLoader) private var imageLoader
   @Environment(\.locale) private var locale
 
-  @State private var plant: UIImage?
+  @State private var scene: UIImage?
   @State private var shared: SharedInvite?
   @State private var didCopy = false
 
@@ -24,7 +24,7 @@ struct ShareCardSheet: View {
       .presentationDragIndicator(.visible)
       // The code usually arrived at launch. If not, this has until the tap.
       .task { await store.refreshIfNeeded() }
-      .task(id: plantURL) { await loadPlant() }
+      .task(id: sceneURL) { await loadScene() }
       .sheet(item: $shared) { invite in
         InviteShareSheet(invite: invite)
           .presentationDetents([.medium, .large])
@@ -36,15 +36,15 @@ struct ShareCardSheet: View {
     GeometryReader { proxy in
       let scale = min(
         1,
-        (proxy.size.width - 2 * .edge) / ShareCardView.size.width,
-        (proxy.size.height - 2 * .edge) / ShareCardView.size.height
+        (proxy.size.width - 2 * .edge) / destination.cardSize.width,
+        (proxy.size.height - 2 * .edge) / destination.cardSize.height
       )
-      ShareCardView(destination: destination, plant: plant)
+      ShareCardView(destination: destination, scene: scene)
         .clipShape(RoundedRectangle(cornerRadius: .card, style: .continuous))
         .shadow(color: .lavenderMist.opacity(0.35), radius: 24, x: 0, y: 12)
         .scaleEffect(scale)
         .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-        .animation(.bloom, value: plant)
+        .animation(.bloom, value: scene)
     }
   }
 
@@ -89,7 +89,7 @@ struct ShareCardSheet: View {
     shared = SharedInvite(
       title: destination.title,
       url: store.url(to: destination),
-      card: ShareCardView.image(for: destination, plant: plant, locale: locale)
+      card: ShareCardView.image(for: destination, scene: scene, locale: locale)
     )
   }
 
@@ -101,15 +101,15 @@ struct ShareCardSheet: View {
     ).post()
   }
 
-  /// The plant as it stands today. A garden still loading, or a plant with no
-  /// portrait, leaves the breathing orb instead.
-  private var plantURL: URL? {
-    destination == .garden ? gardenStore.growth?.stage.mascotURL : nil
+  /// The plant as it stands today, in its scene. A garden still loading, or a
+  /// stage with no scene, leaves the breathing orb instead.
+  private var sceneURL: URL? {
+    destination == .garden ? gardenStore.growth?.stage.mascotBgURL : nil
   }
 
-  private func loadPlant() async {
-    guard let plantURL else { return }
-    plant = try? await imageLoader.image(for: plantURL)
+  private func loadScene() async {
+    guard let sceneURL else { return }
+    scene = try? await imageLoader.image(for: sceneURL)
   }
 }
 

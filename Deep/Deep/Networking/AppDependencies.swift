@@ -56,8 +56,8 @@ final class AppDependencies {
   /// The link the app was opened with, waiting for the shell to follow it.
   let deepLinks: DeepLinkInbox
   let imageLoader: any ImageLoading
-  /// The same disk cache decoded at screen size, for the one photograph that
-  /// fills the whole screen (Now Playing). Kept apart so a full-size decode
+  /// The same disk cache decoded at screen size, for a picture that fills the
+  /// screen (Now Playing) or is sent (the garden's invite card). Kept apart so a full-size decode
   /// never lands in the shared tile cache's memory.
   let fullScreenImageLoader: any ImageLoading
   /// Disk cache for the garden's stage hero footage — streamed once, played

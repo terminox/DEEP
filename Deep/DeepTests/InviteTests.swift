@@ -228,22 +228,26 @@ struct InviteStoreTests {
 
 @MainActor
 struct ShareCardTests {
-  /// Drawn like the real art: a plant on opaque white.
-  private static let plant = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40)).image { context in
-    UIColor.white.setFill()
-    context.fill(CGRect(x: 0, y: 0, width: 40, height: 40))
-    UIColor.systemGreen.setFill()
-    context.cgContext.fillEllipse(in: CGRect(x: 6, y: 6, width: 28, height: 28))
+  /// Shaped like the real art: a 9:16 scene, edge to edge.
+  private static func scene(_ color: UIColor) -> UIImage {
+    UIGraphicsImageRenderer(size: CGSize(width: 90, height: 160)).image { context in
+      color.setFill()
+      context.fill(CGRect(x: 0, y: 0, width: 90, height: 160))
+    }
   }
 
   @Test(arguments: InviteDestination.allCases)
   func drawsEveryCardAtFullSize(_ destination: InviteDestination) throws {
     for language in ["en", "th"] {
       let image = try #require(
-        ShareCardView.image(for: destination, plant: Self.plant, locale: Locale(identifier: language))
+        ShareCardView.image(
+          for: destination,
+          scene: destination == .garden ? Self.scene(.systemGreen) : nil,
+          locale: Locale(identifier: language)
+        )
       )
       #expect(image.size.width * image.scale == 1080)
-      #expect(image.size.height * image.scale == 1350)
+      #expect(image.size.height * image.scale == (destination == .garden ? 1620 : 1350))
       if let folder = ProcessInfo.processInfo.environment["INVITE_CARD_DIR"] {
         try image.pngData()?.write(
           to: URL(fileURLWithPath: folder).appending(path: "\(destination.rawValue)-\(language).png")
@@ -252,17 +256,34 @@ struct ShareCardTests {
     }
   }
 
-  @Test func aPlantStandsOnTheCardWithoutItsWhiteSquare() throws {
-    func card(filledWith color: UIColor) throws -> Data {
-      let plant = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40)).image { context in
-        color.setFill()
-        context.fill(CGRect(x: 0, y: 0, width: 40, height: 40))
-      }
-      let image = ShareCardView.image(for: .garden, plant: plant, locale: Locale(identifier: "en"))
-      return try #require(image?.pngData())
+  @Test func theGardensSceneFillsTheCardAndClearsTheWords() throws {
+    func pixels(over color: UIColor) throws -> (corner: [UInt8], foot: [UInt8]) {
+      let card = try #require(
+        ShareCardView.image(for: .garden, scene: Self.scene(color), locale: Locale(identifier: "en"))
+      )
+      return (try pixel(of: card, x: 0.01, y: 0.01), try pixel(of: card, x: 0.03, y: 0.9))
     }
-    #expect(try card(filledWith: .white) == card(filledWith: .clear))
-    #expect(try card(filledWith: .green) != card(filledWith: .clear))
+    let black = try pixels(over: .black)
+    let white = try pixels(over: .white)
+    #expect(black.corner.allSatisfy { $0 < 8 })
+    #expect(white.corner.allSatisfy { $0 > 247 })
+    // Even over the darkest scene, the words stand on pale ground.
+    #expect(black.foot.allSatisfy { $0 > 180 })
+  }
+
+  private func pixel(of image: UIImage, x: CGFloat, y: CGFloat) throws -> [UInt8] {
+    let source = try #require(image.cgImage)
+    let point = CGRect(
+      x: Int(CGFloat(source.width) * x), y: Int(CGFloat(source.height) * y), width: 1, height: 1
+    )
+    let one = try #require(source.cropping(to: point))
+    var rgba = [UInt8](repeating: 0, count: 4)
+    let context = try #require(CGContext(
+      data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    context.draw(one, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+    return Array(rgba.prefix(3))
   }
 
   @Test func lineGetsTheLinkAlone() {

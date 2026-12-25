@@ -109,4 +109,7 @@ extension EnvironmentValues {
   /// The artwork image source. Defaults to the fixture so previews are
   /// hermetic; the app shell injects the real disk-backed `ImageLoader`.
   @Entry var imageLoader: any ImageLoading = FixtureImageLoader()
+  /// The same source decoded at screen size, for a picture that fills the
+  /// screen or is exported.
+  @Entry var fullScreenImageLoader: any ImageLoading = FixtureImageLoader()
 }
