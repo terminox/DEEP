@@ -33,6 +33,8 @@ struct MindGardenHomeView: View {
   @Environment(\.openGrowthPassport) private var openGrowthPassport
   @Environment(\.openPaywall) private var openPaywall
 
+  @State private var isSharing = false
+
   /// The oak owns half the screen on this screen only, so the garden opens on
   /// the tree. Measured rather than hardcoded — half of 852pt is not half of
   /// 956pt — and the hero bleeds under the status bar, so the fraction is of
@@ -118,7 +120,12 @@ struct MindGardenHomeView: View {
     .collapsibleHomeHeader(
       title: "Mind Garden",
       subtitle: "Tend to your calm"
-    )
+    ) {
+      HeaderIconButton(systemName: "square.and.arrow.up", accessibilityLabel: "Invite a friend") {
+        isSharing = true
+      }
+    }
+    .shareInviteSheet(.garden, isPresented: $isSharing)
   }
 
   private var isPassportLocked: Bool {

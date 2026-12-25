@@ -12,7 +12,9 @@ export type AwardKind =
   | "TRACK_COMPLETED"
   | "PAUSE_ATTENDED"
   | "PEACE_MESSAGE"
-  | "DAILY_CHECKIN";
+  | "DAILY_CHECKIN"
+  | "INVITE_JOINED"
+  | "INVITE_ACCEPTED";
 
 export interface AwardValue {
   hearts: number;
@@ -30,6 +32,12 @@ export const AWARD_CONFIG: Record<AwardKind, AwardValue> = {
   PEACE_MESSAGE: { hearts: 1, sunlight: 1, perDay: 1 },
   // Reserved: no endpoint grants this yet (daily check-in is deferred).
   DAILY_CHECKIN: { hearts: 1, sunlight: 1, perDay: 1 },
+  // Keyed on the day the invited member signed up, not the day it is paid, so
+  // perDay is how many friends who joined on one day a member is thanked for.
+  INVITE_JOINED: { hearts: 5, sunlight: 5, perDay: 5 },
+  // The invited member's side. A kind of its own, so being welcomed never uses
+  // up one of the friends they can be thanked for.
+  INVITE_ACCEPTED: { hearts: 5, sunlight: 5, perDay: 1 },
 };
 
 /** Hard ceiling on hearts earned per user per (tally) day, across all kinds. */

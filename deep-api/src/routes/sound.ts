@@ -10,6 +10,7 @@ import {
 } from "../lib/premiumContent.js";
 import { AWARD_CONFIG, listenAwardDayKey } from "../lib/awardRules.js";
 import { grantAward } from "../lib/awards.js";
+import { settleInvitationsQuietly } from "../lib/invites.js";
 import { requestTimezone, rememberTimezone, userDayKey } from "../lib/clientDay.js";
 import { rewardSnapshot } from "../lib/rewardPayload.js";
 import { resolveNow } from "../lib/pauseSchedule.js";
@@ -134,6 +135,7 @@ export async function soundRoutes(app: FastifyInstance) {
           perDay: AWARD_CONFIG.TRACK_COMPLETED.perDay,
         }
       : null;
+    await settleInvitationsQuietly(userId, req.log);
     // The wallet's "earned today" always reads against today, whichever day
     // the listen itself landed on.
     const snapshot = await rewardSnapshot(userId, userDayKey(now, tz));

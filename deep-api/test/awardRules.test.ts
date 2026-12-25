@@ -13,6 +13,8 @@ test("AWARD_CONFIG carries the confirmed product values", () => {
   assert.deepEqual(AWARD_CONFIG.PEACE_MESSAGE, { hearts: 1, sunlight: 1, perDay: 1 });
   // Reserved for the deferred daily check-in; no endpoint grants it yet.
   assert.deepEqual(AWARD_CONFIG.DAILY_CHECKIN, { hearts: 1, sunlight: 1, perDay: 1 });
+  assert.deepEqual(AWARD_CONFIG.INVITE_JOINED, { hearts: 5, sunlight: 5, perDay: 5 });
+  assert.deepEqual(AWARD_CONFIG.INVITE_ACCEPTED, { hearts: 5, sunlight: 5, perDay: 1 });
   assert.equal(DAILY_HEARTS_CAP, 30);
 });
 

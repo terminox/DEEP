@@ -9,6 +9,7 @@ import type {
   Collection,
   CollectionDetail,
   DiscardResult,
+  InviteStats,
   LoginResponse,
   Lyrics,
   Membership,
@@ -30,6 +31,7 @@ import type {
   Track,
   TrackKind,
   UploadedMedia,
+  UserInvites,
   ValidationReport,
 } from './types'
 
@@ -100,6 +102,19 @@ export async function getUserMembership(userId: string): Promise<Membership> {
     `/admin/users/${encodeURIComponent(userId)}/membership`,
   )
   return data.membership
+}
+
+export async function getUserInvites(userId: string): Promise<UserInvites> {
+  const { data } = await http.get<{ invites: UserInvites }>(
+    `/admin/users/${encodeURIComponent(userId)}/invites`,
+  )
+  return data.invites
+}
+
+// ---- Invites ----
+export async function getInviteStats(): Promise<InviteStats> {
+  const { data } = await http.get<{ stats: InviteStats }>('/admin/invites/stats')
+  return data.stats
 }
 
 // ---- Categories ----
@@ -484,6 +499,7 @@ export async function getRemoteConfig(): Promise<RemoteConfigState> {
 export type RemoteConfigInput = Partial<{
   onboardingPaywall: boolean
   passwordReset: boolean
+  inviteHearts: boolean
 }>
 
 export async function updateRemoteConfig(

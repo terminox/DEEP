@@ -1,6 +1,11 @@
 import { useState, type MouseEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getUserMembership, listUsers, setUserSuspended } from '../api/endpoints'
+import {
+  getUserInvites,
+  getUserMembership,
+  listUsers,
+  setUserSuspended,
+} from '../api/endpoints'
 import { apiErrorMessage } from '../api/errors'
 import { MEMBERSHIP_NAMES, type AdminUser, type Membership } from '../api/types'
 
@@ -46,6 +51,23 @@ function MembershipFacts({ membership }: { membership: Membership }) {
   )
 }
 
+// Its own request, so a failure here leaves membership readable and vice versa.
+function InviteFacts({ userId }: { userId: string }) {
+  const { data, error } = useQuery({
+    queryKey: ['users', userId, 'invites'],
+    queryFn: () => getUserInvites(userId),
+  })
+
+  if (error) return <div className="error-banner">{apiErrorMessage(error)}</div>
+  if (!data) return <div className="state">Loading…</div>
+  return (
+    <div className="fact-grid">
+      <Fact label="Invited by" value={data.invitedBy?.displayName ?? 'No one'} />
+      <Fact label="Friends invited" value={`${data.joined} joined, ${data.practised} practised`} />
+    </div>
+  )
+}
+
 function MembershipPanel({ user, onClose }: { user: AdminUser; onClose: () => void }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ['users', user.id, 'membership'],
@@ -65,6 +87,10 @@ function MembershipPanel({ user, onClose }: { user: AdminUser; onClose: () => vo
       </div>
 
       {error && <div className="error-banner">{apiErrorMessage(error)}</div>}
+
+      <div className="membership-invites">
+        <InviteFacts userId={user.id} />
+      </div>
 
       {isLoading || !data ? (
         !error && <div className="state">Loading…</div>

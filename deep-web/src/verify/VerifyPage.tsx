@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { LogoMark, Wordmark } from '../landing/components/shared.tsx'
 import { languageNames, languages, site, type Language } from '../legal/document.ts'
 import '../legal/legal.css'
-import { normalizeCode } from './code.ts'
+import { normalizeCode } from '../shortCode.ts'
 import { copy, type Copy } from './copy.ts'
 import { formatCount, formatDay, formatIssued } from './format.ts'
 import { parseIssue, type Issue, type PassportRecord } from './record.ts'
@@ -40,6 +40,7 @@ const codeFromLocation = (): string | null => {
 }
 
 const requestTimeoutMs = 15_000
+const passportCodeLength = 12
 
 async function fetchView(code: string, language: Language, signal: AbortSignal): Promise<View> {
   try {
@@ -63,7 +64,7 @@ async function fetchView(code: string, language: Language, signal: AbortSignal):
 export default function VerifyPage() {
   const [language, setLanguage] = useState(initialLanguage)
   const [raw] = useState(codeFromLocation)
-  const code = raw === null ? null : normalizeCode(raw)
+  const code = raw === null ? null : normalizeCode(raw, passportCodeLength)
   const [attempt, setAttempt] = useState(0)
   const [view, setView] = useState<View>({ kind: 'loading' })
   const text = copy[language]

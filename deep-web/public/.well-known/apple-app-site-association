@@ -10,7 +10,8 @@
         ],
         "components": [
           { "/": "/lounge", "comment": "DJ Fuku's Lounge" },
-          { "/": "/lounge/", "comment": "DJ Fuku's Lounge" }
+          { "/": "/lounge/", "comment": "DJ Fuku's Lounge" },
+          { "/": "/invite/*", "comment": "Invites from a friend" }
         ]
       }
     ]

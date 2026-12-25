@@ -164,6 +164,21 @@ export type Membership = {
   events: MembershipEvent[]
 }
 
+// Friends who joined through invites, across everyone
+// (GET /admin/invites/stats).
+export type InviteStats = {
+  joined: number
+  // Of those, the ones who finished a first practice.
+  practised: number
+}
+
+// One member's invites (GET /admin/users/:id/invites).
+export type UserInvites = {
+  invitedBy: { id: string; displayName: string } | null
+  joined: number
+  practised: number
+}
+
 export type Category = Pending & {
   id: string
   slug: string
@@ -274,6 +289,8 @@ export type RemoteConfig = Pending & {
   onboardingPaywall: boolean
   // Shows "Forgot password?" on log in. Needs reset email set up on the API.
   passwordReset: boolean
+  // Gives hearts to both sides after an invited member's first practice.
+  inviteHearts: boolean
   updatedAt: string
 }
 

@@ -105,6 +105,16 @@
         }
       }
     },
+    "%@ joined you on DEEP." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ เข้าร่วม DEEP กับคุณแล้ว"
+          }
+        }
+      }
+    },
     "%@ since %@" : {
       "localizations" : {
         "en" : {
@@ -302,6 +312,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แสงแดด %1$@/%2$@ สู่ %3$@"
+          }
+        }
+      }
+    },
+    "%lld friends joined you on DEEP." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพื่อน %lld คนเข้าร่วม DEEP กับคุณแล้ว"
           }
         }
       }
@@ -612,6 +632,36 @@
         }
       }
     },
+    "A friend invited you" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพื่อนชวนคุณมา"
+          }
+        }
+      }
+    },
+    "Breathe with me" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มาหายใจไปด้วยกันนะ"
+          }
+        }
+      }
+    },
+    "Come grow with me" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มาเติบโตไปด้วยกันนะ"
+          }
+        }
+      }
+    },
     "Come pause with me in DJ Fuku's Lounge on DEEP." : {
       "comment" : "The message sent with the lounge link from the share sheet.",
       "localizations" : {
@@ -623,8 +673,238 @@
         }
       }
     },
+    "Come rest with me" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มาพักใจด้วยกันนะ"
+          }
+        }
+      }
+    },
+    "Continues without your friend's invite" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไปต่อโดยไม่ใช้คำเชิญของเพื่อน"
+          }
+        }
+      }
+    },
+    "Did a friend invite you?" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีเพื่อนชวนคุณมาไหม"
+          }
+        }
+      }
+    },
+    "Enter your invite code" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใส่รหัสคำเชิญ"
+          }
+        }
+      }
+    },
+    "Friends" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพื่อน"
+          }
+        }
+      }
+    },
+    "I have an invite code" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฉันมีรหัสคำเชิญ"
+          }
+        }
+      }
+    },
+    "INVITE" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชวนเพื่อน"
+          }
+        }
+      }
+    },
+    "Invite a friend" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชวนเพื่อน"
+          }
+        }
+      }
+    },
+    "Invite code" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสคำเชิญ"
+          }
+        }
+      }
+    },
+    "Invited you" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชวนคุณมา"
+          }
+        }
+      }
+    },
+    "Invites are for the first week on DEEP." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำเชิญใช้ได้ในสัปดาห์แรกบน DEEP"
+          }
+        }
+      }
+    },
+    "It's the eight letters and numbers on your friend's invite page. They'll see your name when you join." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวอักษรและตัวเลข 8 ตัวในหน้าคำเชิญของเพื่อน เมื่อคุณเข้าร่วม เพื่อนจะเห็นชื่อของคุณ"
+          }
+        }
+      }
+    },
+    "Join my friend" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เข้าร่วมกับเพื่อน"
+          }
+        }
+      }
+    },
+    "Join on my own" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เข้าร่วมด้วยตัวเอง"
+          }
+        }
+      }
+    },
+    "Joined %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เข้าร่วมเมื่อ %@"
+          }
+        }
+      }
+    },
+    "Opens the share sheet" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดหน้าต่างแชร์"
+          }
+        }
+      }
+    },
+    "Paste their invite to join them here." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วางคำเชิญเพื่อเข้าร่วมกับเพื่อนที่นี่"
+          }
+        }
+      }
+    },
+    "Practise beside a friend" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฝึกไปพร้อมกับเพื่อน"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำออก"
+          }
+        }
+      }
+    },
+    "Remove %@?" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำ %@ ออกไหม"
+          }
+        }
+      }
+    },
+    "Remove friend" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำเพื่อนออก"
+          }
+        }
+      }
+    },
+    "Send a quiet invitation to someone you care about." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งคำเชิญเงียบ ๆ ให้คนที่คุณห่วงใย"
+          }
+        }
+      }
+    },
     "SHARE" : {
       "comment" : "The lounge's share pill, beside ON AIR. All caps, like ON AIR.",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แชร์"
+          }
+        }
+      }
+    },
+    "Share" : {
       "localizations" : {
         "th" : {
           "stringUnit" : {
@@ -1617,6 +1897,16 @@
         }
       }
     },
+    "Shares your name with the friend who invited you" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงชื่อของคุณให้เพื่อนที่ชวนคุณเห็น"
+          }
+        }
+      }
+    },
     "Shows this teacher's sessions" : {
       "localizations" : {
         "th" : {
@@ -1679,12 +1969,52 @@
         }
       }
     },
+    "That code doesn't look right. It has eight letters and numbers." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสนี้ดูไม่ถูกต้อง รหัสจะมีตัวอักษรและตัวเลขรวม 8 ตัว"
+          }
+        }
+      }
+    },
     "That code is incorrect or has expired." : {
       "localizations" : {
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "รหัสไม่ถูกต้องหรือหมดอายุแล้ว"
+          }
+        }
+      }
+    },
+    "That isn't a DEEP invite. You can carry on without one." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นี่ไม่ใช่คำเชิญของ DEEP คุณไปต่อโดยไม่มีคำเชิญก็ได้"
+          }
+        }
+      }
+    },
+    "That's your own invite. It's for sharing with a friend." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นี่คือคำเชิญของคุณเอง ไว้สำหรับแชร์ให้เพื่อน"
+          }
+        }
+      }
+    },
+    "They'll see your name when you join." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อคุณเข้าร่วม เพื่อนจะเห็นชื่อของคุณ"
           }
         }
       }
@@ -1803,12 +2133,52 @@
         }
       }
     },
+    "Use this code" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้รหัสนี้"
+          }
+        }
+      }
+    },
+    "Uses this invite code" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้รหัสคำเชิญนี้"
+          }
+        }
+      }
+    },
     "We can't send email just now. Please try again later." : {
       "localizations" : {
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "เรายังส่งอีเมลไม่ได้ในตอนนี้ โปรดลองอีกครั้งภายหลัง"
+          }
+        }
+      }
+    },
+    "We couldn't do that just now. Please try again." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เราทำสิ่งนี้ไม่ได้ในตอนนี้ โปรดลองอีกครั้ง"
+          }
+        }
+      }
+    },
+    "We couldn't find that invite. Check the code and try again." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เราไม่พบคำเชิญนี้ โปรดตรวจสอบรหัสแล้วลองอีกครั้ง"
           }
         }
       }
@@ -1820,6 +2190,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ยังเก็บไว้ไม่ได้ในตอนนี้ โปรดลองอีกครั้ง"
+          }
+        }
+      }
+    },
+    "We couldn't reach your friends just now." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เราโหลดรายชื่อเพื่อนของคุณไม่ได้ในตอนนี้"
           }
         }
       }
@@ -1844,6 +2224,16 @@
         }
       }
     },
+    "When a friend joins through your invite, you'll see them here." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อเพื่อนเข้าร่วมผ่านคำเชิญของคุณ คุณจะเห็นพวกเขาที่นี่"
+          }
+        }
+      }
+    },
     "Write a few words…" : {
       "comment" : "Placeholder for the Mood day sheet's words.",
       "localizations" : {
@@ -1851,6 +2241,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เขียนสักสองสามคำ…"
+          }
+        }
+      }
+    },
+    "You both receive %lld hearts after their first practice." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณทั้งคู่จะได้รับหัวใจ %lld ดวง หลังเพื่อนฝึกครั้งแรก"
+          }
+        }
+      }
+    },
+    "You'll both receive hearts after your first practice." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณทั้งคู่จะได้รับหัวใจ หลังคุณฝึกครั้งแรก"
+          }
+        }
+      }
+    },
+    "You'll leave each other's friends. This can't be undone." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณทั้งคู่จะไม่อยู่ในรายชื่อเพื่อนของกันและกันอีก และย้อนกลับไม่ได้"
+          }
+        }
+      }
+    },
+    "You've already joined through a friend." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณเข้าร่วมผ่านเพื่อนแล้ว"
           }
         }
       }
@@ -3426,6 +3856,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DEEP Session ครั้งแรกของคุณ"
+          }
+        }
+      }
+    },
+    "Your invite brought you %lld hearts." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำเชิญนำหัวใจ %lld ดวงมาให้คุณ"
           }
         }
       }

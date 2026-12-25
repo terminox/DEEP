@@ -11,7 +11,8 @@ import { requestTimezone } from "../lib/clientDay.js";
 import { mediaUrl } from "../lib/media.js";
 import { loadPassport } from "../lib/passport/load.js";
 import { cleanHolderName, passportSnapshotSchema, servePassport, type PassportSnapshot } from "../lib/passport/record.js";
-import { contentHash, displayCode, generateCode, normalizeCode } from "../lib/passport/code.js";
+import { CODE_LENGTH, contentHash } from "../lib/passport/code.js";
+import { displayCode, generateCode, normalizeCode } from "../lib/shortCode.js";
 
 // The Growth Passport (DEEP Premium): the member's live record, the frozen
 // issues they export, and the public page a reviewer verifies a code on.
@@ -107,7 +108,7 @@ export async function passportRoutes(app: FastifyInstance) {
         throw new ApiError(429, "rate_limited", "Too many passports issued today");
       }
       const row = await tx.passportIssue.create({
-        data: { code: generateCode(), userId, contentHash: hash, snapshot },
+        data: { code: generateCode(CODE_LENGTH), userId, contentHash: hash, snapshot },
       });
       return { row, created: true };
     });
@@ -120,7 +121,7 @@ export async function passportRoutes(app: FastifyInstance) {
   app.get<{ Params: { code: string } }>("/passport/verify/:code", async (req, reply) => {
     reply.header("Cache-Control", "no-store");
     reply.header("X-Robots-Tag", "noindex");
-    const code = normalizeCode(req.params.code);
+    const code = normalizeCode(req.params.code, CODE_LENGTH);
     const row = code
       ? await prisma.passportIssue.findUnique({
           where: { code },

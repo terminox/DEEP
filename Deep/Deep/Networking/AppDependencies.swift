@@ -50,11 +50,14 @@ final class AppDependencies {
   let pauseSession: GlobalPauseSession
   /// Reporting and blocking peace messages, and the member's block list.
   let moderationStore: ModerationStore
+  /// The member's invite link, the friends it brought, and an invite waiting
+  /// on this phone to be answered.
+  let inviteStore: InviteStore
   /// The link the app was opened with, waiting for the shell to follow it.
   let deepLinks: DeepLinkInbox
   let imageLoader: any ImageLoading
-  /// The same disk cache decoded at screen size, for the one photograph that
-  /// fills the whole screen (Now Playing). Kept apart so a full-size decode
+  /// The same disk cache decoded at screen size, for a picture that fills the
+  /// screen (Now Playing) or is sent (the garden's invite card). Kept apart so a full-size decode
   /// never lands in the shared tile cache's memory.
   let fullScreenImageLoader: any ImageLoading
   /// Disk cache for the garden's stage hero footage — streamed once, played
@@ -66,7 +69,7 @@ final class AppDependencies {
     let client = APIClient(baseURL: config.apiBaseURL, tokens: KeychainTokenStore())
     self.config = config
     self.apiClient = client
-    self.deepLinks = DeepLinkInbox(loungeURL: config.loungeURL)
+    self.deepLinks = DeepLinkInbox(loungeURL: config.loungeURL, inviteURL: config.inviteURL)
     self.languageStore = LanguageStore()
     let reminderStore = ReminderStore()
     self.reminderStore = reminderStore
@@ -176,6 +179,12 @@ final class AppDependencies {
     self.pauseRepository = pauseRepository
     let moderationStore = ModerationStore(remote: APIModerationRemote(client: client))
     self.moderationStore = moderationStore
+    let inviteStore = InviteStore(
+      remote: APIFriendsRemote(client: client),
+      baseURL: config.inviteURL
+    )
+    inviteStore.heartsArrived = { Task { await garden.refresh() } }
+    self.inviteStore = inviteStore
     self.pauseSession = GlobalPauseSession(
       clock: clock,
       repository: pauseRepository,
@@ -210,6 +219,7 @@ final class AppDependencies {
       playlistStore.resetLocalState()
       moodStore.resetLocalState()
       moderationStore.resetLocalState()
+      inviteStore.resetLocalState()
       Task { await reminderStore.disable() }
     }
   }

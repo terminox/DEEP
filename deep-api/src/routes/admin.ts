@@ -205,6 +205,39 @@ export async function adminRoutes(app: FastifyInstance) {
     return { user: serializeAdminUser(user) };
   });
 
+  // How many members invites have brought in. An invited member who deletes
+  // their account leaves these totals.
+  app.get("/admin/invites/stats", adminOnly, async () => {
+    const [joined, practised] = await Promise.all([
+      prisma.invitation.count(),
+      prisma.invitation.count({ where: { practisedAt: { not: null } } }),
+    ]);
+    return { stats: { joined, practised } };
+  });
+
+  // Connections either person has removed still count here: this is support's
+  // record of what happened, not what the members see.
+  app.get("/admin/users/:id/invites", adminOnly, async (req) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        invitedThrough: {
+          select: { inviter: { select: { id: true, displayName: true } } },
+        },
+        invitationsMade: { select: { practisedAt: true } },
+      },
+    });
+    if (!user) throw ApiError.notFound("User not found", "user_not_found");
+    return {
+      invites: {
+        invitedBy: user.invitedThrough?.inviter ?? null,
+        joined: user.invitationsMade.length,
+        practised: user.invitationsMade.filter((i) => i.practisedAt !== null).length,
+      },
+    };
+  });
+
   // One user's membership (DEEP Supporter / DEEP Premium), for support: the Subscription row as
   // RevenueCat last reported it, plus the most recent webhook deliveries. Kept
   // off the list above on purpose — /admin/users never loads subscriptions.

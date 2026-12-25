@@ -1,8 +1,19 @@
 {
-  "rewrites": [{ "source": "/verify/:code", "destination": "/verify/index.html" }],
+  "rewrites": [
+    { "source": "/verify/:code", "destination": "/verify/index.html" },
+    { "source": "/invite/:kind(session|garden|home)", "destination": "/invite/:kind/index.html" },
+    { "source": "/invite/:kind(session|garden|home)/:code(.*)", "destination": "/invite/:kind/index.html" }
+  ],
   "headers": [
     {
       "source": "/verify/:path*",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
+      "source": "/invite/:path(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex" },
         { "key": "Referrer-Policy", "value": "no-referrer" }

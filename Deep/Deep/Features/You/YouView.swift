@@ -11,10 +11,14 @@ struct YouView: View {
 
   @Environment(\.moodStore) private var moodStore
   @Environment(\.playlistStore) private var playlistStore
+  @Environment(\.inviteStore) private var inviteStore
   @Environment(\.premiumAccess) private var premiumAccess
   @Environment(\.openSettings) private var openSettings
 
   @State private var subtab: YouSubtab = .mood
+  /// The tab stays mounted once visited, so news of a friend waits until
+  /// someone is here to read it.
+  @State private var isOnScreen = false
 
   var body: some View {
     ScrollView {
@@ -29,6 +33,8 @@ struct YouView: View {
             MoodView()
           case .playlist:
             PlaylistView()
+          case .friends:
+            FriendsView()
           }
         }
         .transition(.opacity)
@@ -45,6 +51,13 @@ struct YouView: View {
     .scrollEdgeEffectStyle(.soft, for: .top)
     .background { AtmosphereBackground() }
     .overlay(alignment: .bottom) { keepFailureNotice }
+    .overlay(alignment: .bottom) { inviteNotice }
+    .onAppear {
+      isOnScreen = true
+      // A practice just finished may have brought hearts from an invite.
+      Task { await inviteStore.refresh() }
+    }
+    .onDisappear { isOnScreen = false }
     // Before the header inset, so the pull cue measures the true safe-area top
     // and parks where it does on every other tab.
     .heroRefreshable { await refreshVisible() }
@@ -67,6 +80,7 @@ struct YouView: View {
     switch subtab {
     case .mood: await moodStore.refresh()
     case .playlist: await playlistStore.refresh()
+    case .friends: await inviteStore.refresh()
     }
   }
 
@@ -87,6 +101,39 @@ struct YouView: View {
       try? await Task.sleep(for: .seconds(3))
       guard !Task.isCancelled else { return }
       moodStore.acknowledgeKeepFailure()
+    }
+  }
+
+  /// DEEP sends no push for this, so the member hears it here, once.
+  @ViewBuilder
+  private var inviteNotice: some View {
+    let news = isOnScreen ? inviteStore.news : nil
+    ZStack {
+      if let news {
+        Group {
+          switch news {
+          case .joined(let friends):
+            QuietNoticePill(
+              text: friends.count == 1
+                ? "\(friends[0].displayName) joined you on DEEP."
+                : "\(friends.count) friends joined you on DEEP.",
+              systemImage: "person.2.fill"
+            )
+          case .hearts(let count):
+            QuietNoticePill(text: "Your invite brought you \(count) hearts.", systemImage: "heart.fill")
+          }
+        }
+        .padding(.horizontal, .edge)
+        .padding(.bottom, .rhythm)
+        .transition(.opacity.combined(with: .offset(y: 8)))
+      }
+    }
+    .animation(.exhale, value: news)
+    .task(id: news) {
+      guard news != nil else { return }
+      try? await Task.sleep(for: .seconds(5))
+      guard !Task.isCancelled else { return }
+      inviteStore.acknowledgeNews()
     }
   }
 }

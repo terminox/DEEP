@@ -24,6 +24,7 @@
     "verify:report-block": "node --import tsx scripts/verifyReportBlock.ts",
     "verify:mood": "node --import tsx scripts/verifyMood.ts",
     "verify:passport": "node --import tsx scripts/verifyPassport.ts",
+    "verify:invites": "node --import tsx scripts/verifyInvites.ts",
     "verify:password-reset": "node --import tsx scripts/verifyPasswordReset.ts"
   },
   "prisma": {

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Breathe with me | DEEP</title>
+    <meta name="description" content="A friend saved you a quiet moment in DEEP. Take it one slow breath at a time." />
+    <!-- No og:url and no canonical link: apps that re-share from those would drop the invite code. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DEEP" />
+    <meta property="og:title" content="Breathe with me" />
+    <meta property="og:description" content="A friend saved you a quiet moment in DEEP. Take it one slow breath at a time." />
+    <meta property="og:image" content="https://deeppeace.space/media/invite-session-og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A softly glowing orb inside a thin halo." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Breathe with me" />
+    <meta name="twitter:description" content="A friend saved you a quiet moment in DEEP. Take it one slow breath at a time." />
+    <meta name="twitter:image" content="https://deeppeace.space/media/invite-session-og.jpg" />
+    <script>
+      // Smart App Banner. A static tag could not carry the invite code.
+      const banner = document.createElement('meta')
+      banner.name = 'apple-itunes-app'
+      banner.content = `app-id=6834457133, app-argument=https://deeppeace.space${location.pathname.replace(/[^\w/-].*/, '')}`
+      document.head.append(banner)
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;1,6..72,300&family=Inter:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/invite/main.tsx"></script>
+  </body>
+</html>

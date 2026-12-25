@@ -27,6 +27,7 @@ private struct DeepSessionRunModifier: ViewModifier {
   @Environment(\.heartLedger) private var heartLedger
   @Environment(\.gardenStore) private var gardenStore
   @Environment(\.continuityWitness) private var continuityWitness
+  @Environment(\.inviteStore) private var inviteStore
   @Environment(\.imageLoader) private var imageLoader
   @Environment(\.videoCache) private var videoCache
   @Environment(\.locale) private var locale
@@ -49,6 +50,7 @@ private struct DeepSessionRunModifier: ViewModifier {
             .environment(\.heartLedger, heartLedger)
             .environment(\.gardenStore, gardenStore)
             .environment(\.continuityWitness, continuityWitness)
+            .environment(\.inviteStore, inviteStore)
             .environment(\.chimePlayer, chime)
             // The completion screen draws the plant's mascot artwork; the
             // UIKit presentation severs the environment, so without the real

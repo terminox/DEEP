@@ -50,9 +50,7 @@ struct ContinuityRewardView: View {
     }
     .scrollIndicators(.hidden)
     .safeAreaInset(edge: .bottom) {
-      RewardContinueButton(verbatim: buttonTitle, isFinal: true, action: onFinish)
-        .padding(.horizontal, .edge)
-        .padding(.bottom, .rhythm)
+      RewardFooter(buttonTitle: buttonTitle, isFinal: true, onContinue: onFinish)
     }
     .animation(.bloom, value: hasArrived)
     .task { await playEntrance() }

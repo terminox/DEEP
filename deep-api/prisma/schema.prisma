@@ -37,6 +37,8 @@ model User {
   // Set by an admin: the member can no longer post peace messages, and the ones
   // they already shared leave every public feed. Nothing else changes for them.
   suspendedAt     DateTime?
+  // The code in this member's invite links, minted the first time they need it.
+  inviteCode      String?   @unique
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -64,6 +66,8 @@ model User {
   blocksMade          UserBlock[]          @relation("BlocksMade")
   blockedBy           UserBlock[]          @relation("BlockedBy")
   passportIssues      PassportIssue[]
+  invitationsMade     Invitation[]         @relation("InvitationsMade")
+  invitedThrough      Invitation?          @relation("InvitedThrough")
 
   @@map("users")
 }
@@ -425,6 +429,8 @@ enum AwardKind {
   PAUSE_ATTENDED
   PEACE_MESSAGE
   DAILY_CHECKIN
+  INVITE_JOINED
+  INVITE_ACCEPTED
 }
 
 // Append-only award ledger; the unique constraint is the idempotency contract
@@ -561,6 +567,10 @@ model RemoteConfig {
   // rather than offer a code that never arrives. Sent to the apps as
   // `showForgotPassword` on GET /onboarding/config.
   passwordReset     Boolean  @default(false)
+  // Gives hearts to both people once an invited member finishes a first
+  // practice. Sent to the apps as `inviteHearts` on GET /onboarding/config, so
+  // sign-up only promises the gift while it is on.
+  inviteHearts      Boolean  @default(true)
   updatedAt         DateTime @updatedAt
 
   @@map("remote_config")
@@ -692,6 +702,30 @@ model UserBlock {
   @@index([blockerId])
   @@index([blockedId])
   @@map("user_blocks")
+}
+
+// Who brought whom to DEEP. One row per invited account, for as long as it
+// lives: `inviteeId` is unique, removing the connection only hides the row, and
+// an inviter who deletes their account leaves it behind, so an account can never
+// be invited twice. A deleted account that signs up again is a new account.
+model Invitation {
+  id          String    @id @default(uuid())
+  inviterId   String?
+  inviteeId   String    @unique
+  createdAt   DateTime  @default(now())
+  // The invitee's first practice, when it was noticed.
+  practisedAt DateTime?
+  // Nothing is left to give: both gifts are paid, or hearts for invites were off
+  // at that first practice. Null after `practisedAt` means a gift is owed.
+  settledAt   DateTime?
+  // Either person removed the connection; neither sees the other any more.
+  hiddenAt    DateTime?
+
+  inviter User? @relation("InvitationsMade", fields: [inviterId], references: [id], onDelete: SetNull)
+  invitee User  @relation("InvitedThrough", fields: [inviteeId], references: [id], onDelete: Cascade)
+
+  @@index([inviterId])
+  @@map("invitations")
 }
 
 // One row per user per night: the intention and mood chosen in the feedback

@@ -5,7 +5,7 @@ import { site, type Localized } from './document.ts'
 export const privacy: Localized = {
   en: {
     title: 'Privacy Policy',
-    updated: 'Last updated: 5 December 2026',
+    updated: 'Last updated: 23 December 2026',
     intro: `DEEP is a meditation and calm app run by ${site.operator}. This policy explains what we collect, why, who handles it for us, and the choices you have. It follows Thailand's Personal Data Protection Act (PDPA).`,
     sections: [
       {
@@ -15,6 +15,7 @@ export const privacy: Localized = {
           'Your onboarding answers, which shape what DEEP suggests.',
           'Your practice: sessions, Global Pause attendance, sounds you listen to, playlists, your Mind Garden, hearts and sunlight, and hearts you send to causes.',
           'Mood and intention notes you choose to record. These are personal, so we use them only to show them back to you and shape your experience.',
+          'Your invites: the code in your invite links, who invited you, and who joined through you.',
           'Peace messages you post in Global Pause, with your display name and country. These are public to other DEEP members.',
           'Your country, taken from your device region, and your approximate location at city level or wider, which may be worked out from your IP address to show where people are pausing around the world. We never use GPS or ask for your precise location.',
           'A random presence ID when you join a Global Pause without an account.',
@@ -29,6 +30,15 @@ export const privacy: Localized = {
           'We do not show ads or use advertising IDs.',
           'We do not track you across other apps or websites.',
           'We do not put third-party analytics in the app.',
+        ],
+      },
+      {
+        heading: 'When you invite a friend',
+        bullets: [
+          'An invite link never shows who sent it.',
+          'When someone joins DEEP through your invite, each of you sees the other\'s display name and the date they joined.',
+          'We never show either of you what the other practises. You may both receive hearts after the new member\'s first practice, so the person who invited you can tell that you have begun.',
+          'Either of you can remove the connection at any time, and then neither of you sees the other. We keep a hidden record that the invite was used. If the person who invited you deletes their account, that record no longer says who they were. It is deleted when the invited member\'s account is.',
         ],
       },
       {
@@ -92,7 +102,7 @@ export const privacy: Localized = {
   },
   th: {
     title: 'นโยบายความเป็นส่วนตัว',
-    updated: 'ปรับปรุงล่าสุด: 5 ธันวาคม 2569',
+    updated: 'ปรับปรุงล่าสุด: 23 ธันวาคม 2569',
     intro: `DEEP คือแอปการทำสมาธิและความสงบ ดำเนินการโดย ${site.operator} นโยบายนี้อธิบายว่าเราเก็บข้อมูลอะไร เพื่ออะไร ใครดูแลข้อมูลให้เรา และคุณมีทางเลือกอะไรบ้าง โดยเป็นไปตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล (PDPA)`,
     sections: [
       {
@@ -102,6 +112,7 @@ export const privacy: Localized = {
           'คำตอบตอนเริ่มใช้งาน ซึ่งช่วยกำหนดสิ่งที่ DEEP แนะนำให้คุณ',
           'การฝึกของคุณ: ประวัติการฝึก การเข้าร่วม Global Pause เสียงที่ฟัง เพลย์ลิสต์ Mind Garden หัวใจและแสงแดด และหัวใจที่คุณส่งให้กับเรื่องที่คุณใส่ใจ',
           'บันทึกอารมณ์และความตั้งใจที่คุณเลือกบันทึกเอง ข้อมูลนี้เป็นเรื่องส่วนตัว เราจึงใช้เพื่อแสดงกลับให้คุณและปรับประสบการณ์ของคุณเท่านั้น',
+          'คำเชิญของคุณ: รหัสในลิงก์คำเชิญ ใครเชิญคุณ และใครเข้าร่วมผ่านคำเชิญของคุณ',
           'ข้อความแห่งสันติที่คุณโพสต์ใน Global Pause พร้อมชื่อที่แสดงและประเทศ ซึ่งสมาชิก DEEP คนอื่นจะมองเห็นได้',
           'ประเทศของคุณจากการตั้งค่าภูมิภาคในอุปกรณ์ และตำแหน่งโดยประมาณระดับเมืองหรือกว้างกว่านั้น ซึ่งอาจคำนวณจากหมายเลข IP เพื่อแสดงว่าผู้คนทั่วโลกกำลังหยุดพักอยู่ที่ไหน เราไม่ใช้ GPS และไม่ขอตำแหน่งที่แม่นยำของคุณ',
           'รหัสสุ่มเมื่อคุณเข้าร่วม Global Pause โดยไม่มีบัญชี',
@@ -116,6 +127,15 @@ export const privacy: Localized = {
           'เราไม่แสดงโฆษณาและไม่ใช้รหัสโฆษณา',
           'เราไม่ติดตามคุณข้ามแอปหรือเว็บไซต์อื่น',
           'เราไม่ใส่เครื่องมือวิเคราะห์ของบุคคลที่สามไว้ในแอป',
+        ],
+      },
+      {
+        heading: 'เมื่อคุณเชิญเพื่อน',
+        bullets: [
+          'ลิงก์คำเชิญไม่แสดงว่าใครเป็นผู้ส่ง',
+          'เมื่อมีคนเข้าร่วม DEEP ผ่านคำเชิญของคุณ คุณทั้งสองจะเห็นชื่อที่แสดงของกันและกัน และวันที่เข้าร่วม',
+          'เราไม่แสดงการฝึกของฝ่ายหนึ่งให้อีกฝ่ายเห็น คุณทั้งสองอาจได้รับหัวใจหลังจากสมาชิกใหม่ฝึกครั้งแรก ผู้ที่เชิญคุณจึงอาจรู้ได้ว่าคุณเริ่มฝึกแล้ว',
+          'ฝ่ายใดฝ่ายหนึ่งลบการเชื่อมต่อได้ทุกเมื่อ หลังจากนั้นทั้งสองฝ่ายจะไม่เห็นกันอีก เราเก็บบันทึกที่ซ่อนไว้ว่าคำเชิญนี้ถูกใช้แล้ว หากผู้ที่เชิญคุณลบบัญชี บันทึกนี้จะไม่ระบุว่าเขาเป็นใครอีก และเราจะลบบันทึกเมื่อบัญชีของสมาชิกที่ได้รับเชิญถูกลบ',
         ],
       },
       {
